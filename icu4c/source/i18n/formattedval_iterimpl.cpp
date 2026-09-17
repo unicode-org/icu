@@ -28,16 +28,16 @@ UnicodeString FormattedValueFieldPositionIteratorImpl::toString(
     return fString;
 }
 
-UnicodeString FormattedValueFieldPositionIteratorImpl::toTempString(
-        UErrorCode&) const {
+UnicodeString
+FormattedValueFieldPositionIteratorImpl::toTempString(UErrorCode&) const U_LIFETIME_BOUND {
     // The alias must point to memory owned by this object;
     // fastCopyFrom doesn't do this when using a stack buffer.
     return UnicodeString(true, fString.getBuffer(), fString.length());
 }
 
-Appendable& FormattedValueFieldPositionIteratorImpl::appendTo(
-        Appendable& appendable,
-        UErrorCode&) const {
+Appendable&
+FormattedValueFieldPositionIteratorImpl::appendTo(Appendable& appendable U_LIFETIME_BOUND,
+                                                  UErrorCode&) const {
     appendable.appendString(fString.getBuffer(), fString.length());
     return appendable;
 }

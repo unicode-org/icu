@@ -57,12 +57,12 @@ public:
     virtual PatternHandler* clone() const { return new PatternHandler(twoPattern, endPattern); }
 
     /** Argument: final string in the list. */
-    virtual const SimpleFormatter& getTwoPattern(const UnicodeString&) const {
+    virtual const SimpleFormatter& getTwoPattern(const UnicodeString&) const U_LIFETIME_BOUND {
         return twoPattern;
     }
 
     /** Argument: final string in the list. */
-    virtual const SimpleFormatter& getEndPattern(const UnicodeString&) const {
+    virtual const SimpleFormatter& getEndPattern(const UnicodeString&) const U_LIFETIME_BOUND {
         return endPattern;
     }
 
@@ -102,13 +102,13 @@ public:
             test, thenTwoPattern, twoPattern, thenEndPattern, endPattern);
     }
 
-    const SimpleFormatter& getTwoPattern(
-        const UnicodeString& text) const override {
+    const SimpleFormatter&
+    getTwoPattern(const UnicodeString& text) const U_LIFETIME_BOUND override {
         return (test)(text) ? thenTwoPattern : twoPattern;
     }
 
-    const SimpleFormatter& getEndPattern(
-        const UnicodeString& text) const override {
+    const SimpleFormatter&
+    getEndPattern(const UnicodeString& text) const U_LIFETIME_BOUND override {
         return (test)(text) ? thenEndPattern : endPattern;
     }
 
@@ -277,7 +277,7 @@ ListFormatter::ListFormatter(const ListFormatter& other) :
     }
 }
 
-ListFormatter& ListFormatter::operator=(const ListFormatter& other) {
+ListFormatter& ListFormatter::operator=(const ListFormatter& other) U_LIFETIME_BOUND {
     if (this == &other) {
         return *this;
     }
@@ -631,22 +631,20 @@ public:
 
 }
 
-UnicodeString& ListFormatter::format(
-        const UnicodeString items[],
-        int32_t nItems,
-        UnicodeString& appendTo,
-        UErrorCode& errorCode) const {
+UnicodeString& ListFormatter::format(const UnicodeString items[],
+                                     int32_t nItems,
+                                     UnicodeString& appendTo U_LIFETIME_BOUND,
+                                     UErrorCode& errorCode) const {
     int32_t offset;
     return format(items, nItems, appendTo, -1, offset, errorCode);
 }
 
-UnicodeString& ListFormatter::format(
-        const UnicodeString items[],
-        int32_t nItems,
-        UnicodeString& appendTo,
-        int32_t index,
-        int32_t &offset,
-        UErrorCode& errorCode) const {
+UnicodeString& ListFormatter::format(const UnicodeString items[],
+                                     int32_t nItems,
+                                     UnicodeString& appendTo U_LIFETIME_BOUND,
+                                     int32_t index,
+                                     int32_t& offset,
+                                     UErrorCode& errorCode) const {
     int32_t initialOffset = appendTo.length();
     auto result = formatStringsToValue(items, nItems, errorCode);
     UnicodeStringAppendable appendable(appendTo);

@@ -511,7 +511,7 @@ public:
      * Assignment operator.
      * @stable ICU 2.0
      */
-    U_I18N_API SimpleDateFormat& operator=(const SimpleDateFormat&);
+    U_I18N_API SimpleDateFormat& operator=(const SimpleDateFormat&) U_LIFETIME_BOUND;
 
     /**
      * Destructor.
@@ -555,7 +555,7 @@ public:
      * @stable ICU 2.1
      */
     U_I18N_API virtual UnicodeString& format(Calendar& cal,
-                                             UnicodeString& appendTo,
+                                             UnicodeString& appendTo U_LIFETIME_BOUND,
                                              FieldPosition& pos) const override;
 
     /**
@@ -577,7 +577,7 @@ public:
      * @stable ICU 4.4
      */
     U_I18N_API virtual UnicodeString& format(Calendar& cal,
-                                             UnicodeString& appendTo,
+                                             UnicodeString& appendTo U_LIFETIME_BOUND,
                                              FieldPositionIterator* posIter,
                                              UErrorCode& status) const override;
 
@@ -654,7 +654,7 @@ public:
      * @return       A reference to 'result'.
      * @stable ICU 2.0
      */
-    U_I18N_API virtual UnicodeString& toPattern(UnicodeString& result) const;
+    U_I18N_API virtual UnicodeString& toPattern(UnicodeString& result U_LIFETIME_BOUND) const;
 
     /**
      * Return a localized pattern string describing this date format.
@@ -678,7 +678,7 @@ public:
      * @return          A reference to 'result'.
      * @stable ICU 2.0
      */
-    U_I18N_API virtual UnicodeString& toLocalizedPattern(UnicodeString& result,
+    U_I18N_API virtual UnicodeString& toLocalizedPattern(UnicodeString& result U_LIFETIME_BOUND,
                                                          UErrorCode& status) const;
 
     /**
@@ -711,7 +711,7 @@ public:
      * with this date-time formatter.
      * @stable ICU 2.0
      */
-    U_I18N_API virtual const DateFormatSymbols* getDateFormatSymbols() const;
+    U_I18N_API virtual const DateFormatSymbols* getDateFormatSymbols() const U_LIFETIME_BOUND;
 
     /**
      * Set the date/time formatting symbols.  The caller no longer owns the
@@ -787,7 +787,7 @@ public:
      * @return the time zone format associated with this date/time formatter.
      * @internal ICU 49 technology preview
      */
-    U_I18N_API virtual const TimeZoneFormat* getTimeZoneFormat() const;
+    U_I18N_API virtual const TimeZoneFormat* getTimeZoneFormat() const U_LIFETIME_BOUND;
 
     /**
      * Set a particular UDisplayContext value in the formatter, such as
@@ -834,7 +834,7 @@ public:
      * @param field The UDateFormatField to get
      * @stable ICU 54
      */
-    U_I18N_API const NumberFormat* getNumberFormatForField(char16_t field) const;
+    U_I18N_API const NumberFormat* getNumberFormatForField(char16_t field) const U_LIFETIME_BOUND;
 
 #ifndef U_HIDE_INTERNAL_API
     /**
@@ -870,7 +870,7 @@ public:
      * @return   locale in this simple date formatter
      * @internal ICU 4.0
      */
-    U_I18N_API const Locale& getSmpFmtLocale() const;
+    U_I18N_API const Locale& getSmpFmtLocale() const U_LIFETIME_BOUND;
 #endif  /* U_HIDE_INTERNAL_API */
 
 private:
@@ -906,7 +906,10 @@ private:
     /**
      * Hook called by format(... FieldPosition& ...) and format(...FieldPositionIterator&...)
      */
-    UnicodeString& _format(Calendar& cal, UnicodeString& appendTo, FieldPositionHandler& handler, UErrorCode& status) const;
+    UnicodeString& _format(Calendar& cal,
+                           UnicodeString& appendTo U_LIFETIME_BOUND,
+                           FieldPositionHandler& handler,
+                           UErrorCode& status) const;
 
     /**
      * Called by format() to format a single field.
@@ -976,7 +979,9 @@ private:
      * @param status Error code
      * @return the newly constructed fCalendar
      */
-    Calendar *initializeCalendar(TimeZone* adoptZone, const Locale& locale, UErrorCode& status);
+    Calendar* initializeCalendar(TimeZone* adoptZone,
+                                 const Locale& locale,
+                                 UErrorCode& status) U_LIFETIME_BOUND;
 
     /**
      * Called by several of the constructors to load pattern data and formatting symbols
@@ -1202,9 +1207,9 @@ private:
     /**
      * Lazy TimeZoneFormat instantiation, semantically const
      */
-    TimeZoneFormat *tzFormat(UErrorCode &status) const;
+    TimeZoneFormat* tzFormat(UErrorCode& status) const U_LIFETIME_BOUND;
 
-    const NumberFormat* getNumberFormatByIndex(UDateFormatField index) const;
+    const NumberFormat* getNumberFormatByIndex(UDateFormatField index) const U_LIFETIME_BOUND;
 
     /**
      * Used to map Calendar field to field level.

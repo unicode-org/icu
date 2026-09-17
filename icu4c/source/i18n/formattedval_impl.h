@@ -84,8 +84,9 @@ public:
     // Implementation of FormattedValue (const):
 
     UnicodeString toString(UErrorCode& status) const override;
-    UnicodeString toTempString(UErrorCode& status) const override;
-    Appendable& appendTo(Appendable& appendable, UErrorCode& status) const override;
+    UnicodeString toTempString(UErrorCode& status) const U_LIFETIME_BOUND override;
+    Appendable& appendTo(Appendable& appendable U_LIFETIME_BOUND,
+                         UErrorCode& status) const override;
     UBool nextPosition(ConstrainedFieldPosition& cfpos, UErrorCode& status) const override;
 
     // Additional methods used during construction phase only (non-const):
@@ -146,17 +147,18 @@ public:
     // Implementation of FormattedValue (const):
 
     UnicodeString toString(UErrorCode& status) const override;
-    UnicodeString toTempString(UErrorCode& status) const override;
-    Appendable& appendTo(Appendable& appendable, UErrorCode& status) const override;
+    UnicodeString toTempString(UErrorCode& status) const U_LIFETIME_BOUND override;
+    Appendable& appendTo(Appendable& appendable U_LIFETIME_BOUND,
+                         UErrorCode& status) const override;
     UBool nextPosition(ConstrainedFieldPosition& cfpos, UErrorCode& status) const override;
 
     // Additional helper functions:
     U_I18N_API UBool nextFieldPosition(FieldPosition& fp, UErrorCode& status) const;
     U_I18N_API void getAllFieldPositions(FieldPositionIteratorHandler& fpih, UErrorCode& status) const;
-    inline FormattedStringBuilder& getStringRef() {
+    inline FormattedStringBuilder& getStringRef() U_LIFETIME_BOUND {
         return fString;
     }
-    inline const FormattedStringBuilder& getStringRef() const {
+    inline const FormattedStringBuilder& getStringRef() const U_LIFETIME_BOUND {
         return fString;
     }
     void resetString();
@@ -218,7 +220,7 @@ struct UFormattedValueImpl : public UMemory, public UFormattedValueApiHelper {
         delete fData; \
         fData = nullptr; \
     } \
-    Name& Name::operator=(Name&& src) noexcept { \
+    Name& Name::operator=(Name&& src) noexcept U_LIFETIME_BOUND { \
         delete fData; \
         fData = src.fData; \
         src.fData = nullptr; \
@@ -230,11 +232,11 @@ struct UFormattedValueImpl : public UMemory, public UFormattedValueApiHelper {
         UPRV_FORMATTED_VALUE_METHOD_GUARD(ICU_Utility::makeBogusString()) \
         return fData->toString(status); \
     } \
-    UnicodeString Name::toTempString(UErrorCode& status) const { \
+    UnicodeString Name::toTempString(UErrorCode& status) const U_LIFETIME_BOUND { \
         UPRV_FORMATTED_VALUE_METHOD_GUARD(ICU_Utility::makeBogusString()) \
         return fData->toTempString(status); \
     } \
-    Appendable& Name::appendTo(Appendable& appendable, UErrorCode& status) const { \
+    Appendable& Name::appendTo(Appendable& appendable U_LIFETIME_BOUND, UErrorCode& status) const { \
         UPRV_FORMATTED_VALUE_METHOD_GUARD(appendable) \
         return fData->appendTo(appendable, status); \
     } \

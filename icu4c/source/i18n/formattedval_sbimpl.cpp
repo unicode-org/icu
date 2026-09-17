@@ -35,11 +35,12 @@ UnicodeString FormattedValueStringBuilderImpl::toString(UErrorCode&) const {
     return fString.toUnicodeString();
 }
 
-UnicodeString FormattedValueStringBuilderImpl::toTempString(UErrorCode&) const {
+UnicodeString FormattedValueStringBuilderImpl::toTempString(UErrorCode&) const U_LIFETIME_BOUND {
     return fString.toTempUnicodeString();
 }
 
-Appendable& FormattedValueStringBuilderImpl::appendTo(Appendable& appendable, UErrorCode&) const {
+Appendable& FormattedValueStringBuilderImpl::appendTo(Appendable& appendable U_LIFETIME_BOUND,
+                                                      UErrorCode&) const {
     appendable.appendString(fString.chars(), fString.length());
     return appendable;
 }

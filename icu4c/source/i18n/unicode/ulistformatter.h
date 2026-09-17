@@ -208,7 +208,7 @@ ulistfmt_openResult(UErrorCode* ec);
  * @stable ICU 64
  */
 U_CAPI const UFormattedValue* U_EXPORT2
-ulistfmt_resultAsValue(const UFormattedList* uresult, UErrorCode* ec);
+ulistfmt_resultAsValue(const UFormattedList* uresult U_LIFETIME_BOUND, UErrorCode* ec);
 
 /**
  * Releases the UFormattedList created by ulistfmt_openResult().

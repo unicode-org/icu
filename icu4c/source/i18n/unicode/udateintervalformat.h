@@ -170,7 +170,7 @@ udtitvfmt_openResult(UErrorCode* ec);
  * @stable ICU 64
  */
 U_CAPI const UFormattedValue* U_EXPORT2
-udtitvfmt_resultAsValue(const UFormattedDateInterval* uresult, UErrorCode* ec);
+udtitvfmt_resultAsValue(const UFormattedDateInterval* uresult U_LIFETIME_BOUND, UErrorCode* ec);
 
 /**
  * Releases the UFormattedDateInterval created by udtitvfmt_openResult().

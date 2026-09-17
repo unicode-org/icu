@@ -138,21 +138,21 @@ public:
      *
      * @stable ICU 55
      */
-    UnicodeString &format(
-            const Formattable &number,
-            UnicodeString &appendTo,
-            UErrorCode &status) const;
+    UnicodeString& format(
+            const Formattable& number,
+            UnicodeString& appendTo U_LIFETIME_BOUND,
+            UErrorCode& status) const;
  private:
     class U_I18N_API Style : public UObject {
     public:
         virtual Style *clone() const = 0;
     protected:
-        virtual UnicodeString &format(
-                const UnicodeString &original,
-                FieldPositionIterator &fpi,
-                const UnicodeString &preExponent,
-                UnicodeString &appendTo,
-                UErrorCode &status) const = 0;
+        virtual UnicodeString& format(
+                const UnicodeString& original,
+                FieldPositionIterator& fpi,
+                const UnicodeString& preExponent,
+                UnicodeString& appendTo U_LIFETIME_BOUND,
+                UErrorCode& status) const = 0;
     private:
         friend class ScientificNumberFormatter;
     };
@@ -161,12 +161,12 @@ public:
     public:
         virtual SuperscriptStyle *clone() const override;
     protected:
-        virtual UnicodeString &format(
-                const UnicodeString &original,
-                FieldPositionIterator &fpi,
-                const UnicodeString &preExponent,
-                UnicodeString &appendTo,
-                UErrorCode &status) const override;
+        virtual UnicodeString& format(
+                const UnicodeString& original,
+                FieldPositionIterator& fpi,
+                const UnicodeString& preExponent,
+                UnicodeString& appendTo U_LIFETIME_BOUND,
+                UErrorCode& status) const override;
     };
 
     class U_I18N_API MarkupStyle : public Style {
@@ -179,12 +179,12 @@ public:
                   fEndMarkup(endMarkup) { }
         virtual MarkupStyle *clone() const override;
     protected:
-        virtual UnicodeString &format(
-                const UnicodeString &original,
-                FieldPositionIterator &fpi,
-                const UnicodeString &preExponent,
-                UnicodeString &appendTo,
-                UErrorCode &status) const override;
+        virtual UnicodeString& format(
+                const UnicodeString& original,
+                FieldPositionIterator& fpi,
+                const UnicodeString& preExponent,
+                UnicodeString& appendTo U_LIFETIME_BOUND,
+                UErrorCode& status) const override;
     private:
         UnicodeString fBeginMarkup;
         UnicodeString fEndMarkup;

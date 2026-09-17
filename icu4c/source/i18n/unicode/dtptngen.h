@@ -260,7 +260,8 @@ public:
      * @return append pattern for field
      * @stable ICU 3.8
      */
-    U_I18N_API const UnicodeString& getAppendItemFormat(UDateTimePatternField field) const;
+    U_I18N_API const UnicodeString&
+    getAppendItemFormat(UDateTimePatternField field) const U_LIFETIME_BOUND;
 
     /**
      * Sets the names of field, eg "era" in English for ERA. These are only
@@ -285,7 +286,8 @@ public:
      * @see getFieldDisplayName
      * @stable ICU 3.8
      */
-    U_I18N_API const UnicodeString& getAppendItemName(UDateTimePatternField field) const;
+    U_I18N_API const UnicodeString&
+    getAppendItemName(UDateTimePatternField field) const U_LIFETIME_BOUND;
 
     /**
      * The general interface to get a display name for a particular date/time field,
@@ -338,7 +340,7 @@ public:
      * @return DateTimeFormat.
      * @stable ICU 3.8
      */
-    U_I18N_API const UnicodeString& getDateTimeFormat() const;
+    U_I18N_API const UnicodeString& getDateTimeFormat() const U_LIFETIME_BOUND;
 
 #if !UCONFIG_NO_FORMATTING
     /**
@@ -384,7 +386,8 @@ public:
      *              object is deleted.
      * @stable ICU 71
      */
-    U_I18N_API const UnicodeString& getDateTimeFormat(UDateFormatStyle style, UErrorCode& status) const;
+    U_I18N_API const UnicodeString& getDateTimeFormat(UDateFormatStyle style,
+                                                      UErrorCode& status) const U_LIFETIME_BOUND;
 #endif /* #if !UCONFIG_NO_FORMATTING */
 
     /**
@@ -491,7 +494,8 @@ public:
      * @return pattern corresponding to a given skeleton.
      * @stable ICU 3.8
      */
-    U_I18N_API const UnicodeString& getPatternForSkeleton(const UnicodeString& skeleton) const;
+    U_I18N_API const UnicodeString&
+    getPatternForSkeleton(const UnicodeString& skeleton) const U_LIFETIME_BOUND;
 
     /**
      * Return a list of all the base skeletons (in canonical form) from this class.
@@ -538,7 +542,7 @@ public:
      * @return UnicodeString corresponding to the decimal point
      * @stable ICU 3.8
      */
-    U_I18N_API const UnicodeString& getDecimal() const;
+    U_I18N_API const UnicodeString& getDecimal() const U_LIFETIME_BOUND;
 
 #if !UCONFIG_NO_FORMATTING
 
@@ -593,7 +597,7 @@ private:
      * Default assignment operator.
      * @param other DateTimePatternGenerator to copy
      */
-    DateTimePatternGenerator& operator=(const DateTimePatternGenerator& other);
+    DateTimePatternGenerator& operator=(const DateTimePatternGenerator& other) U_LIFETIME_BOUND;
 
     static const int32_t UDATPG_WIDTH_COUNT = UDATPG_NARROW + 1;
 

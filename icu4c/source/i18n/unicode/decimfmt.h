@@ -781,7 +781,9 @@ class U_I18N_API DecimalFormat : public NumberFormat {
      * @return *this - for chaining (example: format.setAttribute(...).setAttribute(...) )
      * @stable ICU 51
      */
-    virtual DecimalFormat& setAttribute(UNumberFormatAttribute attr, int32_t newValue, UErrorCode& status);
+    virtual DecimalFormat& setAttribute(UNumberFormatAttribute attr,
+                                        int32_t newValue,
+                                        UErrorCode& status) U_LIFETIME_BOUND;
 
     /**
      * Get an integer
@@ -882,7 +884,7 @@ class U_I18N_API DecimalFormat : public NumberFormat {
      * @param rhs    the DecimalFormat object to be copied.
      * @stable ICU 2.0
      */
-    DecimalFormat& operator=(const DecimalFormat& rhs);
+    DecimalFormat& operator=(const DecimalFormat& rhs) U_LIFETIME_BOUND;
 
     /**
      * Destructor.
@@ -923,7 +925,9 @@ class U_I18N_API DecimalFormat : public NumberFormat {
      * @return          Reference to 'appendTo' parameter.
      * @stable ICU 2.0
      */
-    UnicodeString& format(double number, UnicodeString& appendTo, FieldPosition& pos) const override;
+    UnicodeString& format(double number,
+                          UnicodeString& appendTo U_LIFETIME_BOUND,
+                          FieldPosition& pos) const override;
 
 #ifndef U_HIDE_INTERNAL_API
     /**
@@ -938,7 +942,9 @@ class U_I18N_API DecimalFormat : public NumberFormat {
      * @return          Reference to 'appendTo' parameter.
      * @internal
      */
-    UnicodeString& format(double number, UnicodeString& appendTo, FieldPosition& pos,
+    UnicodeString& format(double number,
+                          UnicodeString& appendTo U_LIFETIME_BOUND,
+                          FieldPosition& pos,
                           UErrorCode& status) const override;
 #endif  /* U_HIDE_INTERNAL_API */
 
@@ -955,7 +961,9 @@ class U_I18N_API DecimalFormat : public NumberFormat {
      * @return          Reference to 'appendTo' parameter.
      * @stable ICU 4.4
      */
-    UnicodeString& format(double number, UnicodeString& appendTo, FieldPositionIterator* posIter,
+    UnicodeString& format(double number,
+                          UnicodeString& appendTo U_LIFETIME_BOUND,
+                          FieldPositionIterator* posIter,
                           UErrorCode& status) const override;
 
     /**
@@ -969,7 +977,9 @@ class U_I18N_API DecimalFormat : public NumberFormat {
      * @return          Reference to 'appendTo' parameter.
      * @stable ICU 2.0
      */
-    UnicodeString& format(int32_t number, UnicodeString& appendTo, FieldPosition& pos) const override;
+    UnicodeString& format(int32_t number,
+                          UnicodeString& appendTo U_LIFETIME_BOUND,
+                          FieldPosition& pos) const override;
 
 #ifndef U_HIDE_INTERNAL_API
     /**
@@ -984,7 +994,9 @@ class U_I18N_API DecimalFormat : public NumberFormat {
      * @return          Reference to 'appendTo' parameter.
      * @internal
      */
-    UnicodeString& format(int32_t number, UnicodeString& appendTo, FieldPosition& pos,
+    UnicodeString& format(int32_t number,
+                          UnicodeString& appendTo U_LIFETIME_BOUND,
+                          FieldPosition& pos,
                           UErrorCode& status) const override;
 #endif  /* U_HIDE_INTERNAL_API */
 
@@ -1001,7 +1013,9 @@ class U_I18N_API DecimalFormat : public NumberFormat {
      * @return          Reference to 'appendTo' parameter.
      * @stable ICU 4.4
      */
-    UnicodeString& format(int32_t number, UnicodeString& appendTo, FieldPositionIterator* posIter,
+    UnicodeString& format(int32_t number,
+                          UnicodeString& appendTo U_LIFETIME_BOUND,
+                          FieldPositionIterator* posIter,
                           UErrorCode& status) const override;
 
     /**
@@ -1015,7 +1029,9 @@ class U_I18N_API DecimalFormat : public NumberFormat {
      * @return          Reference to 'appendTo' parameter.
      * @stable ICU 2.8
      */
-    UnicodeString& format(int64_t number, UnicodeString& appendTo, FieldPosition& pos) const override;
+    UnicodeString& format(int64_t number,
+                          UnicodeString& appendTo U_LIFETIME_BOUND,
+                          FieldPosition& pos) const override;
 
 #ifndef U_HIDE_INTERNAL_API
     /**
@@ -1030,7 +1046,9 @@ class U_I18N_API DecimalFormat : public NumberFormat {
      * @return          Reference to 'appendTo' parameter.
      * @internal
      */
-    UnicodeString& format(int64_t number, UnicodeString& appendTo, FieldPosition& pos,
+    UnicodeString& format(int64_t number,
+                          UnicodeString& appendTo U_LIFETIME_BOUND,
+                          FieldPosition& pos,
                           UErrorCode& status) const override;
 #endif  /* U_HIDE_INTERNAL_API */
 
@@ -1047,7 +1065,9 @@ class U_I18N_API DecimalFormat : public NumberFormat {
      * @return          Reference to 'appendTo' parameter.
      * @stable ICU 4.4
      */
-    UnicodeString& format(int64_t number, UnicodeString& appendTo, FieldPositionIterator* posIter,
+    UnicodeString& format(int64_t number,
+                          UnicodeString& appendTo U_LIFETIME_BOUND,
+                          FieldPositionIterator* posIter,
                           UErrorCode& status) const override;
 
     /**
@@ -1066,7 +1086,9 @@ class U_I18N_API DecimalFormat : public NumberFormat {
      * @return          Reference to 'appendTo' parameter.
      * @stable ICU 4.4
      */
-    UnicodeString& format(StringPiece number, UnicodeString& appendTo, FieldPositionIterator* posIter,
+    UnicodeString& format(StringPiece number,
+                          UnicodeString& appendTo U_LIFETIME_BOUND,
+                          FieldPositionIterator* posIter,
                           UErrorCode& status) const override;
 
 #ifndef U_HIDE_INTERNAL_API
@@ -1086,8 +1108,10 @@ class U_I18N_API DecimalFormat : public NumberFormat {
      * @return          Reference to 'appendTo' parameter.
      * @internal
      */
-    UnicodeString& format(const number::impl::DecimalQuantity& number, UnicodeString& appendTo,
-                          FieldPositionIterator* posIter, UErrorCode& status) const override;
+    UnicodeString& format(const number::impl::DecimalQuantity& number,
+                          UnicodeString& appendTo U_LIFETIME_BOUND,
+                          FieldPositionIterator* posIter,
+                          UErrorCode& status) const override;
 
     /**
      * Format a decimal number.
@@ -1104,8 +1128,10 @@ class U_I18N_API DecimalFormat : public NumberFormat {
      * @return          Reference to 'appendTo' parameter.
      * @internal
      */
-    UnicodeString& format(const number::impl::DecimalQuantity& number, UnicodeString& appendTo,
-                          FieldPosition& pos, UErrorCode& status) const override;
+    UnicodeString& format(const number::impl::DecimalQuantity& number,
+                          UnicodeString& appendTo U_LIFETIME_BOUND,
+                          FieldPosition& pos,
+                          UErrorCode& status) const override;
 
 #endif // U_HIDE_INTERNAL_API
 
@@ -1161,7 +1187,7 @@ class U_I18N_API DecimalFormat : public NumberFormat {
      * @see DecimalFormatSymbols
      * @stable ICU 2.0
      */
-    virtual const DecimalFormatSymbols* getDecimalFormatSymbols() const;
+    virtual const DecimalFormatSymbols* getDecimalFormatSymbols() const U_LIFETIME_BOUND;
 
     /**
      * Sets the decimal format symbols, which is generally not changed
@@ -1186,7 +1212,7 @@ class U_I18N_API DecimalFormat : public NumberFormat {
      * @return desired CurrencyPluralInfo
      * @stable ICU 4.2
      */
-    virtual const CurrencyPluralInfo* getCurrencyPluralInfo() const;
+    virtual const CurrencyPluralInfo* getCurrencyPluralInfo() const U_LIFETIME_BOUND;
 
     /**
      * Sets the currency plural format information,
@@ -1213,7 +1239,7 @@ class U_I18N_API DecimalFormat : public NumberFormat {
      * Examples: +123, $123, sFr123
      * @stable ICU 2.0
      */
-    UnicodeString& getPositivePrefix(UnicodeString& result) const;
+    UnicodeString& getPositivePrefix(UnicodeString& result U_LIFETIME_BOUND) const;
 
     /**
      * Set the positive prefix.
@@ -1232,7 +1258,7 @@ class U_I18N_API DecimalFormat : public NumberFormat {
      * Examples: -123, ($123) (with negative suffix), sFr-123
      * @stable ICU 2.0
      */
-    UnicodeString& getNegativePrefix(UnicodeString& result) const;
+    UnicodeString& getNegativePrefix(UnicodeString& result U_LIFETIME_BOUND) const;
 
     /**
      * Set the negative prefix.
@@ -1251,7 +1277,7 @@ class U_I18N_API DecimalFormat : public NumberFormat {
      * Example: 123%
      * @stable ICU 2.0
      */
-    UnicodeString& getPositiveSuffix(UnicodeString& result) const;
+    UnicodeString& getPositiveSuffix(UnicodeString& result U_LIFETIME_BOUND) const;
 
     /**
      * Set the positive suffix.
@@ -1270,7 +1296,7 @@ class U_I18N_API DecimalFormat : public NumberFormat {
      * Examples: -123%, ($123) (with positive suffixes)
      * @stable ICU 2.0
      */
-    UnicodeString& getNegativeSuffix(UnicodeString& result) const;
+    UnicodeString& getNegativeSuffix(UnicodeString& result U_LIFETIME_BOUND) const;
 
     /**
      * Set the negative suffix.
@@ -1799,7 +1825,7 @@ class U_I18N_API DecimalFormat : public NumberFormat {
      * @see applyPattern
      * @stable ICU 2.0
      */
-    virtual UnicodeString& toPattern(UnicodeString& result) const;
+    virtual UnicodeString& toPattern(UnicodeString& result U_LIFETIME_BOUND) const;
 
     /**
      * Synthesizes a localized pattern string that represents the current
@@ -1811,7 +1837,7 @@ class U_I18N_API DecimalFormat : public NumberFormat {
      * @see applyPattern
      * @stable ICU 2.0
      */
-    virtual UnicodeString& toLocalizedPattern(UnicodeString& result) const;
+    virtual UnicodeString& toLocalizedPattern(UnicodeString& result U_LIFETIME_BOUND) const;
 
     /**
      * Apply the given pattern to this Format object.  A pattern is a
@@ -2109,7 +2135,8 @@ class U_I18N_API DecimalFormat : public NumberFormat {
      *         Do not delete the return value!
      * @stable ICU 64
      */
-    const number::LocalizedNumberFormatter* toNumberFormatter(UErrorCode& status) const;
+    const number::LocalizedNumberFormatter*
+    toNumberFormatter(UErrorCode& status) const U_LIFETIME_BOUND;
 
     /**
      * Return the class ID for this class.  This is useful only for
@@ -2159,9 +2186,11 @@ class U_I18N_API DecimalFormat : public NumberFormat {
     void setPropertiesFromPattern(const UnicodeString& pattern, int32_t ignoreRounding,
                                   UErrorCode& status);
 
-    const numparse::impl::NumberParserImpl* getParser(UErrorCode& status) const;
+    const numparse::impl::NumberParserImpl*
+    getParser(UErrorCode& status) const U_LIFETIME_BOUND;
 
-    const numparse::impl::NumberParserImpl* getCurrencyParser(UErrorCode& status) const;
+    const numparse::impl::NumberParserImpl*
+    getCurrencyParser(UErrorCode& status) const U_LIFETIME_BOUND;
 
     static void fieldPositionHelper(
         const number::impl::UFormattedNumberData& formatted,

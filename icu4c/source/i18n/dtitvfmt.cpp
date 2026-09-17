@@ -165,7 +165,7 @@ DateIntervalFormat::DateIntervalFormat(const DateIntervalFormat& itvfmt)
 
 
 DateIntervalFormat&
-DateIntervalFormat::operator=(const DateIntervalFormat& itvfmt) {
+DateIntervalFormat::operator=(const DateIntervalFormat& itvfmt) U_LIFETIME_BOUND {
     if ( this != &itvfmt ) {
         delete fDateFormat;
         delete fInfo;
@@ -265,7 +265,7 @@ DateIntervalFormat::operator==(const Format& other) const {
 
 UnicodeString&
 DateIntervalFormat::format(const Formattable& obj,
-                           UnicodeString& appendTo,
+                           UnicodeString& appendTo U_LIFETIME_BOUND,
                            FieldPosition& fieldPosition,
                            UErrorCode& status) const {
     if ( U_FAILURE(status) ) {
@@ -286,7 +286,7 @@ DateIntervalFormat::format(const Formattable& obj,
 
 UnicodeString&
 DateIntervalFormat::format(const DateInterval* dtInterval,
-                           UnicodeString& appendTo,
+                           UnicodeString& appendTo U_LIFETIME_BOUND,
                            FieldPosition& fieldPosition,
                            UErrorCode& status) const {
     if ( U_FAILURE(status) ) {
@@ -347,7 +347,7 @@ FormattedDateInterval DateIntervalFormat::formatToValue(
 UnicodeString&
 DateIntervalFormat::format(Calendar& fromCalendar,
                            Calendar& toCalendar,
-                           UnicodeString& appendTo,
+                           UnicodeString& appendTo U_LIFETIME_BOUND,
                            FieldPosition& pos,
                            UErrorCode& status) const {
     FieldPositionOnlyHandler handler(pos);
@@ -397,7 +397,7 @@ FormattedDateInterval DateIntervalFormat::formatToValue(
 
 UnicodeString& DateIntervalFormat::formatIntervalImpl(
         const DateInterval& dtInterval,
-        UnicodeString& appendTo,
+        UnicodeString& appendTo U_LIFETIME_BOUND,
         int8_t& firstIndex,
         FieldPositionHandler& fphandler,
         UErrorCode& status) const {
@@ -418,7 +418,7 @@ UnicodeString& DateIntervalFormat::formatIntervalImpl(
 UnicodeString&
 DateIntervalFormat::formatImpl(Calendar& fromCalendar,
                            Calendar& toCalendar,
-                           UnicodeString& appendTo,
+                           UnicodeString& appendTo U_LIFETIME_BOUND,
                            int8_t& firstIndex,
                            FieldPositionHandler& fphandler,
                            UErrorCode& status) const {
@@ -556,7 +556,7 @@ DateIntervalFormat::parseObject(const UnicodeString& /* source */,
 
 
 const DateIntervalInfo*
-DateIntervalFormat::getDateIntervalInfo() const {
+DateIntervalFormat::getDateIntervalInfo() const U_LIFETIME_BOUND {
     return fInfo;
 }
 
@@ -586,7 +586,7 @@ DateIntervalFormat::setDateIntervalInfo(const DateIntervalInfo& newItvPattern,
 
 
 const DateFormat*
-DateIntervalFormat::getDateFormat() const {
+DateIntervalFormat::getDateFormat() const U_LIFETIME_BOUND {
     return fDateFormat;
 }
 
@@ -626,7 +626,7 @@ DateIntervalFormat::setTimeZone(const TimeZone& zone)
 }
 
 const TimeZone&
-DateIntervalFormat::getTimeZone() const
+DateIntervalFormat::getTimeZone() const U_LIFETIME_BOUND
 {
     if (fDateFormat != nullptr) {
         Mutex lock(&gFormatterMutex);
@@ -1621,7 +1621,7 @@ UnicodeString&
 DateIntervalFormat::fallbackFormat(Calendar& fromCalendar,
                                    Calendar& toCalendar,
                                    UBool fromToOnSameDay, // new
-                                   UnicodeString& appendTo,
+                                   UnicodeString& appendTo U_LIFETIME_BOUND,
                                    int8_t& firstIndex,
                                    FieldPositionHandler& fphandler,
                                    UErrorCode& status) const {

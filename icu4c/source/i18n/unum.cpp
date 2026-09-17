@@ -903,7 +903,7 @@ unum_applyPattern(  UNumberFormat  *fmt,
 }
 
 U_CAPI const char* U_EXPORT2
-unum_getLocaleByType(const UNumberFormat *fmt,
+unum_getLocaleByType(const UNumberFormat* fmt U_LIFETIME_BOUND,
                      ULocDataLocaleType type,
                      UErrorCode* status)
 {
@@ -934,9 +934,9 @@ unum_getContext(const UNumberFormat *fmt, UDisplayContextType type, UErrorCode* 
     return ((const NumberFormat*)fmt)->getContext(type, *status);
 }
 
-U_CAPI UFormattable * U_EXPORT2
+U_CAPI UFormattable* U_EXPORT2
 unum_parseToUFormattable(const UNumberFormat* fmt,
-                         UFormattable *result,
+                         UFormattable* result U_LIFETIME_BOUND,
                          const char16_t* text,
                          int32_t textLength,
                          int32_t* parsePos, /* 0 = start */

@@ -192,7 +192,7 @@ PluralFormat::applyPattern(const UnicodeString& newPattern, UErrorCode& status) 
 
 UnicodeString&
 PluralFormat::format(const Formattable& obj,
-                   UnicodeString& appendTo,
+                   UnicodeString& appendTo U_LIFETIME_BOUND,
                    FieldPosition& pos,
                    UErrorCode& status) const
 {
@@ -223,7 +223,7 @@ PluralFormat::format(double number, UErrorCode& status) const {
 
 UnicodeString&
 PluralFormat::format(int32_t number,
-                     UnicodeString& appendTo,
+                     UnicodeString& appendTo U_LIFETIME_BOUND,
                      FieldPosition& pos,
                      UErrorCode& status) const {
     return format(Formattable(number), static_cast<double>(number), appendTo, pos, status);
@@ -231,15 +231,16 @@ PluralFormat::format(int32_t number,
 
 UnicodeString&
 PluralFormat::format(double number,
-                     UnicodeString& appendTo,
+                     UnicodeString& appendTo U_LIFETIME_BOUND,
                      FieldPosition& pos,
                      UErrorCode& status) const {
     return format(Formattable(number), number, appendTo, pos, status);
 }
 
 UnicodeString&
-PluralFormat::format(const Formattable& numberObject, double number,
-                     UnicodeString& appendTo,
+PluralFormat::format(const Formattable& numberObject,
+                     double number,
+                     UnicodeString& appendTo U_LIFETIME_BOUND,
                      FieldPosition& pos,
                      UErrorCode& status) const {
     if (U_FAILURE(status)) {
@@ -314,7 +315,7 @@ PluralFormat::format(const Formattable& numberObject, double number,
 }
 
 UnicodeString&
-PluralFormat::toPattern(UnicodeString& appendTo) {
+PluralFormat::toPattern(UnicodeString& appendTo U_LIFETIME_BOUND) {
     if (0 == msgPattern.countParts()) {
         appendTo.setToBogus();
     } else {
@@ -366,7 +367,7 @@ PluralFormat::clone() const
 
 
 PluralFormat&
-PluralFormat::operator=(const PluralFormat& other) {
+PluralFormat::operator=(const PluralFormat& other) U_LIFETIME_BOUND {
     if (this != &other) {
         locale = other.locale;
         msgPattern = other.msgPattern;

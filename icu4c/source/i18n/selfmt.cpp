@@ -69,9 +69,9 @@ SelectFormat::applyPattern(const UnicodeString& newPattern, UErrorCode& status) 
 
 UnicodeString&
 SelectFormat::format(const Formattable& obj,
-                   UnicodeString& appendTo,
-                   FieldPosition& pos,
-                   UErrorCode& status) const
+                     UnicodeString& appendTo U_LIFETIME_BOUND,
+                     FieldPosition& pos,
+                     UErrorCode& status) const
 {
     if (U_FAILURE(status)) {
         return appendTo;
@@ -86,7 +86,7 @@ SelectFormat::format(const Formattable& obj,
 
 UnicodeString&
 SelectFormat::format(const UnicodeString& keyword,
-                     UnicodeString& appendTo,
+                     UnicodeString& appendTo U_LIFETIME_BOUND,
                      FieldPosition& /*pos */,
                      UErrorCode& status) const {
     if (U_FAILURE(status)) {
@@ -114,7 +114,7 @@ SelectFormat::format(const UnicodeString& keyword,
 }
 
 UnicodeString&
-SelectFormat::toPattern(UnicodeString& appendTo) {
+SelectFormat::toPattern(UnicodeString& appendTo U_LIFETIME_BOUND) {
     if (0 == msgPattern.countParts()) {
         appendTo.setToBogus();
     } else {
@@ -157,7 +157,7 @@ SelectFormat* SelectFormat::clone() const
 }
 
 SelectFormat&
-SelectFormat::operator=(const SelectFormat& other) {
+SelectFormat::operator=(const SelectFormat& other) U_LIFETIME_BOUND {
     if (this != &other) {
         msgPattern = other.msgPattern;
     }

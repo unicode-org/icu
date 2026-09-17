@@ -93,7 +93,7 @@ Format::Format(const Format &that)
 // assignment operator
 
 Format&
-Format::operator=(const Format& that)
+Format::operator=(const Format& that) U_LIFETIME_BOUND
 {
     if (this != &that) {
         actualLocale = that.actualLocale;
@@ -108,7 +108,7 @@ Format::operator=(const Format& that)
 
 UnicodeString&
 Format::format(const Formattable& obj,
-               UnicodeString& toAppendTo,
+               UnicodeString& toAppendTo U_LIFETIME_BOUND,
                UErrorCode& status) const
 {
     if (U_FAILURE(status)) return toAppendTo;
@@ -124,7 +124,7 @@ Format::format(const Formattable& obj,
 
 UnicodeString&
 Format::format(const Formattable& /* unused obj */,
-               UnicodeString& toAppendTo,
+               UnicodeString& toAppendTo U_LIFETIME_BOUND,
                FieldPositionIterator* /* unused posIter */,
                UErrorCode& status) const
 {
@@ -198,8 +198,8 @@ Format::getLocale(ULocDataLocaleType type, UErrorCode& status) const {
     return LocaleBased::getLocale(validLocale, actualLocale, type, status);
 }
 
-const char *
-Format::getLocaleID(ULocDataLocaleType type, UErrorCode& status) const {
+const char*
+Format::getLocaleID(ULocDataLocaleType type, UErrorCode& status) const U_LIFETIME_BOUND {
     return LocaleBased::getLocaleID(validLocale,actualLocale, type, status);
 }
 

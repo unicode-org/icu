@@ -240,7 +240,7 @@ public:
      * @stable ICU 4.4
      */
     UnicodeString& format(const UnicodeString& keyword,
-                            UnicodeString& appendTo,
+                            UnicodeString& appendTo U_LIFETIME_BOUND,
                             FieldPosition& pos,
                             UErrorCode& status) const;
 
@@ -250,7 +250,7 @@ public:
      * @param other    the SelectFormat object to copy from.
      * @stable ICU 4.4
      */
-    SelectFormat& operator=(const SelectFormat& other);
+    SelectFormat& operator=(const SelectFormat& other) U_LIFETIME_BOUND;
 
     /**
      * Return true if another object is semantically equal to this one.
@@ -293,7 +293,7 @@ public:
      * @stable ICU 4.4
      */
     UnicodeString& format(const Formattable& obj,
-                         UnicodeString& appendTo,
+                         UnicodeString& appendTo U_LIFETIME_BOUND,
                          FieldPosition& pos,
                          UErrorCode& status) const override;
 
@@ -305,7 +305,7 @@ public:
      * @return the UnicodeString with inserted pattern.
      * @stable ICU 4.4
      */
-    UnicodeString& toPattern(UnicodeString& appendTo);
+    UnicodeString& toPattern(UnicodeString& appendTo U_LIFETIME_BOUND);
 
     /**
      * This method is not yet supported by <code>SelectFormat</code>.

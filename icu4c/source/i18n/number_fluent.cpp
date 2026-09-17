@@ -447,13 +447,15 @@ UnlocalizedNumberFormatter::UnlocalizedNumberFormatter(NFS<UNF>&& src) noexcept
     // No additional fields to assign
 }
 
-UnlocalizedNumberFormatter& UnlocalizedNumberFormatter::operator=(const UNF& other) {
+UnlocalizedNumberFormatter&
+UnlocalizedNumberFormatter::operator=(const UNF& other) U_LIFETIME_BOUND {
     NFS<UNF>::operator=(static_cast<const NFS<UNF>&>(other));
     // No additional fields to assign
     return *this;
 }
 
-UnlocalizedNumberFormatter& UnlocalizedNumberFormatter::operator=(UNF&& src) noexcept {
+UnlocalizedNumberFormatter&
+UnlocalizedNumberFormatter::operator=(UNF&& src) noexcept U_LIFETIME_BOUND {
     NFS<UNF>::operator=(static_cast<NFS<UNF>&&>(src));
     // No additional fields to assign
     return *this;
@@ -477,7 +479,7 @@ LocalizedNumberFormatter::LocalizedNumberFormatter(NFS<LNF>&& src) noexcept
     lnfMoveHelper(std::move(static_cast<LNF&&>(src)));
 }
 
-LocalizedNumberFormatter& LocalizedNumberFormatter::operator=(const LNF& other) {
+LocalizedNumberFormatter& LocalizedNumberFormatter::operator=(const LNF& other) U_LIFETIME_BOUND {
     if (this == &other) { return *this; }  // self-assignment: no-op
     NFS<LNF>::operator=(static_cast<const NFS<LNF>&>(other));
     UErrorCode localStatus = U_ZERO_ERROR; // Can't bubble up the error
@@ -485,7 +487,7 @@ LocalizedNumberFormatter& LocalizedNumberFormatter::operator=(const LNF& other) 
     return *this;
 }
 
-LocalizedNumberFormatter& LocalizedNumberFormatter::operator=(LNF&& src) noexcept {
+LocalizedNumberFormatter& LocalizedNumberFormatter::operator=(LNF&& src) noexcept U_LIFETIME_BOUND {
     NFS<LNF>::operator=(static_cast<NFS<LNF>&&>(src));
     lnfMoveHelper(std::move(src));
     return *this;
@@ -722,7 +724,7 @@ bool LocalizedNumberFormatter::computeCompiled(UErrorCode& status) const {
     }
 }
 
-const impl::NumberFormatterImpl* LocalizedNumberFormatter::getCompiled() const {
+const impl::NumberFormatterImpl* LocalizedNumberFormatter::getCompiled() const U_LIFETIME_BOUND {
     return fCompiled;
 }
 
@@ -746,7 +748,8 @@ UnlocalizedNumberFormatter LocalizedNumberFormatter::withoutLocale() && {
     return UnlocalizedNumberFormatter(std::move(macros));
 }
 
-const DecimalFormatSymbols* LocalizedNumberFormatter::getDecimalFormatSymbols() const {
+const DecimalFormatSymbols*
+LocalizedNumberFormatter::getDecimalFormatSymbols() const U_LIFETIME_BOUND {
     return fMacros.symbols.getDecimalFormatSymbols();
 }
 

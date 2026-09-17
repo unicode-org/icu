@@ -86,16 +86,17 @@ class U_I18N_API FormattedDateInterval : public UMemory, public FormattedValue {
      * Move assignment: Leaves the source FormattedDateInterval in an undefined state.
      * @stable ICU 64
      */
-    FormattedDateInterval& operator=(FormattedDateInterval&& src) noexcept;
+    FormattedDateInterval& operator=(FormattedDateInterval&& src) noexcept U_LIFETIME_BOUND;
 
     /** @copydoc FormattedValue::toString() */
     UnicodeString toString(UErrorCode& status) const override;
 
     /** @copydoc FormattedValue::toTempString() */
-    UnicodeString toTempString(UErrorCode& status) const override;
+    UnicodeString toTempString(UErrorCode& status) const U_LIFETIME_BOUND override;
 
     /** @copydoc FormattedValue::appendTo() */
-    Appendable &appendTo(Appendable& appendable, UErrorCode& status) const override;
+    Appendable& appendTo(Appendable& appendable U_LIFETIME_BOUND,
+                         UErrorCode& status) const override;
 
     /** @copydoc FormattedValue::nextPosition() */
     UBool nextPosition(ConstrainedFieldPosition& cfpos, UErrorCode& status) const override;
@@ -462,7 +463,7 @@ public:
      * @stable ICU 4.0
      */
     U_I18N_API virtual UnicodeString& format(const Formattable& obj,
-                                             UnicodeString& appendTo,
+                                             UnicodeString& appendTo U_LIFETIME_BOUND,
                                              FieldPosition& fieldPosition,
                                              UErrorCode& status) const override;
 
@@ -482,7 +483,7 @@ public:
      * @stable ICU 4.0
      */
     U_I18N_API UnicodeString& format(const DateInterval* dtInterval,
-                                     UnicodeString& appendTo,
+                                     UnicodeString& appendTo U_LIFETIME_BOUND,
                                      FieldPosition& fieldPosition,
                                      UErrorCode& status) const;
 
@@ -524,7 +525,7 @@ public:
      */
     U_I18N_API UnicodeString& format(Calendar& fromCalendar,
                                      Calendar& toCalendar,
-                                     UnicodeString& appendTo,
+                                     UnicodeString& appendTo U_LIFETIME_BOUND,
                                      FieldPosition& fieldPosition,
                                      UErrorCode& status) const;
 
@@ -581,7 +582,7 @@ public:
      * this date interval formatter.
      * @stable ICU 4.0
      */
-    U_I18N_API const DateIntervalInfo* getDateIntervalInfo() const;
+    U_I18N_API const DateIntervalInfo* getDateIntervalInfo() const U_LIFETIME_BOUND;
 
     /**
      * Set the date time interval patterns.
@@ -602,14 +603,14 @@ public:
      * @return the date formatter associated with this date interval formatter.
      * @stable ICU 4.0
      */
-    U_I18N_API const DateFormat* getDateFormat() const;
+    U_I18N_API const DateFormat* getDateFormat() const U_LIFETIME_BOUND;
 
     /**
      * Returns a reference to the TimeZone used by this DateIntervalFormat's calendar.
      * @return the time zone associated with the calendar of DateIntervalFormat.
      * @stable ICU 4.8
      */
-    U_I18N_API virtual const TimeZone& getTimeZone() const;
+    U_I18N_API virtual const TimeZone& getTimeZone() const U_LIFETIME_BOUND;
 
     /**
      * Sets the time zone for the calendar used by this DateIntervalFormat object. The
@@ -690,7 +691,7 @@ protected:
      * Assignment operator.
      * @stable ICU 4.0
      */
-    DateIntervalFormat& operator=(const DateIntervalFormat&);
+    DateIntervalFormat& operator=(const DateIntervalFormat&) U_LIFETIME_BOUND;
 
 private:
 
@@ -808,7 +809,7 @@ private:
     UnicodeString& fallbackFormat(Calendar& fromCalendar,
                                   Calendar& toCalendar,
                                   UBool fromToOnSameDay,
-                                  UnicodeString& appendTo,
+                                  UnicodeString& appendTo U_LIFETIME_BOUND,
                                   int8_t& firstIndex,
                                   FieldPositionHandler& fphandler,
                                   UErrorCode& status) const;
@@ -1107,17 +1108,17 @@ private:
      */
     UnicodeString& formatImpl(Calendar& fromCalendar,
                               Calendar& toCalendar,
-                              UnicodeString& appendTo,
+                              UnicodeString& appendTo U_LIFETIME_BOUND,
                               int8_t& firstIndex,
                               FieldPositionHandler& fphandler,
                               UErrorCode& status) const ;
 
     /** Version of formatImpl for DateInterval. */
     UnicodeString& formatIntervalImpl(const DateInterval& dtInterval,
-                              UnicodeString& appendTo,
-                              int8_t& firstIndex,
-                              FieldPositionHandler& fphandler,
-                              UErrorCode& status) const;
+                                      UnicodeString& appendTo U_LIFETIME_BOUND,
+                                      int8_t& firstIndex,
+                                      FieldPositionHandler& fphandler,
+                                      UErrorCode& status) const;
 
 
     // from calendar field to pattern letter

@@ -890,7 +890,7 @@ unum_parseDoubleCurrency(const UNumberFormat* fmt,
  */
 U_CAPI UFormattable* U_EXPORT2
 unum_parseToUFormattable(const UNumberFormat* fmt,
-                         UFormattable *result,
+                         UFormattable* result U_LIFETIME_BOUND,
                          const UChar* text,
                          int32_t textLength,
                          int32_t* parsePos, /* 0 = start */
@@ -1475,7 +1475,7 @@ unum_setSymbol(UNumberFormat *fmt,
  * @stable ICU 2.8
  */
 U_CAPI const char* U_EXPORT2
-unum_getLocaleByType(const UNumberFormat *fmt,
+unum_getLocaleByType(const UNumberFormat* fmt U_LIFETIME_BOUND,
                      ULocDataLocaleType type,
                      UErrorCode* status); 
 
