@@ -135,7 +135,7 @@ public:
      * @param right The object to be copied.
      * @stable ICU 3.8
      */
-    DateTimeRule& operator=(const DateTimeRule& right);
+    DateTimeRule& operator=(const DateTimeRule& right) U_LIFETIME_BOUND;
 
     /**
      * Return true if the given DateTimeRule objects are semantically equal. Objects

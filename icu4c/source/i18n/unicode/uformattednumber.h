@@ -70,7 +70,7 @@ unumf_openResult(UErrorCode* ec);
  * @stable ICU 64
  */
 U_CAPI const UFormattedValue* U_EXPORT2
-unumf_resultAsValue(const UFormattedNumber* uresult, UErrorCode* ec);
+unumf_resultAsValue(const UFormattedNumber* uresult U_LIFETIME_BOUND, UErrorCode* ec);
 
 
 /**
