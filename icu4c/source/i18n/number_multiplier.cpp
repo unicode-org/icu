@@ -51,7 +51,7 @@ Scale::Scale(const Scale& other)
     }
 }
 
-Scale& Scale::operator=(const Scale& other) {
+Scale& Scale::operator=(const Scale& other) U_LIFETIME_BOUND {
     if (this == &other) { return *this; }  // self-assignment: no-op
     fMagnitude = other.fMagnitude;
     delete fArbitrary;
@@ -75,7 +75,7 @@ Scale::Scale(Scale&& src) noexcept
     src.fArbitrary = nullptr;
 }
 
-Scale& Scale::operator=(Scale&& src) noexcept {
+Scale& Scale::operator=(Scale&& src) noexcept U_LIFETIME_BOUND {
     fMagnitude = src.fMagnitude;
     delete fArbitrary;
     fArbitrary = src.fArbitrary;

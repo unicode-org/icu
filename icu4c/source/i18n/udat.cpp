@@ -462,7 +462,7 @@ udat_setBooleanAttribute(UDateFormat *fmt,
 }
 
 U_CAPI const UCalendar* U_EXPORT2
-udat_getCalendar(const UDateFormat* fmt)
+udat_getCalendar(const UDateFormat* fmt U_LIFETIME_BOUND)
 {
     return (const UCalendar*) ((DateFormat*)fmt)->getCalendar();
 }
@@ -474,8 +474,8 @@ udat_setCalendar(UDateFormat*    fmt,
     ((DateFormat*)fmt)->setCalendar(*((Calendar*)calendarToSet));
 }
 
-U_CAPI const UNumberFormat* U_EXPORT2 
-udat_getNumberFormatForField(const UDateFormat* fmt, char16_t field)
+U_CAPI const UNumberFormat* U_EXPORT2
+udat_getNumberFormatForField(const UDateFormat* fmt U_LIFETIME_BOUND, char16_t field)
 {
     UErrorCode status = U_ZERO_ERROR;
     verifyIsSimpleDateFormat(fmt, &status);
@@ -484,7 +484,7 @@ udat_getNumberFormatForField(const UDateFormat* fmt, char16_t field)
 }
 
 U_CAPI const UNumberFormat* U_EXPORT2
-udat_getNumberFormat(const UDateFormat* fmt)
+udat_getNumberFormat(const UDateFormat* fmt U_LIFETIME_BOUND)
 {
     return (const UNumberFormat*) ((DateFormat*)fmt)->getNumberFormat();
 }
@@ -1304,7 +1304,7 @@ udat_setSymbols(    UDateFormat             *format,
 }
 
 U_CAPI const char* U_EXPORT2
-udat_getLocaleByType(const UDateFormat *fmt,
+udat_getLocaleByType(const UDateFormat* fmt U_LIFETIME_BOUND,
                      ULocDataLocaleType type,
                      UErrorCode* status)
 {

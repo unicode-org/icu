@@ -220,13 +220,15 @@ UnlocalizedNumberRangeFormatter::UnlocalizedNumberRangeFormatter(impl::RangeMacr
     fMacros = macros;
 }
 
-UnlocalizedNumberRangeFormatter& UnlocalizedNumberRangeFormatter::operator=(const UNF& other) {
+UnlocalizedNumberRangeFormatter&
+UnlocalizedNumberRangeFormatter::operator=(const UNF& other) U_LIFETIME_BOUND {
     NFS<UNF>::operator=(static_cast<const NFS<UNF>&>(other));
     // No additional fields to assign
     return *this;
 }
 
-UnlocalizedNumberRangeFormatter& UnlocalizedNumberRangeFormatter::operator=(UNF&& src) noexcept {
+UnlocalizedNumberRangeFormatter&
+UnlocalizedNumberRangeFormatter::operator=(UNF&& src) noexcept U_LIFETIME_BOUND {
     NFS<UNF>::operator=(static_cast<NFS<UNF>&&>(src));
     // No additional fields to assign
     return *this;
@@ -252,7 +254,8 @@ LocalizedNumberRangeFormatter::LocalizedNumberRangeFormatter(NFS<LNF>&& src) noe
     delete fAtomicFormatter.exchange(stolen);
 }
 
-LocalizedNumberRangeFormatter& LocalizedNumberRangeFormatter::operator=(const LNF& other) {
+LocalizedNumberRangeFormatter&
+LocalizedNumberRangeFormatter::operator=(const LNF& other) U_LIFETIME_BOUND {
     if (this == &other) { return *this; }  // self-assignment: no-op
     NFS<LNF>::operator=(static_cast<const NFS<LNF>&>(other));
     // Do not steal; just clear
@@ -260,7 +263,8 @@ LocalizedNumberRangeFormatter& LocalizedNumberRangeFormatter::operator=(const LN
     return *this;
 }
 
-LocalizedNumberRangeFormatter& LocalizedNumberRangeFormatter::operator=(LNF&& src) noexcept {
+LocalizedNumberRangeFormatter&
+LocalizedNumberRangeFormatter::operator=(LNF&& src) noexcept U_LIFETIME_BOUND {
     NFS<LNF>::operator=(static_cast<NFS<LNF>&&>(src));
     // Steal the compiled formatter
     auto* stolen = src.fAtomicFormatter.exchange(nullptr);
@@ -356,7 +360,7 @@ void LocalizedNumberRangeFormatter::formatImpl(
 }
 
 const impl::NumberRangeFormatterImpl*
-LocalizedNumberRangeFormatter::getFormatter(UErrorCode& status) const {
+LocalizedNumberRangeFormatter::getFormatter(UErrorCode& status) const U_LIFETIME_BOUND {
     // TODO: Move this into umutex.h? (similar logic also in decimfmt.cpp)
     // See ICU-20146
 

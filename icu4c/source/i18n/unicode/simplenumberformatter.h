@@ -144,7 +144,7 @@ class U_I18N_API SimpleNumber : public UMemory {
      *
      * @stable ICU 73
      */
-    SimpleNumber& operator=(SimpleNumber&& other) noexcept {
+    SimpleNumber& operator=(SimpleNumber&& other) noexcept U_LIFETIME_BOUND {
         cleanup();
         fData = other.fData;
         fSign = other.fSign;
@@ -209,10 +209,10 @@ class U_I18N_API SimpleNumberFormatter : public UMemory {
      * @stable ICU 73
      */
     static SimpleNumberFormatter forLocaleAndSymbolsAndGroupingStrategy(
-        const icu::Locale &locale,
-        const DecimalFormatSymbols &symbols,
+        const icu::Locale& locale,
+        const DecimalFormatSymbols &symbols U_LIFETIME_BOUND,
         UNumberGroupingStrategy groupingStrategy,
-        UErrorCode &status);
+        UErrorCode& status);
 
     /**
      * Formats a value using this SimpleNumberFormatter.
@@ -279,7 +279,7 @@ class U_I18N_API SimpleNumberFormatter : public UMemory {
      *
      * @stable ICU 73
      */
-    SimpleNumberFormatter& operator=(SimpleNumberFormatter&& other) noexcept {
+    SimpleNumberFormatter& operator=(SimpleNumberFormatter&& other) noexcept U_LIFETIME_BOUND {
         cleanup();
         fGroupingStrategy = other.fGroupingStrategy;
         fOwnedSymbols = other.fOwnedSymbols;

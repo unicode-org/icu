@@ -243,7 +243,7 @@ public:
      * @stable ICU 2.0
      */
     U_I18N_API virtual UnicodeString& format(const Formattable& obj,
-                                             UnicodeString& appendTo,
+                                             UnicodeString& appendTo U_LIFETIME_BOUND,
                                              FieldPosition& pos,
                                              UErrorCode& status) const override;
 
@@ -263,7 +263,7 @@ public:
      * @stable ICU 4.4
      */
     U_I18N_API virtual UnicodeString& format(const Formattable& obj,
-                                             UnicodeString& appendTo,
+                                             UnicodeString& appendTo U_LIFETIME_BOUND,
                                              FieldPositionIterator* posIter,
                                              UErrorCode& status) const override;
     /**
@@ -300,7 +300,7 @@ public:
      * @stable ICU 2.1
      */
     U_I18N_API virtual UnicodeString& format(Calendar& cal,
-                                             UnicodeString& appendTo,
+                                             UnicodeString& appendTo U_LIFETIME_BOUND,
                                              FieldPosition& fieldPosition) const = 0;
 
     /**
@@ -322,7 +322,7 @@ public:
      * @stable ICU 4.4
      */
     U_I18N_API virtual UnicodeString& format(Calendar& cal,
-                                             UnicodeString& appendTo,
+                                             UnicodeString& appendTo U_LIFETIME_BOUND,
                                              FieldPositionIterator* posIter,
                                              UErrorCode& status) const;
     /**
@@ -353,7 +353,7 @@ public:
      * @stable ICU 2.0
      */
     U_I18N_API UnicodeString& format(UDate date,
-                                     UnicodeString& appendTo,
+                                     UnicodeString& appendTo U_LIFETIME_BOUND,
                                      FieldPosition& fieldPosition) const;
 
     /**
@@ -370,7 +370,7 @@ public:
      * @stable ICU 4.4
      */
     U_I18N_API UnicodeString& format(UDate date,
-                                     UnicodeString& appendTo,
+                                     UnicodeString& appendTo U_LIFETIME_BOUND,
                                      FieldPositionIterator* posIter,
                                      UErrorCode& status) const;
     /**
@@ -384,7 +384,7 @@ public:
      * @return          Reference to 'appendTo' parameter.
      * @stable ICU 2.0
      */
-    U_I18N_API UnicodeString& format(UDate date, UnicodeString& appendTo) const;
+    U_I18N_API UnicodeString& format(UDate date, UnicodeString& appendTo U_LIFETIME_BOUND) const;
 
     /**
      * Parse a date/time string. For example, a time text "07/10/96 4:5 PM, PDT"
@@ -706,7 +706,7 @@ public:
      * @return the calendar associated with this date/time formatter.
      * @stable ICU 2.0
      */
-    U_I18N_API virtual const Calendar* getCalendar() const;
+    U_I18N_API virtual const Calendar* getCalendar() const U_LIFETIME_BOUND;
 
     /**
      * Set the calendar to be used by this date format. Initially, the default
@@ -734,7 +734,7 @@ public:
      * @return the number formatter which this date/time formatter uses.
      * @stable ICU 2.0
      */
-    U_I18N_API virtual const NumberFormat* getNumberFormat() const;
+    U_I18N_API virtual const NumberFormat* getNumberFormat() const U_LIFETIME_BOUND;
 
     /**
      * Allows you to set the number formatter.  The caller should
@@ -756,7 +756,7 @@ public:
      * @return the time zone associated with the calendar of DateFormat.
      * @stable ICU 2.0
      */
-    U_I18N_API virtual const TimeZone& getTimeZone() const;
+    U_I18N_API virtual const TimeZone& getTimeZone() const U_LIFETIME_BOUND;
 
     /**
      * Sets the time zone for the calendar of this DateFormat object. The caller
@@ -806,8 +806,10 @@ public:
      * @return *this - for chaining (example: format.setAttribute(...).setAttribute(...) )
      * @stable ICU 53
      */
-    U_I18N_API virtual DateFormat& U_EXPORT2 setBooleanAttribute(UDateFormatBooleanAttribute attr,
-                                                                 UBool newvalue, UErrorCode& status);
+    U_I18N_API virtual DateFormat& U_EXPORT2
+    setBooleanAttribute(UDateFormatBooleanAttribute attr,
+                        UBool newvalue,
+                        UErrorCode& status) U_LIFETIME_BOUND;
 
     /**
      * Returns a boolean from this DateFormat
@@ -840,7 +842,7 @@ protected:
      * Default assignment operator.
      * @stable ICU 2.0
      */
-    U_I18N_API DateFormat& operator=(const DateFormat&);
+    U_I18N_API DateFormat& operator=(const DateFormat&) U_LIFETIME_BOUND;
 
     /**
      * The calendar that DateFormat uses to produce the time field values needed

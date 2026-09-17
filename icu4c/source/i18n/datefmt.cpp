@@ -144,7 +144,7 @@ DateFormat::DateFormat(const DateFormat& other)
 
 //----------------------------------------------------------------------
 
-DateFormat& DateFormat::operator=(const DateFormat& other)
+DateFormat& DateFormat::operator=(const DateFormat& other) U_LIFETIME_BOUND
 {
     if (this != &other)
     {
@@ -196,7 +196,7 @@ DateFormat::operator==(const Format& other) const
 
 UnicodeString&
 DateFormat::format(const Formattable& obj,
-                   UnicodeString& appendTo,
+                   UnicodeString& appendTo U_LIFETIME_BOUND,
                    FieldPosition& fieldPosition,
                    UErrorCode& status) const
 {
@@ -231,7 +231,7 @@ DateFormat::format(const Formattable& obj,
 
 UnicodeString&
 DateFormat::format(const Formattable& obj,
-                   UnicodeString& appendTo,
+                   UnicodeString& appendTo U_LIFETIME_BOUND,
                    FieldPositionIterator* posIter,
                    UErrorCode& status) const
 {
@@ -267,7 +267,7 @@ DateFormat::format(const Formattable& obj,
 // Default implementation for backwards compatibility, subclasses should implement.
 UnicodeString&
 DateFormat::format(Calendar& /* unused cal */,
-                   UnicodeString& appendTo,
+                   UnicodeString& appendTo U_LIFETIME_BOUND,
                    FieldPositionIterator* /* unused posIter */,
                    UErrorCode& status) const {
     if (U_SUCCESS(status)) {
@@ -279,7 +279,9 @@ DateFormat::format(Calendar& /* unused cal */,
 //----------------------------------------------------------------------
 
 UnicodeString&
-DateFormat::format(UDate date, UnicodeString& appendTo, FieldPosition& fieldPosition) const {
+DateFormat::format(UDate date,
+                   UnicodeString& appendTo U_LIFETIME_BOUND,
+                   FieldPosition& fieldPosition) const {
     if (fCalendar != nullptr) {
         UErrorCode ec = U_ZERO_ERROR;
         // Avoid a heap allocation and corresponding free for the common case
@@ -307,7 +309,9 @@ DateFormat::format(UDate date, UnicodeString& appendTo, FieldPosition& fieldPosi
 //----------------------------------------------------------------------
 
 UnicodeString&
-DateFormat::format(UDate date, UnicodeString& appendTo, FieldPositionIterator* posIter,
+DateFormat::format(UDate date,
+                   UnicodeString& appendTo U_LIFETIME_BOUND,
+                   FieldPositionIterator* posIter,
                    UErrorCode& status) const {
     if (fCalendar != nullptr) {
         UErrorCode ec = U_ZERO_ERROR;
@@ -335,7 +339,7 @@ DateFormat::format(UDate date, UnicodeString& appendTo, FieldPositionIterator* p
 //----------------------------------------------------------------------
 
 UnicodeString&
-DateFormat::format(UDate date, UnicodeString& appendTo) const
+DateFormat::format(UDate date, UnicodeString& appendTo U_LIFETIME_BOUND) const
 {
     // Note that any error information is just lost.  That's okay
     // for this convenience method.
@@ -618,7 +622,7 @@ DateFormat::setCalendar(const Calendar& newCalendar)
 //----------------------------------------------------------------------
 
 const Calendar*
-DateFormat::getCalendar() const
+DateFormat::getCalendar() const U_LIFETIME_BOUND
 {
     return fCalendar;
 }
@@ -647,7 +651,7 @@ DateFormat::setNumberFormat(const NumberFormat& newNumberFormat)
 //----------------------------------------------------------------------
 
 const NumberFormat*
-DateFormat::getNumberFormat() const
+DateFormat::getNumberFormat() const U_LIFETIME_BOUND
 {
     return fNumberFormat;
 }
@@ -674,7 +678,7 @@ DateFormat::setTimeZone(const TimeZone& zone)
 //----------------------------------------------------------------------
 
 const TimeZone&
-DateFormat::getTimeZone() const
+DateFormat::getTimeZone() const U_LIFETIME_BOUND
 {
     if (fCalendar != nullptr) {
         return fCalendar->getTimeZone();
@@ -766,10 +770,10 @@ UDisplayContext DateFormat::getContext(UDisplayContextType type, UErrorCode& sta
 //----------------------------------------------------------------------
 
 
-DateFormat& 
+DateFormat&
 DateFormat::setBooleanAttribute(UDateFormatBooleanAttribute attr,
-    									UBool newValue,
-    									UErrorCode &status) {
+                                UBool newValue,
+                                UErrorCode& status) U_LIFETIME_BOUND {
     if(!fBoolFlags.isValidValue(newValue)) {
         status = U_ILLEGAL_ARGUMENT_ERROR;
     } else {

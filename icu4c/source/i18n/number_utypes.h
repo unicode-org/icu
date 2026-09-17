@@ -17,8 +17,9 @@ U_NAMESPACE_BEGIN
 namespace number::impl {
 
 /** Helper function used in upluralrules.cpp */
-const DecimalQuantity* validateUFormattedNumberToDecimalQuantity(
-    const UFormattedNumber* uresult, UErrorCode& status);
+const DecimalQuantity*
+validateUFormattedNumberToDecimalQuantity(const UFormattedNumber* uresult U_LIFETIME_BOUND,
+                                          UErrorCode& status);
 
 
 /**

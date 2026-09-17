@@ -236,7 +236,7 @@ public:
      * @param that   ChoiceFormat object to be copied
      * @deprecated ICU 49 Use MessageFormat instead, with plural and select arguments.
      */
-    const ChoiceFormat& operator=(const ChoiceFormat& that);
+    const ChoiceFormat& operator=(const ChoiceFormat& that) U_LIFETIME_BOUND;
 
     /**
      * Destructor.
@@ -295,7 +295,7 @@ public:
      * @return    A reference to 'pattern'
      * @deprecated ICU 49 Use MessageFormat instead, with plural and select arguments.
      */
-    virtual UnicodeString& toPattern(UnicodeString &pattern) const;
+    virtual UnicodeString& toPattern(UnicodeString& pattern U_LIFETIME_BOUND) const;
 
     /**
      * Sets the choices to be used in formatting.
@@ -374,7 +374,7 @@ public:
      * @deprecated ICU 49 Use MessageFormat instead, with plural and select arguments.
      */
     virtual UnicodeString& format(double number,
-                                  UnicodeString& appendTo,
+                                  UnicodeString& appendTo U_LIFETIME_BOUND,
                                   FieldPosition& pos) const override;
     /**
      * Formats an int32_t number using this object's choices.
@@ -388,7 +388,7 @@ public:
      * @deprecated ICU 49 Use MessageFormat instead, with plural and select arguments.
      */
     virtual UnicodeString& format(int32_t number,
-                                  UnicodeString& appendTo,
+                                  UnicodeString& appendTo U_LIFETIME_BOUND,
                                   FieldPosition& pos) const override;
 
     /**
@@ -403,7 +403,7 @@ public:
      * @deprecated ICU 49 Use MessageFormat instead, with plural and select arguments.
      */
     virtual UnicodeString& format(int64_t number,
-                                  UnicodeString& appendTo,
+                                  UnicodeString& appendTo U_LIFETIME_BOUND,
                                   FieldPosition& pos) const override;
 
     /**
@@ -422,7 +422,7 @@ public:
      */
     virtual UnicodeString& format(const Formattable* objs,
                                   int32_t cnt,
-                                  UnicodeString& appendTo,
+                                  UnicodeString& appendTo U_LIFETIME_BOUND,
                                   FieldPosition& pos,
                                   UErrorCode& success) const;
 
@@ -476,7 +476,7 @@ private:
      * @param string the result string.
      * @return the converted string.
      */
-    static UnicodeString& dtos(double value, UnicodeString& string);
+    static UnicodeString& dtos(double value, UnicodeString& string U_LIFETIME_BOUND);
 
     ChoiceFormat() = delete; // default constructor not implemented
 

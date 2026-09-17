@@ -404,10 +404,10 @@ udatpg_setAppendItemFormat(UDateTimePatternGenerator *dtpg,
  * @return appendItemFormat for field.
  * @stable ICU 3.8
  */
-U_CAPI const UChar * U_EXPORT2
-udatpg_getAppendItemFormat(const UDateTimePatternGenerator *dtpg,
+U_CAPI const UChar* U_EXPORT2
+udatpg_getAppendItemFormat(const UDateTimePatternGenerator* dtpg U_LIFETIME_BOUND,
                            UDateTimePatternField field,
-                           int32_t *pLength);
+                           int32_t* pLength);
 
 /**
    * Set the name of field, eg "era" in English for ERA. These are only
@@ -439,10 +439,10 @@ udatpg_setAppendItemName(UDateTimePatternGenerator *dtpg,
  * @see udatpg_getFieldDisplayName
  * @stable ICU 3.8
  */
-U_CAPI const UChar * U_EXPORT2
-udatpg_getAppendItemName(const UDateTimePatternGenerator *dtpg,
+U_CAPI const UChar* U_EXPORT2
+udatpg_getAppendItemName(const UDateTimePatternGenerator* dtpg U_LIFETIME_BOUND,
                          UDateTimePatternField field,
-                         int32_t *pLength);
+                         int32_t* pLength);
 
 /**
  * The general interface to get a display name for a particular date/time field,
@@ -521,9 +521,9 @@ udatpg_setDateTimeFormat(const UDateTimePatternGenerator *dtpg,
  * @return dateTimeFormat.
  * @stable ICU 3.8
  */
-U_CAPI const UChar * U_EXPORT2
-udatpg_getDateTimeFormat(const UDateTimePatternGenerator *dtpg,
-                         int32_t *pLength);
+U_CAPI const UChar* U_EXPORT2
+udatpg_getDateTimeFormat(const UDateTimePatternGenerator* dtpg U_LIFETIME_BOUND,
+                         int32_t* pLength);
 
 #if !UCONFIG_NO_FORMATTING
 /**
@@ -582,9 +582,10 @@ udatpg_setDateTimeFormatForStyle(UDateTimePatternGenerator *udtpg,
  * @stable ICU 71
  */
 U_CAPI const UChar* U_EXPORT2
-udatpg_getDateTimeFormatForStyle(const UDateTimePatternGenerator *udtpg,
-                        UDateFormatStyle style, int32_t *pLength,
-                        UErrorCode *pErrorCode);
+udatpg_getDateTimeFormatForStyle(const UDateTimePatternGenerator* udtpg U_LIFETIME_BOUND,
+                                 UDateFormatStyle style,
+                                 int32_t* pLength,
+                                 UErrorCode* pErrorCode);
 #endif /* #if !UCONFIG_NO_FORMATTING */
 
 /**
@@ -612,9 +613,9 @@ udatpg_setDecimal(UDateTimePatternGenerator *dtpg,
  * @return corresponding to the decimal point.
  * @stable ICU 3.8
  */
-U_CAPI const UChar * U_EXPORT2
-udatpg_getDecimal(const UDateTimePatternGenerator *dtpg,
-                  int32_t *pLength);
+U_CAPI const UChar* U_EXPORT2
+udatpg_getDecimal(const UDateTimePatternGenerator* dtpg U_LIFETIME_BOUND,
+                  int32_t* pLength);
 
 /**
  * Adjusts the field types (width and subtype) of a pattern to match what is
@@ -723,10 +724,11 @@ udatpg_openBaseSkeletons(const UDateTimePatternGenerator *dtpg, UErrorCode *pErr
  * @return pattern corresponding to a given skeleton.
  * @stable ICU 3.8
  */
-U_CAPI const UChar * U_EXPORT2
-udatpg_getPatternForSkeleton(const UDateTimePatternGenerator *dtpg,
-                             const UChar *skeleton, int32_t skeletonLength,
-                             int32_t *pLength);
+U_CAPI const UChar* U_EXPORT2
+udatpg_getPatternForSkeleton(const UDateTimePatternGenerator* dtpg U_LIFETIME_BOUND,
+                             const UChar* skeleton,
+                             int32_t skeletonLength,
+                             int32_t* pLength);
 
 #if !UCONFIG_NO_FORMATTING
 

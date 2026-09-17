@@ -404,7 +404,7 @@ public:
      * Assignment operator.
      * @stable ICU 2.0
      */
-    U_I18N_API const MessageFormat& operator=(const MessageFormat&);
+    U_I18N_API const MessageFormat& operator=(const MessageFormat&) U_LIFETIME_BOUND;
 
     /**
      * Destructor.
@@ -441,7 +441,7 @@ public:
      * @return    the locale of the object.
      * @stable ICU 2.0
      */
-    U_I18N_API virtual const Locale& getLocale() const;
+    U_I18N_API virtual const Locale& getLocale() const U_LIFETIME_BOUND;
 
     /**
      * Applies the given pattern string to this message format.
@@ -505,7 +505,7 @@ public:
      * @return          Reference to 'appendTo' parameter.
      * @stable ICU 2.0
      */
-    U_I18N_API virtual UnicodeString& toPattern(UnicodeString& appendTo) const;
+    U_I18N_API virtual UnicodeString& toPattern(UnicodeString& appendTo U_LIFETIME_BOUND) const;
 
     /**
      * Sets subformats.
@@ -591,7 +591,8 @@ public:
      * @param status  output param set to success/failure code.
      * @stable ICU 4.0
      */
-    U_I18N_API virtual Format* getFormat(const UnicodeString& formatName, UErrorCode& status);
+    U_I18N_API virtual Format* getFormat(const UnicodeString& formatName,
+                                         UErrorCode& status) U_LIFETIME_BOUND;
 
     /**
      * Sets one subformat for given format name.
@@ -640,7 +641,7 @@ public:
      * memory.  Any or all of the array elements may be nullptr.
      * @stable ICU 2.0
      */
-    U_I18N_API virtual const Format** getFormats(int32_t& count) const;
+    U_I18N_API virtual const Format** getFormats(int32_t& count) const U_LIFETIME_BOUND;
 
     using Format::format;
 
@@ -663,7 +664,7 @@ public:
      */
     U_I18N_API UnicodeString& format(const Formattable* source,
                                      int32_t count,
-                                     UnicodeString& appendTo,
+                                     UnicodeString& appendTo U_LIFETIME_BOUND,
                                      FieldPosition& ignore,
                                      UErrorCode& status) const;
 
@@ -687,7 +688,7 @@ public:
     U_I18N_API static UnicodeString& format(const UnicodeString& pattern,
                                             const Formattable* arguments,
                                             int32_t count,
-                                            UnicodeString& appendTo,
+                                            UnicodeString& appendTo U_LIFETIME_BOUND,
                                             UErrorCode& status);
 
     /**
@@ -711,7 +712,7 @@ public:
      * @stable ICU 2.0
      */
     U_I18N_API virtual UnicodeString& format(const Formattable& obj,
-                                             UnicodeString& appendTo,
+                                             UnicodeString& appendTo U_LIFETIME_BOUND,
                                              FieldPosition& pos,
                                              UErrorCode& status) const override;
 
@@ -736,7 +737,7 @@ public:
     U_I18N_API UnicodeString& format(const UnicodeString* argumentNames,
                                      const Formattable* arguments,
                                      int32_t count,
-                                     UnicodeString& appendTo,
+                                     UnicodeString& appendTo U_LIFETIME_BOUND,
                                      UErrorCode& status) const;
     /**
      * Parses the given string into an array of output arguments.
@@ -944,8 +945,8 @@ private:
      * Method to retrieve default formats (or nullptr on failure).
      * These are semantically const, but may modify *this.
      */
-    const NumberFormat* getDefaultNumberFormat(UErrorCode&) const;
-    const DateFormat*   getDefaultDateFormat(UErrorCode&) const;
+    const NumberFormat* getDefaultNumberFormat(UErrorCode&) const U_LIFETIME_BOUND;
+    const DateFormat* getDefaultDateFormat(UErrorCode&) const U_LIFETIME_BOUND;
 
     /**
      * Finds the word s, in the keyword list and returns the located index.
@@ -962,9 +963,9 @@ private:
      * supplies default values for some other parameters.
      */
     UnicodeString& format(const Formattable* arguments,
-                          const UnicodeString *argumentNames,
+                          const UnicodeString* argumentNames,
                           int32_t cnt,
-                          UnicodeString& appendTo,
+                          UnicodeString& appendTo U_LIFETIME_BOUND,
                           FieldPosition* pos,
                           UErrorCode& status) const;
 
@@ -1012,9 +1013,10 @@ private:
                                     UParseError& parseError,
                                     UErrorCode& ec);
 
-    const Formattable* getArgFromListByName(const Formattable* arguments,
-                                            const UnicodeString *argumentNames,
-                                            int32_t cnt, UnicodeString& name) const;
+    const Formattable* getArgFromListByName(const Formattable* arguments U_LIFETIME_BOUND,
+                                            const UnicodeString* argumentNames,
+                                            int32_t cnt,
+                                            UnicodeString& name) const;
 
     Formattable* parse(int32_t msgStart,
                        const UnicodeString& source,
@@ -1039,7 +1041,7 @@ private:
      */
     int32_t findFirstPluralNumberArg(int32_t msgStart, const UnicodeString &argName) const;
 
-    Format* getCachedFormatter(int32_t argumentNumber) const;
+    Format* getCachedFormatter(int32_t argumentNumber) const U_LIFETIME_BOUND;
 
     UnicodeString getLiteralStringUntilNextArgument(int32_t from) const;
 
@@ -1065,7 +1067,7 @@ private:
      * @param listCount  Output parameter to receive the size of array
      * @return           The array of formattable types in the pattern
      */
-    const Formattable::Type* getArgTypeList(int32_t& listCount) const {
+    const Formattable::Type* getArgTypeList(int32_t& listCount) const U_LIFETIME_BOUND {
         listCount = argTypeCount;
         return argTypes;
     }
@@ -1084,14 +1086,14 @@ private:
         virtual bool operator==(const Format&) const override;
         virtual DummyFormat* clone() const override;
         virtual UnicodeString& format(const Formattable& obj,
-                              UnicodeString& appendTo,
-                              UErrorCode& status) const;
+                                      UnicodeString& appendTo U_LIFETIME_BOUND,
+                                      UErrorCode& status) const;
         virtual UnicodeString& format(const Formattable&,
-                                      UnicodeString& appendTo,
+                                      UnicodeString& appendTo U_LIFETIME_BOUND,
                                       FieldPosition&,
                                       UErrorCode& status) const override;
         virtual UnicodeString& format(const Formattable& obj,
-                                      UnicodeString& appendTo,
+                                      UnicodeString& appendTo U_LIFETIME_BOUND,
                                       FieldPositionIterator* posIter,
                                       UErrorCode& status) const override;
         virtual void parseObject(const UnicodeString&,

@@ -113,16 +113,17 @@ class U_I18N_API FormattedList : public UMemory, public FormattedValue {
      * Move assignment: Leaves the source FormattedList in an undefined state.
      * @stable ICU 64
      */
-    FormattedList& operator=(FormattedList&& src) noexcept;
+    FormattedList& operator=(FormattedList&& src) noexcept U_LIFETIME_BOUND;
 
     /** @copydoc FormattedValue::toString() */
     UnicodeString toString(UErrorCode& status) const override;
 
     /** @copydoc FormattedValue::toTempString() */
-    UnicodeString toTempString(UErrorCode& status) const override;
+    UnicodeString toTempString(UErrorCode& status) const U_LIFETIME_BOUND override;
 
     /** @copydoc FormattedValue::appendTo() */
-    Appendable &appendTo(Appendable& appendable, UErrorCode& status) const override;
+    Appendable& appendTo(Appendable& appendable U_LIFETIME_BOUND,
+                         UErrorCode& status) const override;
 
     /** @copydoc FormattedValue::nextPosition() */
     UBool nextPosition(ConstrainedFieldPosition& cfpos, UErrorCode& status) const override;
@@ -162,7 +163,7 @@ class U_I18N_API ListFormatter : public UObject{
      * Assignment operator.
      * @stable ICU 52
      */
-    ListFormatter& operator=(const ListFormatter& other);
+    ListFormatter& operator=(const ListFormatter& other) U_LIFETIME_BOUND;
 
     /**
      * Creates a ListFormatter appropriate for the default locale.
@@ -216,8 +217,10 @@ class U_I18N_API ListFormatter : public UObject{
      * @return Formatted string combining the elements of items, appended to appendTo.
      * @stable ICU 50
      */
-    UnicodeString& format(const UnicodeString items[], int32_t n_items,
-        UnicodeString& appendTo, UErrorCode& errorCode) const;
+    UnicodeString& format(const UnicodeString items[],
+                          int32_t n_items,
+                          UnicodeString& appendTo U_LIFETIME_BOUND,
+                          UErrorCode& errorCode) const;
 
     /**
      * Formats a list of strings to a FormattedList, which exposes field
@@ -242,9 +245,9 @@ class U_I18N_API ListFormatter : public UObject{
     UnicodeString& format(
             const UnicodeString items[],
             int32_t n_items,
-            UnicodeString& appendTo,
+            UnicodeString& appendTo U_LIFETIME_BOUND,
             int32_t index,
-            int32_t &offset,
+            int32_t& offset,
             UErrorCode& errorCode) const;
     /**
      * @internal constructor made public for testing.

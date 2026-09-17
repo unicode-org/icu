@@ -79,7 +79,7 @@ class NumberRangeFormatterImpl : public UMemory {
 
 /** Helper function used in upluralrules.cpp */
 const UFormattedNumberRangeData* validateUFormattedNumberRange(
-    const UFormattedNumberRange* uresult, UErrorCode& status);
+    const UFormattedNumberRange* uresult U_LIFETIME_BOUND, UErrorCode& status);
 
 } // namespace number::impl
 U_NAMESPACE_END

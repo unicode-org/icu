@@ -299,16 +299,17 @@ class U_I18N_API FormattedRelativeDateTime : public UMemory, public FormattedVal
      * Move assignment: Leaves the source FormattedRelativeDateTime in an undefined state.
      * @stable ICU 64
      */
-    FormattedRelativeDateTime& operator=(FormattedRelativeDateTime&& src) noexcept;
+    FormattedRelativeDateTime& operator=(FormattedRelativeDateTime&& src) noexcept U_LIFETIME_BOUND;
 
     /** @copydoc FormattedValue::toString() */
     UnicodeString toString(UErrorCode& status) const override;
 
     /** @copydoc FormattedValue::toTempString() */
-    UnicodeString toTempString(UErrorCode& status) const override;
+    UnicodeString toTempString(UErrorCode& status) const U_LIFETIME_BOUND override;
 
     /** @copydoc FormattedValue::appendTo() */
-    Appendable &appendTo(Appendable& appendable, UErrorCode& status) const override;
+    Appendable& appendTo(Appendable& appendable U_LIFETIME_BOUND,
+                         UErrorCode& status) const override;
 
     /** @copydoc FormattedValue::nextPosition() */
     UBool nextPosition(ConstrainedFieldPosition& cfpos, UErrorCode& status) const override;
@@ -453,8 +454,8 @@ public:
      * Assignment operator.
      * @stable ICU 53
      */
-    U_I18N_API RelativeDateTimeFormatter& operator=(
-            const RelativeDateTimeFormatter& other);
+    U_I18N_API RelativeDateTimeFormatter&
+    operator=(const RelativeDateTimeFormatter& other) U_LIFETIME_BOUND;
 
     /**
      * Destructor.
@@ -485,7 +486,7 @@ public:
             double quantity,
             UDateDirection direction,
             UDateRelativeUnit unit,
-            UnicodeString& appendTo,
+            UnicodeString& appendTo U_LIFETIME_BOUND,
             UErrorCode& status) const;
 
     /**
@@ -530,7 +531,7 @@ public:
     U_I18N_API UnicodeString& format(
             UDateDirection direction,
             UDateAbsoluteUnit unit,
-            UnicodeString& appendTo,
+            UnicodeString& appendTo U_LIFETIME_BOUND,
             UErrorCode& status) const;
 
     /**
@@ -576,7 +577,7 @@ public:
     U_I18N_API UnicodeString& formatNumeric(
             double offset,
             URelativeDateTimeUnit unit,
-            UnicodeString& appendTo,
+            UnicodeString& appendTo U_LIFETIME_BOUND,
             UErrorCode& status) const;
 
     /**
@@ -625,7 +626,7 @@ public:
     U_I18N_API UnicodeString& format(
             double offset,
             URelativeDateTimeUnit unit,
-            UnicodeString& appendTo,
+            UnicodeString& appendTo U_LIFETIME_BOUND,
             UErrorCode& status) const;
 
     /**
@@ -666,7 +667,7 @@ public:
     U_I18N_API UnicodeString& combineDateAndTime(
             const UnicodeString& relativeDateString,
             const UnicodeString& timeString,
-            UnicodeString& appendTo,
+            UnicodeString& appendTo U_LIFETIME_BOUND,
             UErrorCode& status) const;
 
     /**
@@ -674,7 +675,7 @@ public:
      *
      * @stable ICU 53
      */
-    U_I18N_API const NumberFormat& getNumberFormat() const;
+    U_I18N_API const NumberFormat& getNumberFormat() const U_LIFETIME_BOUND;
 
     /**
      * Returns the capitalization context.
@@ -710,13 +711,13 @@ private:
             std::nullptr_t,
 #endif // !UCONFIG_NO_BREAK_ITERATION
             UErrorCode &status);
-    UnicodeString& adjustForContext(UnicodeString &) const;
+    UnicodeString& adjustForContext(UnicodeString& str U_LIFETIME_BOUND) const;
     UBool checkNoAdjustForContext(UErrorCode& status) const;
 
-    template<typename F, typename... Args>
+    template <typename F, typename... Args>
     UnicodeString& doFormat(
             F callback,
-            UnicodeString& appendTo,
+            UnicodeString& appendTo U_LIFETIME_BOUND,
             UErrorCode& status,
             Args... args) const;
 

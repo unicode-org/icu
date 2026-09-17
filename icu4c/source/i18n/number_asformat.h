@@ -52,7 +52,7 @@ class U_I18N_API_CLASS LocalizedNumberFormatterAsFormat : public Format {
      * number type.
      */
     U_I18N_API UnicodeString& format(const Formattable& obj,
-                                     UnicodeString& appendTo,
+                                     UnicodeString& appendTo U_LIFETIME_BOUND,
                                      FieldPosition& pos,
                                      UErrorCode& status) const override;
 
@@ -61,7 +61,7 @@ class U_I18N_API_CLASS LocalizedNumberFormatterAsFormat : public Format {
      * number type.
      */
     U_I18N_API UnicodeString& format(const Formattable& obj,
-                                     UnicodeString& appendTo,
+                                     UnicodeString& appendTo U_LIFETIME_BOUND,
                                      FieldPositionIterator* posIter,
                                      UErrorCode& status) const override;
 
@@ -90,7 +90,7 @@ class U_I18N_API_CLASS LocalizedNumberFormatterAsFormat : public Format {
      *
      * @return The unwrapped LocalizedNumberFormatter.
      */
-    U_I18N_API const LocalizedNumberFormatter& getNumberFormatter() const;
+    U_I18N_API const LocalizedNumberFormatter& getNumberFormatter() const U_LIFETIME_BOUND;
 
     U_I18N_API UClassID getDynamicClassID() const override;
     U_I18N_API static UClassID getStaticClassID();

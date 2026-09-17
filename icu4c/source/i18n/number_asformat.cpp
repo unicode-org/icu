@@ -47,8 +47,10 @@ LocalizedNumberFormatterAsFormat* LocalizedNumberFormatterAsFormat::clone() cons
     return new LocalizedNumberFormatterAsFormat(*this);
 }
 
-UnicodeString& LocalizedNumberFormatterAsFormat::format(const Formattable& obj, UnicodeString& appendTo,
-                                                        FieldPosition& pos, UErrorCode& status) const {
+UnicodeString& LocalizedNumberFormatterAsFormat::format(const Formattable& obj,
+                                                        UnicodeString& appendTo U_LIFETIME_BOUND,
+                                                        FieldPosition& pos,
+                                                        UErrorCode& status) const {
     if (U_FAILURE(status)) { return appendTo; }
     UFormattedNumberData data;
     obj.populateDecimalQuantity(data.quantity, status);
@@ -71,7 +73,8 @@ UnicodeString& LocalizedNumberFormatterAsFormat::format(const Formattable& obj, 
     return appendTo;
 }
 
-UnicodeString& LocalizedNumberFormatterAsFormat::format(const Formattable& obj, UnicodeString& appendTo,
+UnicodeString& LocalizedNumberFormatterAsFormat::format(const Formattable& obj,
+                                                        UnicodeString& appendTo U_LIFETIME_BOUND,
                                                         FieldPositionIterator* posIter,
                                                         UErrorCode& status) const {
     if (U_FAILURE(status)) { return appendTo; }
@@ -98,7 +101,8 @@ void LocalizedNumberFormatterAsFormat::parseObject(const UnicodeString&, Formatt
     parse_pos.setErrorIndex(0);
 }
 
-const LocalizedNumberFormatter& LocalizedNumberFormatterAsFormat::getNumberFormatter() const {
+const LocalizedNumberFormatter&
+LocalizedNumberFormatterAsFormat::getNumberFormatter() const U_LIFETIME_BOUND {
     return fFormatter;
 }
 

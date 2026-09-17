@@ -145,7 +145,7 @@ ChoiceFormat::operator==(const Format& that) const
 // copy constructor
 
 const ChoiceFormat&
-ChoiceFormat::operator=(const   ChoiceFormat& that)
+ChoiceFormat::operator=(const ChoiceFormat& that) U_LIFETIME_BOUND
 {
     if (this != &that) {
         NumberFormat::operator=(that);
@@ -168,7 +168,7 @@ ChoiceFormat::~ChoiceFormat()
  */
 UnicodeString&
 ChoiceFormat::dtos(double value,
-                   UnicodeString& string)
+                   UnicodeString& string U_LIFETIME_BOUND)
 {
     /* Buffer to contain the digits and any extra formatting stuff. */
     char temp[DBL_DIG + 16];
@@ -244,7 +244,7 @@ ChoiceFormat::applyPattern(const UnicodeString& pattern,
 // Returns the input pattern string.
 
 UnicodeString&
-ChoiceFormat::toPattern(UnicodeString& result) const
+ChoiceFormat::toPattern(UnicodeString& result U_LIFETIME_BOUND) const
 {
     return result = msgPattern.getPatternString();
 }
@@ -377,7 +377,7 @@ ChoiceFormat::getFormats(int32_t& cnt) const
 
 UnicodeString&
 ChoiceFormat::format(int64_t number, 
-                     UnicodeString& appendTo, 
+                     UnicodeString& appendTo U_LIFETIME_BOUND,
                      FieldPosition& status) const
 {
     return format(static_cast<double>(number), appendTo, status);
@@ -389,7 +389,7 @@ ChoiceFormat::format(int64_t number,
 
 UnicodeString&
 ChoiceFormat::format(int32_t number, 
-                     UnicodeString& appendTo, 
+                     UnicodeString& appendTo U_LIFETIME_BOUND,
                      FieldPosition& status) const
 {
     return format(static_cast<double>(number), appendTo, status);
@@ -400,7 +400,7 @@ ChoiceFormat::format(int32_t number,
 
 UnicodeString&
 ChoiceFormat::format(double number, 
-                     UnicodeString& appendTo, 
+                     UnicodeString& appendTo U_LIFETIME_BOUND,
                      FieldPosition& /*pos*/) const
 {
     if (msgPattern.countParts() == 0) {
@@ -469,7 +469,7 @@ ChoiceFormat::findSubMessage(const MessagePattern &pattern, int32_t partIndex, d
 UnicodeString&
 ChoiceFormat::format(const Formattable* objs,
                      int32_t cnt,
-                     UnicodeString& appendTo,
+                     UnicodeString& appendTo U_LIFETIME_BOUND,
                      FieldPosition& pos,
                      UErrorCode& status) const
 {

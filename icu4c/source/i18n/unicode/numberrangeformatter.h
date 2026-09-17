@@ -430,14 +430,16 @@ class U_I18N_API UnlocalizedNumberRangeFormatter
      * Copy assignment operator.
      * @stable ICU 63
      */
-    UnlocalizedNumberRangeFormatter& operator=(const UnlocalizedNumberRangeFormatter& other);
+    UnlocalizedNumberRangeFormatter&
+    operator=(const UnlocalizedNumberRangeFormatter& other) U_LIFETIME_BOUND;
 
     /**
      * Move assignment operator:
      * The source UnlocalizedNumberRangeFormatter will be left in a valid but undefined state.
      * @stable ICU 63
      */
-    UnlocalizedNumberRangeFormatter& operator=(UnlocalizedNumberRangeFormatter&& src) noexcept;
+    UnlocalizedNumberRangeFormatter&
+    operator=(UnlocalizedNumberRangeFormatter&& src) noexcept U_LIFETIME_BOUND;
 
   private:
     explicit UnlocalizedNumberRangeFormatter(
@@ -528,14 +530,16 @@ class U_I18N_API_CLASS LocalizedNumberRangeFormatter
      * Copy assignment operator.
      * @stable ICU 63
      */
-    U_I18N_API LocalizedNumberRangeFormatter& operator=(const LocalizedNumberRangeFormatter& other);
+    U_I18N_API LocalizedNumberRangeFormatter&
+    operator=(const LocalizedNumberRangeFormatter& other) U_LIFETIME_BOUND;
 
     /**
      * Move assignment operator:
      * The source LocalizedNumberRangeFormatter will be left in a valid but undefined state.
      * @stable ICU 63
      */
-    U_I18N_API LocalizedNumberRangeFormatter& operator=(LocalizedNumberRangeFormatter&& src) noexcept;
+    U_I18N_API LocalizedNumberRangeFormatter&
+    operator=(LocalizedNumberRangeFormatter&& src) noexcept U_LIFETIME_BOUND;
 
 #ifndef U_HIDE_INTERNAL_API
 
@@ -563,7 +567,7 @@ class U_I18N_API_CLASS LocalizedNumberRangeFormatter
   private:
     std::atomic<impl::NumberRangeFormatterImpl*> fAtomicFormatter = {};
 
-    const impl::NumberRangeFormatterImpl* getFormatter(UErrorCode& stauts) const;
+    const impl::NumberRangeFormatterImpl* getFormatter(UErrorCode& status) const U_LIFETIME_BOUND;
 
     explicit LocalizedNumberRangeFormatter(
         const NumberRangeFormatterSettings<LocalizedNumberRangeFormatter>& other);
@@ -605,7 +609,7 @@ class U_I18N_API FormattedNumberRange : public UMemory, public FormattedValue {
 
     // Copydoc: this method is new in ICU 64
     /** @copydoc FormattedValue::toTempString() */
-    UnicodeString toTempString(UErrorCode& status) const override;
+    UnicodeString toTempString(UErrorCode& status) const U_LIFETIME_BOUND override;
 
     // Copybrief: this method is older than the parent method
     /**
@@ -615,7 +619,8 @@ class U_I18N_API FormattedNumberRange : public UMemory, public FormattedValue {
      *
      * @stable ICU 63
      */
-    Appendable &appendTo(Appendable &appendable, UErrorCode& status) const override;
+    Appendable& appendTo(Appendable& appendable U_LIFETIME_BOUND,
+                         UErrorCode& status) const override;
 
     // Copydoc: this method is new in ICU 64
     /** @copydoc FormattedValue::nextPosition() */
@@ -683,7 +688,7 @@ class U_I18N_API FormattedNumberRange : public UMemory, public FormattedValue {
      * Leaves the source FormattedNumberRange in an undefined state.
      * @stable ICU 63
      */
-    FormattedNumberRange& operator=(FormattedNumberRange&& src) noexcept;
+    FormattedNumberRange& operator=(FormattedNumberRange&& src) noexcept U_LIFETIME_BOUND;
 
     /**
      * Destruct an instance of FormattedNumberRange, cleaning up any memory it might own.
@@ -709,7 +714,7 @@ class U_I18N_API FormattedNumberRange : public UMemory, public FormattedValue {
 
     void getDecimalNumbers(ByteSink& sink1, ByteSink& sink2, UErrorCode& status) const;
 
-    const impl::UFormattedNumberRangeData* getData(UErrorCode& status) const;
+    const impl::UFormattedNumberRangeData* getData(UErrorCode& status) const U_LIFETIME_BOUND;
 
     // To allow PluralRules to access the underlying data
     friend class ::icu::PluralRules;
