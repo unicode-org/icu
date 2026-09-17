@@ -79,7 +79,7 @@ public:
      * Assignment operator
      * @stable ICU 4.2
      */
-    TimeUnitAmount& operator=(const TimeUnitAmount& other);
+    TimeUnitAmount& operator=(const TimeUnitAmount& other) U_LIFETIME_BOUND;
 
 
     /**
@@ -146,7 +146,7 @@ public:
      * @return time unit object.
      * @stable ICU 4.2
      */
-    const TimeUnit& getTimeUnit() const;
+    const TimeUnit& getTimeUnit() const U_LIFETIME_BOUND;
 
     /**
      * Get the time unit field value.

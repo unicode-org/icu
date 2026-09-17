@@ -167,7 +167,7 @@ public:
      * Return this region's canonical region code.
      * @stable ICU 51 
      */
-    const char* getRegionCode() const;
+    const char* getRegionCode() const U_LIFETIME_BOUND;
 
     /**
      * Return this region's numeric code.

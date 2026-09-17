@@ -700,7 +700,7 @@ Region::getPreferredValues(UErrorCode &status) const {
  * Return this region's canonical region code.
  */
 const char*
-Region::getRegionCode() const {
+Region::getRegionCode() const U_LIFETIME_BOUND {
     return id;
 }
 

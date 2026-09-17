@@ -1331,8 +1331,10 @@ MeasureUnitImpl MeasureUnitImpl::forIdentifier(StringPiece identifier, UErrorCod
     return Parser::from(identifier, status).parse(status);
 }
 
-const MeasureUnitImpl& MeasureUnitImpl::forMeasureUnit(
-        const MeasureUnit& measureUnit, MeasureUnitImpl& memory, UErrorCode& status) {
+const MeasureUnitImpl&
+MeasureUnitImpl::forMeasureUnit(const MeasureUnit& measureUnit U_LIFETIME_BOUND,
+                                MeasureUnitImpl& memory U_LIFETIME_BOUND,
+                                UErrorCode& status) {
     if (measureUnit.fImpl) {
         return *measureUnit.fImpl;
     } else {
