@@ -132,7 +132,7 @@ public:
      * Assignment operator
      * @deprecated ICU 53
      */
-    TimeUnitFormat& operator=(const TimeUnitFormat& other);
+    TimeUnitFormat& operator=(const TimeUnitFormat& other) U_LIFETIME_BOUND;
 
     /**
      * Set the locale used for formatting or parsing.

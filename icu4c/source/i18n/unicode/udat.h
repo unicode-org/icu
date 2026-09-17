@@ -1263,7 +1263,7 @@ udat_setLenient(    UDateFormat*    fmt,
 * @stable ICU 2.0
 */
 U_CAPI const UCalendar* U_EXPORT2
-udat_getCalendar(const UDateFormat* fmt);
+udat_getCalendar(const UDateFormat* fmt U_LIFETIME_BOUND);
 
 /**
 * Set the UCalendar associated with an UDateFormat.
@@ -1288,7 +1288,7 @@ udat_setCalendar(            UDateFormat*    fmt,
 * @stable ICU 2.0
 */
 U_CAPI const UNumberFormat* U_EXPORT2
-udat_getNumberFormat(const UDateFormat* fmt);
+udat_getNumberFormat(const UDateFormat* fmt U_LIFETIME_BOUND);
 
 /**
 * Get the UNumberFormat for specific field associated with an UDateFormat.
@@ -1300,7 +1300,7 @@ udat_getNumberFormat(const UDateFormat* fmt);
 * @stable ICU 54
 */
 U_CAPI const UNumberFormat* U_EXPORT2
-udat_getNumberFormatForField(const UDateFormat* fmt, UChar field);
+udat_getNumberFormatForField(const UDateFormat* fmt U_LIFETIME_BOUND, UChar field);
 
 /**
 * Set the UNumberFormat for specific field associated with an UDateFormat.
@@ -1639,7 +1639,7 @@ udat_setSymbols(    UDateFormat             *format,
  * @stable ICU 2.8
  */
 U_CAPI const char* U_EXPORT2
-udat_getLocaleByType(const UDateFormat *fmt,
+udat_getLocaleByType(const UDateFormat *fmt U_LIFETIME_BOUND,
                      ULocDataLocaleType type,
                      UErrorCode* status);
 

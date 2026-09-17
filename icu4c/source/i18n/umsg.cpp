@@ -299,8 +299,8 @@ umsg_setLocale(UMessageFormat *fmt, const char* locale)
     ((MessageFormat*)fmt)->setLocale(Locale(locale));   
 }
 
-U_CAPI const char*  U_EXPORT2
-umsg_getLocale(const UMessageFormat *fmt)
+U_CAPI const char* U_EXPORT2
+umsg_getLocale(const UMessageFormat* fmt U_LIFETIME_BOUND)
 {
     //check arguments
     if(fmt==nullptr){

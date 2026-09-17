@@ -40,7 +40,8 @@ CompactDecimalFormat::CompactDecimalFormat(const CompactDecimalFormat& source) =
 
 CompactDecimalFormat::~CompactDecimalFormat() = default;
 
-CompactDecimalFormat& CompactDecimalFormat::operator=(const CompactDecimalFormat& rhs) {
+CompactDecimalFormat&
+CompactDecimalFormat::operator=(const CompactDecimalFormat& rhs) U_LIFETIME_BOUND {
     DecimalFormat::operator=(rhs);
     return *this;
 }

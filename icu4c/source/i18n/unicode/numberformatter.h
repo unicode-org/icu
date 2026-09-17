@@ -1144,13 +1144,13 @@ class U_I18N_API Scale : public UMemory {
     Scale(const Scale& other);
 
     /** @stable ICU 62 */
-    Scale& operator=(const Scale& other);
+    Scale& operator=(const Scale& other) U_LIFETIME_BOUND;
 
     /** @stable ICU 62 */
     Scale(Scale&& src) noexcept;
 
     /** @stable ICU 62 */
-    Scale& operator=(Scale&& src) noexcept;
+    Scale& operator=(Scale&& src) noexcept U_LIFETIME_BOUND;
 
     /** @stable ICU 62 */
     ~Scale();
@@ -1221,7 +1221,7 @@ class U_I18N_API StringProp : public UMemory {
     StringProp(const StringProp &other);
 
     /** @internal */
-    StringProp &operator=(const StringProp &other);
+    StringProp& operator=(const StringProp& other) U_LIFETIME_BOUND;
 
 #ifndef U_HIDE_INTERNAL_API
 
@@ -1229,7 +1229,7 @@ class U_I18N_API StringProp : public UMemory {
     StringProp(StringProp &&src) noexcept;
 
     /** @internal */
-    StringProp &operator=(StringProp &&src) noexcept;
+    StringProp& operator=(StringProp&& src) noexcept U_LIFETIME_BOUND;
 
     /** @internal */
     int32_t length() const {
@@ -1286,13 +1286,13 @@ class U_I18N_API SymbolsWrapper : public UMemory {
     SymbolsWrapper(const SymbolsWrapper &other);
 
     /** @internal */
-    SymbolsWrapper &operator=(const SymbolsWrapper &other);
+    SymbolsWrapper& operator=(const SymbolsWrapper& other) U_LIFETIME_BOUND;
 
     /** @internal */
     SymbolsWrapper(SymbolsWrapper&& src) noexcept;
 
     /** @internal */
-    SymbolsWrapper &operator=(SymbolsWrapper&& src) noexcept;
+    SymbolsWrapper& operator=(SymbolsWrapper&& src) noexcept U_LIFETIME_BOUND;
 
     /** @internal */
     ~SymbolsWrapper();
@@ -1327,13 +1327,13 @@ class U_I18N_API SymbolsWrapper : public UMemory {
      * Get the DecimalFormatSymbols pointer. No ownership change.
      * @internal
      */
-    const DecimalFormatSymbols *getDecimalFormatSymbols() const;
+    const DecimalFormatSymbols* getDecimalFormatSymbols() const U_LIFETIME_BOUND;
 
     /**
      * Get the NumberingSystem pointer. No ownership change.
      * @internal
      */
-    const NumberingSystem *getNumberingSystem() const;
+    const NumberingSystem* getNumberingSystem() const U_LIFETIME_BOUND;
 
 #endif  // U_HIDE_INTERNAL_API
 
@@ -2480,14 +2480,15 @@ class U_I18N_API UnlocalizedNumberFormatter
      * Copy assignment operator.
      * @stable ICU 62
      */
-    UnlocalizedNumberFormatter& operator=(const UnlocalizedNumberFormatter& other);
+    UnlocalizedNumberFormatter& operator=(const UnlocalizedNumberFormatter& other) U_LIFETIME_BOUND;
 
     /**
      * Move assignment operator:
      * The source UnlocalizedNumberFormatter will be left in a valid but undefined state.
      * @stable ICU 62
      */
-    UnlocalizedNumberFormatter& operator=(UnlocalizedNumberFormatter&& src) noexcept;
+    UnlocalizedNumberFormatter&
+    operator=(UnlocalizedNumberFormatter&& src) noexcept U_LIFETIME_BOUND;
 
   private:
     explicit UnlocalizedNumberFormatter(const NumberFormatterSettings<UnlocalizedNumberFormatter>& other);
@@ -2568,8 +2569,8 @@ class U_I18N_API LocalizedNumberFormatter
     /**
      * @internal
      */
-    const DecimalFormatSymbols* getDecimalFormatSymbols() const;
-    
+    const DecimalFormatSymbols* getDecimalFormatSymbols() const U_LIFETIME_BOUND;
+
     /** Internal method.
      * @internal
      */
@@ -2584,7 +2585,7 @@ class U_I18N_API LocalizedNumberFormatter
      * Internal method for testing.
      * @internal
      */
-    const impl::NumberFormatterImpl* getCompiled() const;
+    const impl::NumberFormatterImpl* getCompiled() const U_LIFETIME_BOUND;
 
     /**
      * Internal method for testing.
@@ -2650,14 +2651,14 @@ class U_I18N_API LocalizedNumberFormatter
      * Copy assignment operator.
      * @stable ICU 62
      */
-    LocalizedNumberFormatter& operator=(const LocalizedNumberFormatter& other);
+    LocalizedNumberFormatter& operator=(const LocalizedNumberFormatter& other) U_LIFETIME_BOUND;
 
     /**
      * Move assignment operator:
      * The source LocalizedNumberFormatter will be left in a valid but undefined state.
      * @stable ICU 62
      */
-    LocalizedNumberFormatter& operator=(LocalizedNumberFormatter&& src) noexcept;
+    LocalizedNumberFormatter& operator=(LocalizedNumberFormatter&& src) noexcept U_LIFETIME_BOUND;
 
 #ifndef U_HIDE_INTERNAL_API
 

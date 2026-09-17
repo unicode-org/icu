@@ -264,7 +264,7 @@ NumberFormat::NumberFormat(const NumberFormat &source)
 // assignment operator
 
 NumberFormat&
-NumberFormat::operator=(const NumberFormat& rhs)
+NumberFormat::operator=(const NumberFormat& rhs) U_LIFETIME_BOUND
 {
     if (this != &rhs)
     {
@@ -351,7 +351,7 @@ NumberFormat::operator==(const Format& that) const
 
 UnicodeString&
 NumberFormat::format(double /* unused number */,
-                     UnicodeString& toAppendTo,
+                     UnicodeString& toAppendTo U_LIFETIME_BOUND,
                      FieldPositionIterator* /* unused posIter */,
                      UErrorCode& status) const
 {
@@ -367,7 +367,7 @@ NumberFormat::format(double /* unused number */,
 
 UnicodeString&
 NumberFormat::format(int32_t /* unused number */,
-                     UnicodeString& toAppendTo,
+                     UnicodeString& toAppendTo U_LIFETIME_BOUND,
                      FieldPositionIterator* /* unused posIter */,
                      UErrorCode& status) const
 {
@@ -383,7 +383,7 @@ NumberFormat::format(int32_t /* unused number */,
 
 UnicodeString&
 NumberFormat::format(int64_t /* unused number */,
-                     UnicodeString& toAppendTo,
+                     UnicodeString& toAppendTo U_LIFETIME_BOUND,
                      FieldPositionIterator* /* unused posIter */,
                      UErrorCode& status) const
 {
@@ -397,9 +397,9 @@ NumberFormat::format(int64_t /* unused number */,
 // These functions add the status code, just fall back to the non-status versions
 UnicodeString&
 NumberFormat::format(double number,
-                     UnicodeString& appendTo,
+                     UnicodeString& appendTo U_LIFETIME_BOUND,
                      FieldPosition& pos,
-                     UErrorCode &status) const {
+                     UErrorCode& status) const {
     if(U_SUCCESS(status)) {
         return format(number,appendTo,pos);
     } else {
@@ -409,7 +409,7 @@ NumberFormat::format(double number,
 
 UnicodeString&
 NumberFormat::format(int32_t number,
-                     UnicodeString& appendTo,
+                     UnicodeString& appendTo U_LIFETIME_BOUND,
                      FieldPosition& pos,
                      UErrorCode &status) const {
     if(U_SUCCESS(status)) {
@@ -421,9 +421,9 @@ NumberFormat::format(int32_t number,
 
 UnicodeString&
 NumberFormat::format(int64_t number,
-                     UnicodeString& appendTo,
+                     UnicodeString& appendTo U_LIFETIME_BOUND,
                      FieldPosition& pos,
-                     UErrorCode &status) const {
+                     UErrorCode& status) const {
     if(U_SUCCESS(status)) {
         return format(number,appendTo,pos);
     } else {
@@ -450,7 +450,7 @@ NumberFormat::format(int64_t number,
 
 UnicodeString&
 NumberFormat::format(StringPiece decimalNum,
-                     UnicodeString& toAppendTo,
+                     UnicodeString& toAppendTo U_LIFETIME_BOUND,
                      FieldPositionIterator* fpi,
                      UErrorCode& status) const
 {
@@ -521,10 +521,11 @@ ArgExtractor::ArgExtractor(const NumberFormat& /*nf*/, const Formattable& obj, U
 ArgExtractor::~ArgExtractor() {
 }
 
-UnicodeString& NumberFormat::format(const number::impl::DecimalQuantity &number,
-                      UnicodeString& appendTo,
-                      FieldPositionIterator* posIter,
-                      UErrorCode& status) const {
+UnicodeString&
+NumberFormat::format(const number::impl::DecimalQuantity& number,
+                     UnicodeString& appendTo U_LIFETIME_BOUND,
+                     FieldPositionIterator* posIter,
+                     UErrorCode& status) const {
     // DecimalFormat overrides this function, and handles DigitList based big decimals.
     // Other subclasses (ChoiceFormat) do not (yet) handle DigitLists,
     // so this default implementation falls back to formatting decimal numbers as doubles.
@@ -539,10 +540,10 @@ UnicodeString& NumberFormat::format(const number::impl::DecimalQuantity &number,
 
 
 UnicodeString&
-NumberFormat::format(const number::impl::DecimalQuantity &number,
-                     UnicodeString& appendTo,
+NumberFormat::format(const number::impl::DecimalQuantity& number,
+                     UnicodeString& appendTo U_LIFETIME_BOUND,
                      FieldPosition& pos,
-                     UErrorCode &status) const {
+                     UErrorCode& status) const {
     // DecimalFormat overrides this function, and handles DigitList based big decimals.
     // Other subclasses (ChoiceFormat) do not (yet) handle DigitLists,
     // so this default implementation falls back to formatting decimal numbers as doubles.
@@ -556,9 +557,9 @@ NumberFormat::format(const number::impl::DecimalQuantity &number,
 
 UnicodeString&
 NumberFormat::format(const Formattable& obj,
-                        UnicodeString& appendTo,
-                        FieldPosition& pos,
-                        UErrorCode& status) const
+                     UnicodeString& appendTo U_LIFETIME_BOUND,
+                     FieldPosition& pos,
+                     UErrorCode& status) const
 {
     if (U_FAILURE(status)) return appendTo;
 
@@ -615,9 +616,9 @@ NumberFormat::format(const Formattable& obj,
 
 UnicodeString&
 NumberFormat::format(const Formattable& obj,
-                        UnicodeString& appendTo,
-                        FieldPositionIterator* posIter,
-                        UErrorCode& status) const
+                     UnicodeString& appendTo U_LIFETIME_BOUND,
+                     FieldPositionIterator* posIter,
+                     UErrorCode& status) const
 {
     if (U_FAILURE(status)) return appendTo;
 
@@ -688,7 +689,7 @@ NumberFormat::parseObject(const UnicodeString& source,
 // Formats a double number and save the result in a string.
 
 UnicodeString&
-NumberFormat::format(double number, UnicodeString& appendTo) const
+NumberFormat::format(double number, UnicodeString& appendTo U_LIFETIME_BOUND) const
 {
     FieldPosition pos(FieldPosition::DONT_CARE);
     return format(number, appendTo, pos);
@@ -698,7 +699,7 @@ NumberFormat::format(double number, UnicodeString& appendTo) const
 // Formats a long number and save the result in a string.
 
 UnicodeString&
-NumberFormat::format(int32_t number, UnicodeString& appendTo) const
+NumberFormat::format(int32_t number, UnicodeString& appendTo U_LIFETIME_BOUND) const
 {
     FieldPosition pos(FieldPosition::DONT_CARE);
     return format(number, appendTo, pos);
@@ -708,7 +709,7 @@ NumberFormat::format(int32_t number, UnicodeString& appendTo) const
 // Formats a long number and save the result in a string.
 
 UnicodeString&
-NumberFormat::format(int64_t number, UnicodeString& appendTo) const
+NumberFormat::format(int64_t number, UnicodeString& appendTo U_LIFETIME_BOUND) const
 {
     FieldPosition pos(FieldPosition::DONT_CARE);
     return format(number, appendTo, pos);
@@ -1199,7 +1200,7 @@ void NumberFormat::setCurrency(const char16_t* theCurrency, UErrorCode& ec) {
     }
 }
 
-const char16_t* NumberFormat::getCurrency() const {
+const char16_t* NumberFormat::getCurrency() const U_LIFETIME_BOUND {
     return fCurrency;
 }
 

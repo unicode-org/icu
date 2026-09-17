@@ -367,7 +367,7 @@ DateTimePatternGenerator::DateTimePatternGenerator(const DateTimePatternGenerato
 }
 
 DateTimePatternGenerator&
-DateTimePatternGenerator::operator=(const DateTimePatternGenerator& other) {
+DateTimePatternGenerator::operator=(const DateTimePatternGenerator& other) U_LIFETIME_BOUND {
     // reflexive case
     if (&other == this) {
         return *this;
@@ -1112,7 +1112,7 @@ DateTimePatternGenerator::setAppendItemFormat(UDateTimePatternField field, const
 }
 
 const UnicodeString&
-DateTimePatternGenerator::getAppendItemFormat(UDateTimePatternField field) const {
+DateTimePatternGenerator::getAppendItemFormat(UDateTimePatternField field) const U_LIFETIME_BOUND {
     return appendItemFormats[field];
 }
 
@@ -1122,7 +1122,7 @@ DateTimePatternGenerator::setAppendItemName(UDateTimePatternField field, const U
 }
 
 const UnicodeString&
-DateTimePatternGenerator::getAppendItemName(UDateTimePatternField field) const {
+DateTimePatternGenerator::getAppendItemName(UDateTimePatternField field) const U_LIFETIME_BOUND {
     return fieldDisplayNames[field][UDATPG_WIDTH_APPENDITEM];
 }
 
@@ -1341,7 +1341,7 @@ DateTimePatternGenerator::setDecimal(const UnicodeString& newDecimal) {
 }
 
 const UnicodeString&
-DateTimePatternGenerator::getDecimal() const {
+DateTimePatternGenerator::getDecimal() const U_LIFETIME_BOUND {
     return decimal;
 }
 
@@ -1367,7 +1367,7 @@ DateTimePatternGenerator::setDateTimeFormat(const UnicodeString& dtFormat) {
 }
 
 const UnicodeString&
-DateTimePatternGenerator::getDateTimeFormat() const {
+DateTimePatternGenerator::getDateTimeFormat() const U_LIFETIME_BOUND {
     UErrorCode status = U_ZERO_ERROR;
     return getDateTimeFormat(UDAT_MEDIUM, status);
 }
@@ -1389,7 +1389,8 @@ DateTimePatternGenerator::setDateTimeFormat(UDateFormatStyle style, const Unicod
 }
 
 const UnicodeString&
-DateTimePatternGenerator::getDateTimeFormat(UDateFormatStyle style, UErrorCode& status) const {
+DateTimePatternGenerator::getDateTimeFormat(UDateFormatStyle style,
+                                            UErrorCode& status) const U_LIFETIME_BOUND {
     if (U_FAILURE(status)) {
         return emptyString;
     }
@@ -1931,7 +1932,8 @@ DateTimePatternGenerator::getSkeletons(UErrorCode& status) const {
 }
 
 const UnicodeString&
-DateTimePatternGenerator::getPatternForSkeleton(const UnicodeString& skeleton) const {
+DateTimePatternGenerator::getPatternForSkeleton(
+        const UnicodeString& skeleton) const U_LIFETIME_BOUND {
     PtnElem *curElem;
 
     if (skeleton.length() ==0) {

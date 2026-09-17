@@ -125,12 +125,12 @@ ScientificNumberFormatter::SuperscriptStyle *ScientificNumberFormatter::Superscr
     return new ScientificNumberFormatter::SuperscriptStyle(*this);
 }
 
-UnicodeString &ScientificNumberFormatter::SuperscriptStyle::format(
-        const UnicodeString &original,
-        FieldPositionIterator &fpi,
-        const UnicodeString &preExponent,
-        UnicodeString &appendTo,
-        UErrorCode &status) const {
+UnicodeString&
+ScientificNumberFormatter::SuperscriptStyle::format(const UnicodeString& original,
+                                                    FieldPositionIterator& fpi,
+                                                    const UnicodeString& preExponent,
+                                                    UnicodeString& appendTo U_LIFETIME_BOUND,
+                                                    UErrorCode& status) const {
     if (U_FAILURE(status)) {
         return appendTo;
     }
@@ -199,12 +199,12 @@ ScientificNumberFormatter::MarkupStyle *ScientificNumberFormatter::MarkupStyle::
     return new ScientificNumberFormatter::MarkupStyle(*this);
 }
 
-UnicodeString &ScientificNumberFormatter::MarkupStyle::format(
-        const UnicodeString &original,
-        FieldPositionIterator &fpi,
-        const UnicodeString &preExponent,
-        UnicodeString &appendTo,
-        UErrorCode &status) const {
+UnicodeString&
+ScientificNumberFormatter::MarkupStyle::format(const UnicodeString& original,
+                                               FieldPositionIterator& fpi,
+                                               const UnicodeString& preExponent,
+                                               UnicodeString& appendTo U_LIFETIME_BOUND,
+                                               UErrorCode& status) const {
     if (U_FAILURE(status)) {
         return appendTo;
     }
@@ -274,10 +274,10 @@ ScientificNumberFormatter::~ScientificNumberFormatter() {
     delete fStyle;
 }
 
-UnicodeString &ScientificNumberFormatter::format(
-        const Formattable &number,
-        UnicodeString &appendTo,
-        UErrorCode &status) const {
+UnicodeString&
+ScientificNumberFormatter::format(const Formattable& number,
+                                  UnicodeString& appendTo U_LIFETIME_BOUND,
+                                  UErrorCode& status) const {
     if (U_FAILURE(status)) {
         return appendTo;
     }

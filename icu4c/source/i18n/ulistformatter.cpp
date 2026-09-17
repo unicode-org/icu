@@ -70,8 +70,8 @@ static UnicodeString* getUnicodeStrings(
         const char16_t* const strings[],
         const int32_t* stringLengths,
         int32_t stringCount,
-        UnicodeString* length4StackBuffer,
-        LocalArray<UnicodeString>& maybeOwner,
+        UnicodeString* length4StackBuffer U_LIFETIME_BOUND,
+        LocalArray<UnicodeString>& maybeOwner U_LIFETIME_BOUND,
         UErrorCode& status) {
     U_ASSERT(U_SUCCESS(status));
     if (stringCount < 0 || (strings == nullptr && stringCount > 0)) {

@@ -146,7 +146,7 @@ TimeUnitFormat::clone() const {
 
 
 TimeUnitFormat&
-TimeUnitFormat::operator=(const TimeUnitFormat& other) {
+TimeUnitFormat::operator=(const TimeUnitFormat& other) U_LIFETIME_BOUND {
     if (this == &other) {
         return *this;
     }

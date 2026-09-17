@@ -287,7 +287,7 @@ ureldatefmt_openResult(UErrorCode* ec);
  * @stable ICU 64
  */
 U_CAPI const UFormattedValue* U_EXPORT2
-ureldatefmt_resultAsValue(const UFormattedRelativeDateTime* ufrdt, UErrorCode* ec);
+ureldatefmt_resultAsValue(const UFormattedRelativeDateTime* ufrdt U_LIFETIME_BOUND, UErrorCode* ec);
 
 /**
  * Releases the UFormattedRelativeDateTime created by ureldatefmt_openResult.

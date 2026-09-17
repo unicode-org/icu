@@ -269,7 +269,7 @@ class U_I18N_API FormattedValue /* not : public UObject because this is an inter
      *
      * @stable ICU 64
      */
-    virtual UnicodeString toTempString(UErrorCode& status) const = 0;
+    virtual UnicodeString toTempString(UErrorCode& status) const U_LIFETIME_BOUND = 0;
 
     /**
      * Appends the formatted string to an Appendable.
@@ -282,7 +282,8 @@ class U_I18N_API FormattedValue /* not : public UObject because this is an inter
      * @stable ICU 64
      * @see Appendable
      */
-    virtual Appendable& appendTo(Appendable& appendable, UErrorCode& status) const = 0;
+    virtual Appendable& appendTo(Appendable& appendable U_LIFETIME_BOUND,
+                                 UErrorCode& status) const = 0;
 
     /**
      * Iterates over field positions in the FormattedValue. This lets you determine the position
