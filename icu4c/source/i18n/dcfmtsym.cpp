@@ -152,7 +152,7 @@ DecimalFormatSymbols::DecimalFormatSymbols(const DecimalFormatSymbols &source)
 // -------------------------------------
 // assignment operator
 
-DecimalFormatSymbols&
+DecimalFormatSymbols& U_LIFETIME_BOUND
 DecimalFormatSymbols::operator=(const DecimalFormatSymbols& rhs)
 {
     if (this != &rhs) {
@@ -572,10 +572,10 @@ DecimalFormatSymbols::getLocale(ULocDataLocaleType type, UErrorCode& status) con
     return LocaleBased::getLocale(validLocale, actualLocale, type, status);
 }
 
-const UnicodeString&
+const UnicodeString& U_LIFETIME_BOUND
 DecimalFormatSymbols::getPatternForCurrencySpacing(UCurrencySpacing type,
-                                                 UBool beforeCurrency,
-                                                 UErrorCode& status) const {
+                                                   UBool beforeCurrency,
+                                                   UErrorCode& status) const {
     if (U_FAILURE(status)) {
       return fNoSymbol;  // always empty.
     }

@@ -388,7 +388,7 @@ MeasureFormat::MeasureFormat(const MeasureFormat &other) :
     }
 }
 
-MeasureFormat &MeasureFormat::operator=(const MeasureFormat &other) {
+MeasureFormat& MeasureFormat::operator=(const MeasureFormat& other) U_LIFETIME_BOUND {
     if (this == &other) {
         return *this;
     }
@@ -467,11 +467,10 @@ MeasureFormat *MeasureFormat::clone() const {
     return new MeasureFormat(*this);
 }
 
-UnicodeString &MeasureFormat::format(
-        const Formattable &obj,
-        UnicodeString &appendTo,
-        FieldPosition &pos,
-        UErrorCode &status) const {
+UnicodeString& MeasureFormat::format(const Formattable& obj,
+                                     UnicodeString& appendTo U_LIFETIME_BOUND,
+                                     FieldPosition& pos,
+                                     UErrorCode& status) const {
     if (U_FAILURE(status)) return appendTo;
     if (obj.getType() == Formattable::kObject) {
         const UObject* formatObj = obj.getObject();
@@ -491,12 +490,11 @@ void MeasureFormat::parseObject(
         ParsePosition& /*pos*/) const {
 }
 
-UnicodeString &MeasureFormat::formatMeasurePerUnit(
-        const Measure &measure,
-        const MeasureUnit &perUnit,
-        UnicodeString &appendTo,
-        FieldPosition &pos,
-        UErrorCode &status) const {
+UnicodeString& MeasureFormat::formatMeasurePerUnit(const Measure& measure,
+                                                   const MeasureUnit& perUnit,
+                                                   UnicodeString& appendTo U_LIFETIME_BOUND,
+                                                   FieldPosition& pos,
+                                                   UErrorCode& status) const {
     if (U_FAILURE(status)) {
         return appendTo;
     }
@@ -519,12 +517,11 @@ UnicodeString &MeasureFormat::formatMeasurePerUnit(
     return appendTo;
 }
 
-UnicodeString &MeasureFormat::formatMeasures(
-        const Measure *measures,
-        int32_t measureCount,
-        UnicodeString &appendTo,
-        FieldPosition &pos,
-        UErrorCode &status) const {
+UnicodeString& MeasureFormat::formatMeasures(const Measure* measures,
+                                             int32_t measureCount,
+                                             UnicodeString& appendTo U_LIFETIME_BOUND,
+                                             FieldPosition& pos,
+                                             UErrorCode& status) const {
     if (U_FAILURE(status)) {
         return appendTo;
     }
@@ -650,15 +647,15 @@ UBool MeasureFormat::setMeasureFormatLocale(const Locale &locale, UErrorCode &st
     return U_SUCCESS(status);
 } 
 
-const NumberFormat &MeasureFormat::getNumberFormatInternal() const {
+const NumberFormat& MeasureFormat::getNumberFormatInternal() const U_LIFETIME_BOUND {
     return **numberFormat;
 }
 
-const NumberFormat &MeasureFormat::getCurrencyFormatInternal() const {
+const NumberFormat& MeasureFormat::getCurrencyFormatInternal() const U_LIFETIME_BOUND {
     return *cache->getCurrencyFormat(UMEASFMT_WIDTH_NARROW);
 }
 
-const PluralRules &MeasureFormat::getPluralRules() const {
+const PluralRules& MeasureFormat::getPluralRules() const U_LIFETIME_BOUND {
     return **pluralRules;
 }
 
@@ -666,16 +663,15 @@ Locale MeasureFormat::getLocale(UErrorCode &status) const {
     return Format::getLocale(ULOC_VALID_LOCALE, status);
 }
 
-const char *MeasureFormat::getLocaleID(UErrorCode &status) const {
+const char* MeasureFormat::getLocaleID(UErrorCode& status) const U_LIFETIME_BOUND {
     return Format::getLocaleID(ULOC_VALID_LOCALE, status);
 }
 
-UnicodeString &MeasureFormat::formatMeasure(
-        const Measure &measure,
-        const NumberFormat &nf,
-        UnicodeString &appendTo,
-        FieldPosition &pos,
-        UErrorCode &status) const {
+UnicodeString& MeasureFormat::formatMeasure(const Measure& measure,
+                                            const NumberFormat& nf,
+                                            UnicodeString& appendTo U_LIFETIME_BOUND,
+                                            FieldPosition& pos,
+                                            UErrorCode& status) const {
     if (U_FAILURE(status)) {
         return appendTo;
     }
@@ -720,11 +716,11 @@ UnicodeString &MeasureFormat::formatMeasure(
 
 
 // Formats numeric time duration as 5:00:47 or 3:54.
-UnicodeString &MeasureFormat::formatNumeric(
-        const Formattable *hms,  // always length 3
-        int32_t bitMap,   // 1=hour set, 2=minute set, 4=second set
-        UnicodeString &appendTo,
-        UErrorCode &status) const {
+UnicodeString&
+MeasureFormat::formatNumeric(const Formattable* hms,  // always length 3
+                             int32_t bitMap,  // 1=hour set, 2=minute set, 4=second set
+                             UnicodeString& appendTo U_LIFETIME_BOUND,
+                             UErrorCode& status) const {
     if (U_FAILURE(status)) {
         return appendTo;
     }
@@ -822,12 +818,11 @@ UnicodeString &MeasureFormat::formatNumeric(
     return appendTo;
 }
 
-UnicodeString &MeasureFormat::formatMeasuresSlowTrack(
-        const Measure *measures,
-        int32_t measureCount,
-        UnicodeString& appendTo,
-        FieldPosition& pos,
-        UErrorCode& status) const {
+UnicodeString& MeasureFormat::formatMeasuresSlowTrack(const Measure* measures,
+                                                      int32_t measureCount,
+                                                      UnicodeString& appendTo U_LIFETIME_BOUND,
+                                                      FieldPosition& pos,
+                                                      UErrorCode& status) const {
     if (U_FAILURE(status)) {
         return appendTo;
     }

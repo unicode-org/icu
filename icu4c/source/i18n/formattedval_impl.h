@@ -259,7 +259,7 @@ struct UFormattedValueImpl : public UMemory, public UFormattedValueApiHelper {
         return static_cast<HelperType*>(impl)->exportForC(); \
     } \
     U_CAPI const UFormattedValue* U_EXPORT2 \
-    Prefix ## _resultAsValue (const CType* uresult, UErrorCode* ec) { \
+    Prefix ## _resultAsValue (const CType* uresult U_LIFETIME_BOUND, UErrorCode* ec) { \
         const ImplType* result = HelperType::validate(uresult, *ec); \
         if (U_FAILURE(*ec)) { return nullptr; } \
         return static_cast<const UFormattedValueApiHelper*>(result)->exportConstForC(); \

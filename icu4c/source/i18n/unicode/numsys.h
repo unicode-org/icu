@@ -154,7 +154,7 @@ public:
      * See also, http://www.unicode.org/repos/cldr/tags/latest/common/bcp47/number.xml
      * @stable ICU 4.6
      */
-    const char * getName() const;
+    const char* getName() const U_LIFETIME_BOUND;
 
     /**
      * Returns the description string of this numbering system. For simple

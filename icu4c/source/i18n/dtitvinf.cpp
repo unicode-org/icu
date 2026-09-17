@@ -134,7 +134,7 @@ DateIntervalInfo::DateIntervalInfo(const DateIntervalInfo& dtitvinf)
 
 
 DateIntervalInfo&
-DateIntervalInfo::operator=(const DateIntervalInfo& dtitvinf) {
+DateIntervalInfo::operator=(const DateIntervalInfo& dtitvinf) U_LIFETIME_BOUND {
     if ( this == &dtitvinf ) {
         return *this;
     }
@@ -182,7 +182,7 @@ DateIntervalInfo::operator==(const DateIntervalInfo& other) const {
 UnicodeString&
 DateIntervalInfo::getIntervalPattern(const UnicodeString& skeleton,
                                      UCalendarDateFields field,
-                                     UnicodeString& result,
+                                     UnicodeString& result U_LIFETIME_BOUND,
                                      UErrorCode& status) const {
     if ( U_FAILURE(status) ) {
         return result;
@@ -210,7 +210,7 @@ DateIntervalInfo::getDefaultOrder() const {
 
 
 UnicodeString&
-DateIntervalInfo::getFallbackIntervalPattern(UnicodeString& result) const {
+DateIntervalInfo::getFallbackIntervalPattern(UnicodeString& result U_LIFETIME_BOUND) const {
     result = fFallbackIntervalPattern;
     return result;
 }
@@ -540,7 +540,7 @@ DateIntervalInfo::stringNumeric(int32_t fieldWidth, int32_t anotherFieldWidth,
 
 const UnicodeString*
 DateIntervalInfo::getBestSkeleton(const UnicodeString& skeleton,
-                                  int8_t& bestMatchDistanceInfo) const {
+                                  int8_t& bestMatchDistanceInfo) const U_LIFETIME_BOUND {
 #ifdef DTITVINF_DEBUG
     char result[1000];
     char result_1[1000];

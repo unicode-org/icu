@@ -120,7 +120,7 @@ PluralRules::clone(UErrorCode& status) const {
 }
 
 PluralRules&
-PluralRules::operator=(const PluralRules& other) {
+PluralRules::operator=(const PluralRules& other) U_LIFETIME_BOUND {
     if (this != &other) {
         delete mRules;
         mRules = nullptr;
@@ -536,7 +536,7 @@ PluralRules::getSamples(const UnicodeString &keyword, DecimalQuantity *dest,
 }
 
 
-RuleChain *PluralRules::rulesForKeyword(const UnicodeString &keyword) const {
+RuleChain* PluralRules::rulesForKeyword(const UnicodeString& keyword) const U_LIFETIME_BOUND {
     RuleChain *rc;
     for (rc = mRules; rc != nullptr; rc = rc->fNext) {
         if (rc->fKeyword == keyword) {
