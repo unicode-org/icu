@@ -68,7 +68,7 @@ DateTimeRule::clone() const {
 }
 
 DateTimeRule&
-DateTimeRule::operator=(const DateTimeRule& right) {
+DateTimeRule::operator=(const DateTimeRule& right) U_LIFETIME_BOUND {
     if (this != &right) {
         fMonth = right.fMonth;
         fDayOfMonth = right.fDayOfMonth;

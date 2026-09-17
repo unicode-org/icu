@@ -126,8 +126,8 @@ unumsys_openAvailableNames(UErrorCode *status);
  *                  is only valid for the lifetime of the UNumberingSystem object.
  * @stable ICU 52
  */
-U_CAPI const char * U_EXPORT2
-unumsys_getName(const UNumberingSystem *unumsys);
+U_CAPI const char* U_EXPORT2
+unumsys_getName(const UNumberingSystem* unumsys U_LIFETIME_BOUND);
 
 /**
  * Returns whether the given UNumberingSystem object is for an algorithmic (not purely

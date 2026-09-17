@@ -204,7 +204,7 @@ ucfpos_close(UConstrainedFieldPosition* ptr) {
 #endif
 U_CAPI const char16_t* U_EXPORT2
 ufmtval_getString(
-        const UFormattedValue* ufmtval,
+        const UFormattedValue* ufmtval U_LIFETIME_BOUND,
         int32_t* pLength,
         UErrorCode* ec) {
     const auto* impl = UFormattedValueApiHelper::validate(ufmtval, *ec);

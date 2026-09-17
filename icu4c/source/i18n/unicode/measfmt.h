@@ -136,7 +136,7 @@ class U_I18N_API MeasureFormat : public Format {
      * Assignment operator.
      * @stable ICU 3.0
      */
-    MeasureFormat &operator=(const MeasureFormat &rhs);
+    MeasureFormat& operator=(const MeasureFormat& rhs) U_LIFETIME_BOUND;
 
     /**
      * Destructor.
@@ -160,11 +160,10 @@ class U_I18N_API MeasureFormat : public Format {
      * Formats object to produce a string.
      * @stable ICU 53
      */
-    virtual UnicodeString &format(
-            const Formattable &obj,
-            UnicodeString &appendTo,
-            FieldPosition &pos,
-            UErrorCode &status) const override;
+    virtual UnicodeString& format(const Formattable& obj,
+                                  UnicodeString& appendTo U_LIFETIME_BOUND,
+                                  FieldPosition& pos,
+                                  UErrorCode& status) const override;
 
 #ifndef U_FORCE_HIDE_DRAFT_API
     /**
@@ -195,12 +194,11 @@ class U_I18N_API MeasureFormat : public Format {
      *
      * @stable ICU 53
      */
-    UnicodeString &formatMeasures(
-            const Measure *measures,
-            int32_t measureCount,
-            UnicodeString &appendTo,
-            FieldPosition &pos,
-            UErrorCode &status) const;
+    UnicodeString& formatMeasures(const Measure* measures,
+                                  int32_t measureCount,
+                                  UnicodeString& appendTo U_LIFETIME_BOUND,
+                                  FieldPosition& pos,
+                                  UErrorCode& status) const;
 
     /**
      * Formats a single measure per unit. An example of such a
@@ -215,12 +213,11 @@ class U_I18N_API MeasureFormat : public Format {
      *
      * @stable ICU 55
      */
-    UnicodeString &formatMeasurePerUnit(
-            const Measure &measure,
-            const MeasureUnit &perUnit,
-            UnicodeString &appendTo,
-            FieldPosition &pos,
-            UErrorCode &status) const;
+    UnicodeString& formatMeasurePerUnit(const Measure& measure,
+                                        const MeasureUnit& perUnit,
+                                        UnicodeString& appendTo U_LIFETIME_BOUND,
+                                        FieldPosition& pos,
+                                        UErrorCode& status) const;
 
     /**
      * Gets the display name of the specified {@link MeasureUnit} corresponding to the current
@@ -327,20 +324,20 @@ class U_I18N_API MeasureFormat : public Format {
      * ICU use only.
      * @internal.
      */
-    const NumberFormat &getNumberFormatInternal() const;
+    const NumberFormat& getNumberFormatInternal() const U_LIFETIME_BOUND;
 
     /**
      * ICU use only.
      * Always returns the short form currency formatter.
      * @internal.
      */
-    const NumberFormat& getCurrencyFormatInternal() const;
+    const NumberFormat& getCurrencyFormatInternal() const U_LIFETIME_BOUND;
 
     /**
      * ICU use only.
      * @internal.
      */
-    const PluralRules &getPluralRules() const;
+    const PluralRules& getPluralRules() const U_LIFETIME_BOUND;
 
     /**
      * ICU use only.
@@ -352,7 +349,7 @@ class U_I18N_API MeasureFormat : public Format {
      * ICU use only.
      * @internal.
      */
-    const char *getLocaleID(UErrorCode &status) const;
+    const char* getLocaleID(UErrorCode& status) const U_LIFETIME_BOUND;
 
 #endif /* U_HIDE_INTERNAL_API */
 
@@ -367,26 +364,23 @@ class U_I18N_API MeasureFormat : public Format {
     // shared across instances.
     ListFormatter *listFormatter;
 
-    UnicodeString &formatMeasure(
-        const Measure &measure,
-        const NumberFormat &nf,
-        UnicodeString &appendTo,
-        FieldPosition &pos,
-        UErrorCode &status) const;
+    UnicodeString& formatMeasure(const Measure& measure,
+                                 const NumberFormat& nf,
+                                 UnicodeString& appendTo U_LIFETIME_BOUND,
+                                 FieldPosition& pos,
+                                 UErrorCode& status) const;
 
-    UnicodeString &formatMeasuresSlowTrack(
-        const Measure *measures,
-        int32_t measureCount,
-        UnicodeString& appendTo,
-        FieldPosition& pos,
-        UErrorCode& status) const;
+    UnicodeString& formatMeasuresSlowTrack(const Measure* measures,
+                                           int32_t measureCount,
+                                           UnicodeString& appendTo U_LIFETIME_BOUND,
+                                           FieldPosition& pos,
+                                           UErrorCode& status) const;
 
-    UnicodeString &formatNumeric(
-        const Formattable *hms,  // always length 3: [0] is hour; [1] is
-                                 // minute; [2] is second.
-        int32_t bitMap,   // 1=hour set, 2=minute set, 4=second set
-        UnicodeString &appendTo,
-        UErrorCode &status) const;
+    UnicodeString& formatNumeric(const Formattable* hms, // always length 3: [0] is hour; [1] is
+                                                         // minute; [2] is second.
+                                 int32_t bitMap,         // 1=hour set, 2=minute set, 4=second set
+                                 UnicodeString& appendTo U_LIFETIME_BOUND,
+                                 UErrorCode& status) const;
 };
 
 U_NAMESPACE_END

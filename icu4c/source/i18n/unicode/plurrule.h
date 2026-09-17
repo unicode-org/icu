@@ -243,7 +243,7 @@ public:
       * Assignment operator.
       * @stable ICU 4.0
       */
-    PluralRules& operator=(const PluralRules&);
+    PluralRules& operator=(const PluralRules&) U_LIFETIME_BOUND;
 
     /**
      * Creates a PluralRules from a description if it is parsable, otherwise
@@ -569,7 +569,7 @@ private:
 
     PluralRules() = delete;   // default constructor not implemented
     UnicodeString   getRuleFromResource(const Locale& locale, UPluralType type, UErrorCode& status);
-    RuleChain      *rulesForKeyword(const UnicodeString &keyword) const;
+    RuleChain* rulesForKeyword(const UnicodeString& keyword) const U_LIFETIME_BOUND;
     PluralRules    *clone(UErrorCode& status) const;
 
     /**

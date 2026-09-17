@@ -758,7 +758,7 @@ public:
    * @param rhs    the object to be copied from.
    * @stable ICU 2.6
    */
-  U_I18N_API RuleBasedNumberFormat& operator=(const RuleBasedNumberFormat& rhs);
+  U_I18N_API RuleBasedNumberFormat& operator=(const RuleBasedNumberFormat& rhs) U_LIFETIME_BOUND;
 
   /**
    * Release memory allocated for a RuleBasedNumberFormat when you are finished with it.
@@ -866,7 +866,7 @@ public:
    * @stable ICU 2.0
    */
   U_I18N_API virtual UnicodeString& format(int32_t number,
-                                           UnicodeString& toAppendTo,
+                                           UnicodeString& toAppendTo U_LIFETIME_BOUND,
                                            FieldPosition& pos) const override;
 
   /**
@@ -878,7 +878,7 @@ public:
    * @stable ICU 2.1
    */
   U_I18N_API virtual UnicodeString& format(int64_t number,
-                                           UnicodeString& toAppendTo,
+                                           UnicodeString& toAppendTo U_LIFETIME_BOUND,
                                            FieldPosition& pos) const override;
   /**
    * Formats the specified number using the default ruleset.
@@ -889,7 +889,7 @@ public:
    * @stable ICU 2.0
    */
   U_I18N_API virtual UnicodeString& format(double number,
-                                           UnicodeString& toAppendTo,
+                                           UnicodeString& toAppendTo U_LIFETIME_BOUND,
                                            FieldPosition& pos) const override;
 
   /**
@@ -905,7 +905,7 @@ public:
    */
   U_I18N_API virtual UnicodeString& format(int32_t number,
                                            const UnicodeString& ruleSetName,
-                                           UnicodeString& toAppendTo,
+                                           UnicodeString& toAppendTo U_LIFETIME_BOUND,
                                            FieldPosition& pos,
                                            UErrorCode& status) const;
   /**
@@ -921,7 +921,7 @@ public:
    */
   U_I18N_API virtual UnicodeString& format(int64_t number,
                                            const UnicodeString& ruleSetName,
-                                           UnicodeString& toAppendTo,
+                                           UnicodeString& toAppendTo U_LIFETIME_BOUND,
                                            FieldPosition& pos,
                                            UErrorCode& status) const;
   /**
@@ -937,7 +937,7 @@ public:
    */
   U_I18N_API virtual UnicodeString& format(double number,
                                            const UnicodeString& ruleSetName,
-                                           UnicodeString& toAppendTo,
+                                           UnicodeString& toAppendTo U_LIFETIME_BOUND,
                                            FieldPosition& pos,
                                            UErrorCode& status) const;
 
@@ -959,8 +959,8 @@ protected:
      * @return          Reference to 'appendTo' parameter.
      * @internal
      */
-    virtual UnicodeString& format(const number::impl::DecimalQuantity &number,
-                                  UnicodeString& appendTo,
+    virtual UnicodeString& format(const number::impl::DecimalQuantity& number,
+                                  UnicodeString& appendTo U_LIFETIME_BOUND,
                                   FieldPosition& pos,
                                   UErrorCode& status) const override;
 public:
@@ -1122,7 +1122,7 @@ private:
     void dispose();
     void stripWhitespace(UnicodeString& src);
     void initDefaultRuleSet();
-    NFRuleSet* findRuleSet(const UnicodeString& name, UErrorCode& status) const;
+    NFRuleSet* findRuleSet(const UnicodeString& name, UErrorCode& status) const U_LIFETIME_BOUND;
 
     /* friend access */
     friend class NFSubstitution;
@@ -1130,18 +1130,23 @@ private:
     friend class NFRuleSet;
     friend class FractionalPartSubstitution;
 
-    inline NFRuleSet * getDefaultRuleSet() const;
+    inline NFRuleSet* getDefaultRuleSet() const U_LIFETIME_BOUND;
     void initializeCollator(UErrorCode &status);
-    const RuleBasedCollator * getCollator() const;
-    DecimalFormatSymbols * initializeDecimalFormatSymbols(UErrorCode &status);
-    const DecimalFormatSymbols * getDecimalFormatSymbols() const;
-    NFRule * initializeDefaultInfinityRule(UErrorCode &status);
-    const NFRule * getDefaultInfinityRule() const;
-    NFRule * initializeDefaultNaNRule(UErrorCode &status);
-    const NFRule * getDefaultNaNRule() const;
+    const RuleBasedCollator* getCollator() const U_LIFETIME_BOUND;
+    DecimalFormatSymbols* initializeDecimalFormatSymbols(UErrorCode& status) U_LIFETIME_BOUND;
+    const DecimalFormatSymbols* getDecimalFormatSymbols() const U_LIFETIME_BOUND;
+    NFRule* initializeDefaultInfinityRule(UErrorCode& status) U_LIFETIME_BOUND;
+    const NFRule* getDefaultInfinityRule() const U_LIFETIME_BOUND;
+    NFRule* initializeDefaultNaNRule(UErrorCode& status) U_LIFETIME_BOUND;
+    const NFRule* getDefaultNaNRule() const U_LIFETIME_BOUND;
     PluralFormat *createPluralFormat(UPluralType pluralType, const UnicodeString &pattern, UErrorCode& status) const;
-    UnicodeString& adjustForCapitalizationContext(int32_t startPos, UnicodeString& currentResult, UErrorCode& status) const;
-    UnicodeString& format(int64_t number, NFRuleSet *ruleSet, UnicodeString& toAppendTo, UErrorCode& status) const;
+    UnicodeString& adjustForCapitalizationContext(int32_t startPos,
+                                                  UnicodeString& currentResult U_LIFETIME_BOUND,
+                                                  UErrorCode& status) const;
+    UnicodeString& format(int64_t number,
+                          NFRuleSet* ruleSet,
+                          UnicodeString& toAppendTo U_LIFETIME_BOUND,
+                          UErrorCode& status) const;
     void format(double number, NFRuleSet& rs, UnicodeString& toAppendTo, UErrorCode& status) const;
 
 private:
@@ -1175,7 +1180,7 @@ RuleBasedNumberFormat::isLenient() const {
 }
 
 inline NFRuleSet*
-RuleBasedNumberFormat::getDefaultRuleSet() const {
+RuleBasedNumberFormat::getDefaultRuleSet() const U_LIFETIME_BOUND {
     return defaultRuleSet;
 }
 

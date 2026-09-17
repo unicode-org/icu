@@ -88,7 +88,7 @@ CurrencyPluralInfo::CurrencyPluralInfo(const CurrencyPluralInfo& info)
 }
 
 CurrencyPluralInfo&
-CurrencyPluralInfo::operator=(const CurrencyPluralInfo& info) {
+CurrencyPluralInfo::operator=(const CurrencyPluralInfo& info) U_LIFETIME_BOUND {
     if (this == &info) {
         return *this;
     }
@@ -176,14 +176,14 @@ CurrencyPluralInfo::clone() const {
     return newObj;
 }
 
-const PluralRules* 
-CurrencyPluralInfo::getPluralRules() const {
+const PluralRules*
+CurrencyPluralInfo::getPluralRules() const U_LIFETIME_BOUND {
     return fPluralRules;
 }
 
 UnicodeString&
-CurrencyPluralInfo::getCurrencyPluralPattern(const UnicodeString&  pluralCount,
-                                             UnicodeString& result) const {
+CurrencyPluralInfo::getCurrencyPluralPattern(const UnicodeString& pluralCount,
+                                             UnicodeString& result U_LIFETIME_BOUND) const {
     const UnicodeString* currencyPluralPattern = 
         static_cast<UnicodeString*>(fPluralCountToCurrencyUnitPattern->get(pluralCount));
     if (currencyPluralPattern == nullptr) {
@@ -207,7 +207,7 @@ CurrencyPluralInfo::getCurrencyPluralPattern(const UnicodeString&  pluralCount,
 }
 
 const Locale&
-CurrencyPluralInfo::getLocale() const {
+CurrencyPluralInfo::getLocale() const U_LIFETIME_BOUND {
     return *fLocale;
 }
 

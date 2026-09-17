@@ -52,8 +52,8 @@ unumsys_openAvailableNames(UErrorCode *status)
 }
 
 
-U_CAPI const char * U_EXPORT2
-unumsys_getName(const UNumberingSystem *unumsys)
+U_CAPI const char* U_EXPORT2
+unumsys_getName(const UNumberingSystem* unumsys U_LIFETIME_BOUND)
 {
     return ((NumberingSystem*)unumsys)->getName();
 }
