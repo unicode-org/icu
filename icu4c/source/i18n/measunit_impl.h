@@ -212,7 +212,7 @@ class U_I18N_API_CLASS MeasureUnitImpl : public UMemory {
     MeasureUnitImpl &operator=(MeasureUnitImpl &&other) noexcept = default;
 
     /** Extract the MeasureUnitImpl from a MeasureUnit. */
-    static inline const MeasureUnitImpl *get(const MeasureUnit &measureUnit) {
+    static inline const MeasureUnitImpl* get(const MeasureUnit& measureUnit U_LIFETIME_BOUND) {
         return measureUnit.fImpl;
     }
 
@@ -234,8 +234,10 @@ class U_I18N_API_CLASS MeasureUnitImpl : public UMemory {
      * @param status Set if an error occurs.
      * @return A reference to either measureUnit.fImpl or memory.
      */
-    U_I18N_API static const MeasureUnitImpl& forMeasureUnit(
-        const MeasureUnit& measureUnit, MeasureUnitImpl& memory, UErrorCode& status);
+    U_I18N_API static const MeasureUnitImpl&
+    forMeasureUnit(const MeasureUnit& measureUnit U_LIFETIME_BOUND,
+                   MeasureUnitImpl& memory U_LIFETIME_BOUND,
+                   UErrorCode& status);
 
     /**
      * Extract the MeasureUnitImpl from a MeasureUnit, or parse if it is not present.

@@ -94,7 +94,7 @@ uregion_getPreferredValues(const URegion* uregion, UErrorCode *status)
 
 
 U_CAPI const char* U_EXPORT2
-uregion_getRegionCode(const URegion* uregion)
+uregion_getRegionCode(const URegion* uregion U_LIFETIME_BOUND)
 {
     return ((Region*)uregion)->getRegionCode();
 }

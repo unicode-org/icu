@@ -108,7 +108,7 @@ TimeUnit::clone() const {
 }
 
 TimeUnit&
-TimeUnit::operator=(const TimeUnit& other) {
+TimeUnit::operator=(const TimeUnit& other) U_LIFETIME_BOUND {
     if (this == &other) {
         return *this;
     }

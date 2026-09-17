@@ -219,8 +219,8 @@ ufmt_getInt64(UFormattable* fmt, UErrorCode *status);
  * @stable ICU 52
  * @see icu::Formattable::getObject() const
  */
-U_CAPI const void *U_EXPORT2
-ufmt_getObject(const UFormattable* fmt, UErrorCode *status);
+U_CAPI const void* U_EXPORT2
+ufmt_getObject(const UFormattable* fmt U_LIFETIME_BOUND, UErrorCode* status);
 
 /**
  * Gets the string value of this object as a UChar string. If the type is not a
@@ -235,7 +235,7 @@ ufmt_getObject(const UFormattable* fmt, UErrorCode *status);
  * @see icu::Formattable::getString(UnicodeString&)const
  */
 U_CAPI const UChar* U_EXPORT2
-ufmt_getUChars(UFormattable* fmt, int32_t *len, UErrorCode *status);
+ufmt_getUChars(UFormattable* fmt U_LIFETIME_BOUND, int32_t* len, UErrorCode* status);
 
 /**
  * Get the number of array objects contained, if an array type UFMT_ARRAY
@@ -257,8 +257,8 @@ ufmt_getArrayLength(const UFormattable* fmt, UErrorCode *status);
  * @stable ICU 52
  * @see icu::Formattable::getArray(int32_t&, UErrorCode&) const
  */
-U_CAPI UFormattable * U_EXPORT2
-ufmt_getArrayItemByIndex(UFormattable* fmt, int32_t n, UErrorCode *status);
+U_CAPI UFormattable* U_EXPORT2
+ufmt_getArrayItemByIndex(UFormattable* fmt U_LIFETIME_BOUND, int32_t n, UErrorCode* status);
 
 /**
  * Returns a numeric string representation of the number contained within this
@@ -282,8 +282,8 @@ ufmt_getArrayItemByIndex(UFormattable* fmt, int32_t n, UErrorCode *status);
  * @stable ICU 52
  * @see icu::Formattable::getDecimalNumber(UErrorCode&)
  */
-U_CAPI const char * U_EXPORT2
-ufmt_getDecNumChars(UFormattable *fmt, int32_t *len, UErrorCode *status);
+U_CAPI const char* U_EXPORT2
+ufmt_getDecNumChars(UFormattable* fmt U_LIFETIME_BOUND, int32_t* len, UErrorCode* status);
 
 #endif
 
