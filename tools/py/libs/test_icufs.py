@@ -13,6 +13,8 @@ from libs import icufs
 class TestIcuFs(unittest.TestCase):
   """Test class for the file system utilities."""
 
+  root_dir: tempfile.TemporaryDirectory[str]
+
   def _makedir(self, dir_name: str):
     self.assertFalse(os.path.exists(dir_name), "folder/file already exists")
     icufs.mkdir(dir_name)
@@ -84,10 +86,13 @@ class TestIcuFs(unittest.TestCase):
     file_name = os.path.join(dir_name, "some_file.txt")
     self._makefile(file_name)
     icufs.makecleandir(dir_name)
-    self.assertTrue(os.path.exists(dir_name),
-                    "unable to remove old folder or create new one")
-    self.assertFalse(os.path.exists(file_name),
-                     "the old file still exists in the folder")
+    self.assertTrue(
+        os.path.exists(dir_name),
+        "unable to remove old folder or create new one",
+    )
+    self.assertFalse(
+        os.path.exists(file_name), "the old file still exists in the folder"
+    )
     icufs.rmdir(dir_name)
 
   def test_mkdir_rmdir(self):
@@ -102,20 +107,25 @@ class TestIcuFs(unittest.TestCase):
     """Test pushd and popd."""
     cwd: str = os.getcwd()
     old_dir: str = icufs.pushd(self.root_dir.name)
-    self.assertEqual(old_dir, cwd,
-                     "the dir returned by `pushd` is not the one where we were")
-    self.assertEqual(os.getcwd(), os.path.realpath(self.root_dir.name),
-                     "we failed to change the folder")
+    self.assertEqual(
+        old_dir, cwd, "the dir returned by `pushd` is not the one where we were"
+    )
+    self.assertEqual(
+        os.getcwd(),
+        os.path.realpath(self.root_dir.name),
+        "we failed to change the folder",
+    )
     icufs.popd(old_dir)
-    self.assertEqual(os.getcwd(), os.path.realpath(old_dir),
-                     "we failed to return to the original folder")
+    self.assertEqual(
+        os.getcwd(),
+        os.path.realpath(old_dir),
+        "we failed to return to the original folder",
+    )
 
   @classmethod
   def setUpClass(cls):
     super().setUpClass()
-    cls.root_dir: tempfile.TemporaryDirectory[str] = (
-        tempfile.TemporaryDirectory(prefix="icufs_test_")
-    )
+    cls.root_dir = tempfile.TemporaryDirectory(prefix="icufs_test_")
 
   @classmethod
   def tearDownClass(cls):

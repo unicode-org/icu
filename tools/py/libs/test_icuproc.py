@@ -15,6 +15,8 @@ from libs import icuproc
 class TestIcuProc(unittest.TestCase):
   """Test class for the file system utilities."""
 
+  root_dir: tempfile.TemporaryDirectory[str]
+
   def test_run_cmd(self):
     ok_result = [0, 2]
     result: subprocess.CompletedProcess[str] = icuproc.run_with_logging(
@@ -53,9 +55,7 @@ class TestIcuProc(unittest.TestCase):
   def setUpClass(cls):
     super().setUpClass()
     # Would be good to add argument `delete=True`, from Python 3.12
-    cls.root_dir: tempfile.TemporaryDirectory[str] = (
-        tempfile.TemporaryDirectory(prefix="icuproc_test_")
-    )
+    cls.root_dir = tempfile.TemporaryDirectory(prefix="icuproc_test_")
     icufs.mkdir(cls.root_dir.name)
 
   @classmethod

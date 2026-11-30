@@ -34,7 +34,7 @@ class ColorLogFormatter(logging.Formatter):
 def init_logging(
     logfile_name: pathlib.Path | None = None,
     console_level: str = "info",
-    color: bool = True
+    color: bool = True,
 ):
   """Configure logging."""
   logger = logging.getLogger()
@@ -94,6 +94,7 @@ def info(msg: str) -> None:
 def debug(msg: str) -> None:
   """Log a message with severity `DEBUG`."""
   logging.debug(msg)
+
 
 # The width and color attributes of a title / subtitle
 # For example:

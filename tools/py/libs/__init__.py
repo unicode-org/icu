@@ -1,6 +1,8 @@
 # Copyright (C) 2026 and later: Unicode, Inc. and others.
 # License & terms of use: http://www.unicode.org/copyright.html
 
+"""Common utilities for other ICU Python scripts"""
+
 import os
 
 from . import iculog

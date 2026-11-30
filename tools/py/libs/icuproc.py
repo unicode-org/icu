@@ -14,7 +14,7 @@ def run_with_logging(
     command: str,
     logfile: str = "last_run.log",
     root_dir: str = os.getenv("ICU_ROOT", "."),
-    ok_result: list[int]|None = None,
+    ok_result: list[int] | None = None,
 ) -> subprocess.CompletedProcess[str]:
   """The method that executes the step proper.
 
@@ -50,7 +50,7 @@ def run_with_logging(
         stdout=stdout_redirect,
         stderr=stderr_redirect,
         shell=True,
-        check=should_check
+        check=should_check,
     )
   except subprocess.CalledProcessError as ex:
     iculog.error(f"  output     : {ex.output}")
@@ -88,8 +88,10 @@ def run_with_logging(
   # Certain non-zero exit codes are acceptable.
   # For example diff returns 1 if there are differences found.
   if result.returncode not in ok_result:
-    iculog.failure(f"Failed with unexpected return code: {result.returncode}\n"
-                  f"Acceptable codes: {ok_result}, see log file for details")
+    iculog.failure(
+        f"Failed with unexpected return code: {result.returncode}\n"
+        f"Acceptable codes: {ok_result}, see log file for details"
+    )
     exit(result.returncode)
 
   return result

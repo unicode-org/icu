@@ -6,6 +6,7 @@
 import os
 import shutil
 import stat
+import sys
 
 from libs import iculog
 
@@ -34,7 +35,16 @@ def rmdir(dir_name: str) -> None:
     # And the callback calling `open` (func) again fails because it does
     # not have the right arguments ("missing required argument 'flags'").
     os.chmod(dir_name, stat.S_IRWXU)  # rwx for user, 0o700
-    shutil.rmtree(dir_name, onerror=_remove_readonly)
+    if sys.version_info >= (3, 12):
+      shutil.rmtree(dir_name, onexc=_remove_readonly)
+    else:
+      # Unpack the exc_info tuple (exc[1] is the exception instance)
+      shutil.rmtree(  # pylint: disable=deprecated-argument
+          dir_name,
+          onerror=lambda func, path, exc_info: _remove_readonly(
+              func, path, exc_info[1]
+          ),
+      )
 
 
 def mkdir(dir_name: str) -> None:
@@ -59,19 +69,21 @@ def makecleandir(dir_name: str):
   mkdir(dir_name)
 
 
-def _ignore_git_dir(directory: str, files: list[str]) -> list[str]:  # pylint: disable=unused-argument
+# pylint: disable=unused-argument
+def _ignore_git_dir(directory: str, files: list[str]) -> list[str]:
   # This is a callback for shutil.copytree, and must take those arguments.
   # But we don't use them, hence the pylint disable.
   return [".git"]
 
 
-def copycleandir(src_dir_name: str,
-                 trg_dir_name: str,
-                 skip_git_dir: bool = False):
+def copycleandir(
+    src_dir_name: str, trg_dir_name: str, skip_git_dir: bool = False
+):
   """Remove an existing folder (if it exists) and copy the source folder."""
   rmdir(trg_dir_name)
   iculog.info(
-      f"[copytree] {src_dir_name} {trg_dir_name} skip_git_dir={skip_git_dir}")
+      f"[copytree] {src_dir_name} {trg_dir_name} skip_git_dir={skip_git_dir}"
+  )
   if skip_git_dir:
     shutil.copytree(src_dir_name, trg_dir_name, ignore=_ignore_git_dir)
   else:
