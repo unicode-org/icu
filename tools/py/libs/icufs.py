@@ -22,8 +22,9 @@ def _remove_readonly(func, path: str, _):
 
 def rmdir(dir_name: str) -> None:
   """Remove an existing folder (if it exists)."""
-  iculog.info(f'[rmdir] {dir_name}')
+  iculog.debug(f'[rmdir] {dir_name}')
   if os.path.isdir(dir_name):
+    iculog.info(f'[rmdir] {dir_name}')
     # Using `shutil.rmtree` with `onexc` / `onerror` fails in the callback
     # when trying to call the function with:
     #   TypeError: open() missing required argument 'flags' (pos 2)
@@ -44,8 +45,10 @@ def mkdir(dir_name: str) -> None:
   Args:
     dir_name: the folder create
   """
-  iculog.info(f'[mkdir] {dir_name}')
-  os.makedirs(dir_name, exist_ok=True)
+  iculog.debug(f'[mkdir] {dir_name}')
+  if not os.path.isdir(dir_name):
+    iculog.info(f'[mkdir] {dir_name}')
+    os.makedirs(dir_name, exist_ok=True)
   if not os.path.isdir(dir_name):
     iculog.failure(f'unable to create folder: {dir_name}')
 
@@ -84,8 +87,9 @@ def copyfile(src_file_name: str, trg_file_name: str):
 
 def rmfile(file_name: str) -> None:
   """Remove a file, if it exists and it is a file."""
-  iculog.info(f'[rmfile] {file_name}')
+  iculog.debug(f'[rmfile] {file_name}')
   if os.path.isfile(file_name):
+    iculog.info(f'[rmfile] {file_name}')
     try:
       os.remove(file_name)
     except PermissionError:

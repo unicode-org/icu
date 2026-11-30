@@ -28,20 +28,26 @@ class TestIcuProc(unittest.TestCase):
 
   def test_run_cmd_bad_flag(self):
     # Test valid command with invalid flag
+    iculog.warning('=================================================')
     iculog.warning('The ERROR and CRITICAL messages here are expected')
     with self.assertRaises(SystemExit) as _:
       icuproc.run_with_logging('grep -badxyz .')
+    iculog.warning('=== End of expected errors ======================')
 
   def test_run_cmd_bad_arg(self):
     # Test valid command with invalid argument
+    iculog.warning('=================================================')
     iculog.warning('The ERROR and CRITICAL messages here are expected')
     with self.assertRaises(SystemExit) as _:
       icuproc.run_with_logging('grep xyz bad')
+    iculog.warning('=== End of expected errors ======================')
 
   def test_run_bad_cmd(self):
+    iculog.warning('=================================================')
     iculog.warning('The ERROR and CRITICAL messages here are expected')
     with self.assertRaises(SystemExit) as _:
       icuproc.run_with_logging('no_such_cmd')
+    iculog.warning('=== End of expected errors ======================')
 
   @classmethod
   def setUpClass(cls):
