@@ -15,6 +15,6 @@ mvn site -DskipITs -DskipTests -P with_full_javadoc
 
 ====
 
-Run API reports
+Run API reports from icu4j:
 
-api_reports.sh
+releases_tools/api_reports.py
