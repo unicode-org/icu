@@ -51,10 +51,10 @@ class SegmentsImpl;
 class Segment {
 public:
     Segment() :
-        start_(BreakIterator::DONE),
-        limit_(BreakIterator::DONE),
-        ruleStatus_(-1),
-        source_(u"") {
+            start_(BreakIterator::DONE),
+            limit_(BreakIterator::DONE),
+            ruleStatus_(-1),
+            source_(u"") {
     }
 
     ~Segment()
@@ -62,10 +62,10 @@ public:
     }
 
     Segment(int32_t start, int32_t limit, int32_t ruleStatus, std::u16string_view source) :
-        start_(start),
-        limit_(limit),
-        ruleStatus_(ruleStatus),
-        source_(source) {
+            start_(start),
+            limit_(limit),
+            ruleStatus_(ruleStatus),
+            source_(source) {
     }
 
     int32_t getStart() {
