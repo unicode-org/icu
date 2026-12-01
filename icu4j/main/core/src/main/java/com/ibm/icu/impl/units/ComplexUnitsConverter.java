@@ -217,7 +217,7 @@ public class ComplexUnitsConverter {
                 // For example: `3.6 feet`, keep only `0.6 feet`
                 BigDecimal remainder =
                         quantity.subtract(BigDecimal.valueOf(flooredQuantity.longValue()));
-                if (remainder.compareTo(BigDecimal.ZERO) == -1) {
+                if (remainder.compareTo(BigDecimal.ZERO) < 0) {
                     quantity = BigDecimal.ZERO;
                 } else {
                     quantity = remainder;

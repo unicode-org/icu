@@ -444,8 +444,9 @@ public class ICUServiceTest extends CoreTestFmwk {
                                     new Comparator<Object>() {
                                         @Override
                                         public int compare(Object lhs, Object rhs) {
-                                            return -String.CASE_INSENSITIVE_ORDER.compare(
-                                                    (String) lhs, (String) rhs);
+                                            return String.CASE_INSENSITIVE_ORDER
+                                                    .reversed()
+                                                    .compare((String) lhs, (String) rhs);
                                         }
                                     }));
         }
@@ -807,8 +808,9 @@ public class ICUServiceTest extends CoreTestFmwk {
                             new Comparator<Object>() {
                                 @Override
                                 public int compare(Object lhs, Object rhs) {
-                                    return -String.CASE_INSENSITIVE_ORDER.compare(
-                                            (String) lhs, (String) rhs);
+                                    return String.CASE_INSENSITIVE_ORDER
+                                            .reversed()
+                                            .compare((String) lhs, (String) rhs);
                                 }
                             },
                             "es");
