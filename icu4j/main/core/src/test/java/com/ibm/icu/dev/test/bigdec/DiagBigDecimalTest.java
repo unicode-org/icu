@@ -2116,7 +2116,7 @@ public class DiagBigDecimalTest extends CoreTestFmwk {
                 "cpt001",
                 ((new com.ibm.icu.math.BigDecimal("5"))
                                 .compareTo(new com.ibm.icu.math.BigDecimal("2")))
-                        == 1);
+                        > 0);
         assertTrue(
                 "cpt002",
                 ((new com.ibm.icu.math.BigDecimal("5"))
@@ -2136,22 +2136,22 @@ public class DiagBigDecimalTest extends CoreTestFmwk {
                 "cpt005",
                 ((new com.ibm.icu.math.BigDecimal("2"))
                                 .compareTo(new com.ibm.icu.math.BigDecimal("5")))
-                        == (-1));
+                        < 0);
         assertTrue(
                 "cpt006",
                 ((new com.ibm.icu.math.BigDecimal("2"))
                                 .compareTo(new com.ibm.icu.math.BigDecimal("5"), mcdef))
-                        == (-1));
+                        < 0);
         assertTrue(
                 "cpt007",
                 ((new com.ibm.icu.math.BigDecimal("2"))
                                 .compareTo(new com.ibm.icu.math.BigDecimal("5"), mc6))
-                        == (-1));
+                        < 0);
         assertTrue(
                 "cpt008",
                 ((new com.ibm.icu.math.BigDecimal("2"))
                                 .compareTo(new com.ibm.icu.math.BigDecimal("5"), mcfd))
-                        == (-1));
+                        < 0);
         try {
             ten.compareTo((com.ibm.icu.math.BigDecimal) null);
             flag = false;

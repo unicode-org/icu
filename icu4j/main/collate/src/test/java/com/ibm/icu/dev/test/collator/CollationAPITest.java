@@ -33,6 +33,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.MissingResourceException;
+import java.util.Objects;
 import java.util.Set;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -1536,7 +1537,7 @@ public class CollationAPITest extends TestFmwk {
         logDebug(
                 msg
                         + " "
-                        + c.compare(bigone, littleone)
+                        + Objects.toString(c.compare(bigone, littleone))
                         + " s: "
                         + c.getStrength()
                         + " u: "

@@ -1413,11 +1413,11 @@ public class CollationMiscTest extends CollationTestBase {
             return;
         }
 
-        if (coll.compare(testdata2[0], testdata2[1]) != -1) {
+        if (coll.compare(testdata2[0], testdata2[1]) >= 0) {
             errln("Expected " + testdata2[0] + " < " + testdata2[1]);
             return;
         }
-        if (coll.compare(testdata2[1], testdata2[2]) != -1) {
+        if (coll.compare(testdata2[1], testdata2[2]) >= 0) {
             errln("Expected " + testdata2[1] + " < " + testdata2[2]);
             return;
         }

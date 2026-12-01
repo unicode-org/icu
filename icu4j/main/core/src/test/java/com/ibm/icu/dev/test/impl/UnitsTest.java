@@ -32,12 +32,12 @@ public class UnitsTest {
     public static boolean compareTwoBigDecimal(
             BigDecimal expected, BigDecimal actual, BigDecimal delta) {
         BigDecimal diff =
-                expected.abs().compareTo(BigDecimal.ZERO) < 1
+                expected.abs().compareTo(BigDecimal.ZERO) <= 0
                         ? expected.subtract(actual).abs()
                         : (expected.subtract(actual).divide(expected, MathContext.DECIMAL128))
                                 .abs();
 
-        if (diff.compareTo(delta) == -1) return true;
+        if (diff.compareTo(delta) < 0) return true;
         return false;
     }
 
