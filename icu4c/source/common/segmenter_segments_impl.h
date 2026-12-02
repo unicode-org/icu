@@ -46,15 +46,60 @@ namespace segmenter {
 
 class SegmentsImpl : public Segments {
 public:
-    bool isBoundary(int32_t i) override;
+    bool isBoundary(int32_t i) override {
+        return breakIterPrototype_->clone()->isBoundary(i);
+    }
 
-    Segment segmentAt(int32_t i, UErrorCode &errorCode) override;
+    Segment segmentAt(int32_t i, UErrorCode &errorCode) override {
+        auto breakIter = breakIterPrototype_->clone();
+        int32_t start;
+        int32_t limit;
+        int32_t ruleStatus;
 
-    SegmentIterator segmentsFrom(int32_t i) override;
+        if (i < 0 || i >= source_.length()) {
+            errorCode = U_INDEX_OUTOFBOUNDS_ERROR;
+            return Segment::emptySegment();
+        }
 
-    SegmentIterator begin() override;
+        bool isBoundary = breakIter->isBoundary(i);
+
+        if (isBoundary) {
+            start = i;
+            limit = breakIter->next();
+            ruleStatus = breakIter->getRuleStatus();
+        } else {
+            // BreakIterator.isBoundary(i) will advance forwards to the next boundary if the
+            // argument
+            // is not a boundary.
+            limit = breakIter->current();
+            ruleStatus = breakIter->getRuleStatus();
+            start = breakIter->previous();
+        }
+
+        if (start == BreakIterator::DONE || limit == BreakIterator::DONE) {
+            errorCode = U_INTERNAL_PROGRAM_ERROR;
+            return Segment::emptySegment();
+        }
+
+        Segment s(start, limit, ruleStatus, source_);
+
+        return s;
+    }
+
+    SegmentIterator segmentsFrom(int32_t i) override {
+        auto breakIter = std::unique_ptr<BreakIterator>(breakIterPrototype_->clone());
+        SegmentIterator segIter(std::move(breakIter), i, source_);
+
+        return segIter;
+    }
+
+    SegmentIterator begin() override {
+        return segmentsFrom(0);
+    }
     
-    SegmentIterator end() override;
+    SegmentIterator end() override {
+        return segmentsFrom(this->source_.length());
+    }
 
 private:
 
@@ -63,7 +108,11 @@ private:
 
     SegmentsImpl() = default;
 
-    SegmentsImpl(const BreakIterator & breakIter, std::u16string_view source);
+    SegmentsImpl(const BreakIterator & breakIter, std::u16string_view source) :
+            source_(UnicodeString::readOnlyAlias(source)),
+            breakIterPrototype_(std::unique_ptr<BreakIterator>(breakIter.clone())) {
+        breakIterPrototype_->setText(source_);
+    }
 
     UnicodeString source_;
     std::unique_ptr<BreakIterator> breakIterPrototype_;
