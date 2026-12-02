@@ -73,7 +73,6 @@ schriter.cpp
 segmenter.cpp
 segmenter_localized.cpp
 segmenter_rulebased.cpp
-segmenter_segment_iter.cpp
 serv.cpp
 servlk.cpp
 servlkf.cpp
