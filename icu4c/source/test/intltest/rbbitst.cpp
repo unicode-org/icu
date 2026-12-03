@@ -39,6 +39,7 @@
 #endif
 #include "unicode/schriter.h"
 #include "unicode/uchar.h"
+#include "unicode/uclean.h"
 #include "unicode/utf16.h"
 #include "unicode/ucnv.h"
 #include "unicode/uniset.h"
@@ -179,6 +180,7 @@ void RBBITest::runIndexedTest( int32_t index, UBool exec, const char* &name, cha
     TESTCASE_AUTO(TestBug23449);
     TESTCASE_AUTO(TestICU23593);
     TESTCASE_AUTO(TestICU23644);
+    TESTCASE_AUTO(TestCjkBreakEngineAllocationFailure);
 
 #if U_ENABLE_TRACING
     TESTCASE_AUTO(TestTraceCreateCharacter);
@@ -5327,6 +5329,252 @@ void RBBITest::TestICU23644() {
         assertFalse(WHERE, lb->isBoundary(kLen - 5));
         assertEquals(WHERE, 19, lb->preceding(kLen - 5));
     }
+}
+
+struct RbbitstFailingAllocatorContext {
+    int32_t allocationsRemaining = -1;
+    bool allocationFailed = false;
+};
+
+U_CDECL_BEGIN
+static void *U_CALLCONV rbbitstMemAlloc(const void *context, size_t size) {
+    auto *ctx = const_cast<RbbitstFailingAllocatorContext *>(
+        static_cast<const RbbitstFailingAllocatorContext *>(context));
+    if (ctx != nullptr && ctx->allocationsRemaining >= 0) {
+        if (ctx->allocationsRemaining == 0) {
+            ctx->allocationFailed = true;
+            return nullptr;
+        }
+        --ctx->allocationsRemaining;
+    }
+    return malloc(size);
+}
+
+static void *U_CALLCONV rbbitstMemRealloc(const void *context, void *mem, size_t size) {
+    auto *ctx = const_cast<RbbitstFailingAllocatorContext *>(
+        static_cast<const RbbitstFailingAllocatorContext *>(context));
+    if (ctx != nullptr && ctx->allocationsRemaining >= 0) {
+        if (ctx->allocationsRemaining == 0) {
+            ctx->allocationFailed = true;
+            return nullptr;
+        }
+        --ctx->allocationsRemaining;
+    }
+    return realloc(mem, size);
+}
+
+static void U_CALLCONV rbbitstMemFree(const void *, void *mem) {
+    free(mem);
+}
+U_CDECL_END
+
+namespace {
+
+class ScopedFailingAllocator {
+public:
+    ScopedFailingAllocator(RbbitstFailingAllocatorContext *ctx, UErrorCode &status) : ctx_(ctx) {
+        u_setMemoryFunctions(ctx_, rbbitstMemAlloc, rbbitstMemRealloc, rbbitstMemFree, &status);
+        installed_ = U_SUCCESS(status);
+    }
+
+    ScopedFailingAllocator(const ScopedFailingAllocator &) = delete;
+    ScopedFailingAllocator &operator=(const ScopedFailingAllocator &) = delete;
+
+    ~ScopedFailingAllocator() {
+        ctx_->allocationsRemaining = -1;
+        if (installed_) {
+            UErrorCode status = U_ZERO_ERROR;
+            u_setMemoryFunctions(nullptr, rbbitstMemAlloc, rbbitstMemRealloc, rbbitstMemFree, &status);
+        }
+    }
+
+private:
+    RbbitstFailingAllocatorContext *ctx_;
+    bool installed_ = false;
+};
+
+} // namespace
+
+// Regression test for ICU-23651 (Chromium issue 591385757): allocation failures
+// in CjkBreakEngine::divideUpDictionaryRange() and DictionaryCache::populateDictionary()
+// must not leave normalizedInput bogus/desynchronized from normalizedMap, hit
+// U_ASSERT, or loop infinitely.
+void RBBITest::TestCjkBreakEngineAllocationFailure() {
+    IcuTestErrorCode status(*this, "TestCjkBreakEngineAllocationFailure");
+
+    // Helper returning a fresh word BreakIterator whose CjkBreakEngine is warmed
+    // via a 2-character U+3316 string while its DictionaryCache::fBreaks stays at
+    // initial capacity 8 (so sweeps also exercise foundBreaks/fBreaks growth).
+    const UnicodeString warmup(u"\u3316\u3316");
+    auto createWarmedWordIterator = [&warmup](UErrorCode &err) -> LocalPointer<BreakIterator> {
+        LocalPointer<BreakIterator> iter(BreakIterator::createWordInstance(Locale::getUS(), err));
+        if (U_SUCCESS(err)) {
+            iter->setText(warmup);
+            iter->next();
+        }
+        return iter;
+    };
+
+    // Warm global language break factories, CjkBreakEngine dictionary, and NFKC normalizer.
+    LocalPointer<BreakIterator> baselineBi = createWarmedWordIterator(status);
+    if (!assertSuccess(WHERE, status)) {
+        return;
+    }
+
+    // 1. Contiguous UTF-16: 16 copies of U+3316 normalize to 96 UTF-16 code units,
+    // exceeding both UnicodeString's inline stack buffer (27/29 code units on
+    // 64/32-bit platforms) and UVector32's initial buffer capacity (also exercises
+    // DP vectors, t_boundary, and foundBreaks/fBreaks growth).
+    UnicodeString repeatedCompat(16, static_cast<UChar32>(0x3316), 16);
+
+    // 2. Multi-code-point NFKC chunks: U+3316 followed by 32 copies of U+FF9E
+    // forces fragment.append() and nfkcNorm2->normalize() past inline stack buffers.
+    UnicodeString multiCpChunk;
+    for (int32_t i = 0; i < 2; ++i) {
+        multiCpChunk.append(static_cast<char16_t>(0x3316));
+        for (int32_t j = 0; j < 32; ++j) {
+            multiCpChunk.append(static_cast<char16_t>(0xFF9E));
+        }
+    }
+
+    // 3. Supplementary CJK characters (both already-normalized and non-NFKC),
+    // exercising the numCodePts != inString.length() inputMap path.
+    UnicodeString suppNormalized;
+    UnicodeString suppNonNfkc;
+    for (int32_t i = 0; i < 16; ++i) {
+        suppNormalized.append(static_cast<UChar32>(0x20000));
+        suppNonNfkc.append(static_cast<UChar32>(0x20000));
+        suppNonNfkc.append(static_cast<char16_t>(0x3316));
+    }
+
+    // 4. Non-contiguous UTF-8 UText input with 32 copies of U+3316 (> US_STACKBUF_SIZE),
+    // exercising both inputMap->addElement() and inString.append() heap growth
+    // before NFKC normalization.
+    UnicodeString longCompat(32, static_cast<UChar32>(0x3316), 32);
+    std::string utf8Text;
+    longCompat.toUTF8String(utf8Text);
+
+    // Record baseline first breaks before injecting allocation failures.
+    const UnicodeString *utf16Cases[] = {
+        &repeatedCompat, &multiCpChunk, &suppNormalized, &suppNonNfkc
+    };
+    int32_t expectedUtf16Breaks[4] = {};
+    for (int32_t c = 0; c < 4; ++c) {
+        baselineBi->setText(*utf16Cases[c]);
+        expectedUtf16Breaks[c] = baselineBi->next();
+        assertTrue(WHERE, expectedUtf16Breaks[c] > 0 && expectedUtf16Breaks[c] <= utf16Cases[c]->length());
+    }
+    const int32_t utf8Len = static_cast<int32_t>(utf8Text.size());
+    int32_t expectedUtf8Break = 0;
+    {
+        LocalUTextPointer ut(utext_openUTF8(nullptr, utf8Text.data(), utf8Len, status));
+        if (!assertSuccess(WHERE, status)) {
+            return;
+        }
+        baselineBi->setText(ut.getAlias(), status);
+        if (!assertSuccess(WHERE, status)) {
+            return;
+        }
+        expectedUtf8Break = baselineBi->next();
+        assertTrue(WHERE, expectedUtf8Break > 0 && expectedUtf8Break <= utf8Len);
+    }
+
+    RbbitstFailingAllocatorContext ctx;
+    UErrorCode memStatus = U_ZERO_ERROR;
+    ScopedFailingAllocator scopedAlloc(&ctx, memStatus);
+    if (!assertSuccess(WHERE, memStatus)) {
+        return;
+    }
+
+    constexpr int32_t kMaxAllocBudget = 128;
+
+    // Sweep allocation budgets on each UTF-16 input until a full pass succeeds
+    // without any allocation failure.
+    for (int32_t c = 0; c < 4; ++c) {
+        const UnicodeString *testCase = utf16Cases[c];
+        bool sawFailure = false;
+        bool completed = false;
+        for (int32_t allowedAllocs = 0; allowedAllocs < kMaxAllocBudget; ++allowedAllocs) {
+            UErrorCode iterStatus = U_ZERO_ERROR;
+            LocalPointer<BreakIterator> bi = createWarmedWordIterator(iterStatus);
+            if (!assertSuccess(WHERE, iterStatus)) {
+                break;
+            }
+            bi->setText(*testCase);
+            ctx.allocationFailed = false;
+            ctx.allocationsRemaining = allowedAllocs;
+            int32_t boundary = bi->next();
+            bool failed = ctx.allocationFailed;
+            ctx.allocationsRemaining = -1;
+            if (failed) {
+                sawFailure = true;
+                assertEquals(WHERE, testCase->length(), boundary);
+            } else {
+                assertEquals(WHERE, expectedUtf16Breaks[c], boundary);
+                completed = true;
+                break;
+            }
+        }
+        assertTrue(WHERE, sawFailure);
+        assertTrue(WHERE, completed);
+    }
+
+    // Sweep allocation budgets on non-contiguous UTF-8 UText.
+    bool utf8SawFailure = false;
+    bool utf8Completed = false;
+    for (int32_t allowedAllocs = 0; allowedAllocs < kMaxAllocBudget; ++allowedAllocs) {
+        UErrorCode utStatus = U_ZERO_ERROR;
+        LocalPointer<BreakIterator> bi = createWarmedWordIterator(utStatus);
+        if (!assertSuccess(WHERE, utStatus)) {
+            break;
+        }
+        LocalUTextPointer ut(utext_openUTF8(nullptr, utf8Text.data(), utf8Len, &utStatus));
+        if (!assertSuccess(WHERE, utStatus)) {
+            break;
+        }
+        bi->setText(ut.getAlias(), utStatus);
+        if (!assertSuccess(WHERE, utStatus)) {
+            break;
+        }
+        ctx.allocationFailed = false;
+        ctx.allocationsRemaining = allowedAllocs;
+        int32_t boundary = bi->next();
+        bool failed = ctx.allocationFailed;
+        ctx.allocationsRemaining = -1;
+        if (failed) {
+            utf8SawFailure = true;
+            assertEquals(WHERE, utf8Len, boundary);
+        } else {
+            assertEquals(WHERE, expectedUtf8Break, boundary);
+            utf8Completed = true;
+            break;
+        }
+    }
+    assertTrue(WHERE, utf8SawFailure);
+    assertTrue(WHERE, utf8Completed);
+
+    // Unwarmed BreakIterator: failing getLanguageBreakEngine()'s fLanguageBreakEngines
+    // allocation (new UStack and its internal buffer) must fall back to the
+    // rule-based boundary instead of looping forever.
+    for (int32_t allowedAllocs : {0, 1}) {
+        UErrorCode iterStatus = U_ZERO_ERROR;
+        LocalPointer<BreakIterator> unwarmedBi(
+            BreakIterator::createWordInstance(Locale::getUS(), iterStatus));
+        if (!assertSuccess(WHERE, iterStatus)) {
+            break;
+        }
+        unwarmedBi->setText(repeatedCompat);
+        ctx.allocationFailed = false;
+        ctx.allocationsRemaining = allowedAllocs;
+        int32_t fallbackBoundary = unwarmedBi->next();
+        ctx.allocationsRemaining = -1;
+        assertTrue(WHERE, ctx.allocationFailed);
+        assertEquals(WHERE, repeatedCompat.length(), fallbackBoundary);
+    }
+
+    // Verify normal segmentation still works after OOM recovery.
+    baselineBi->setText(repeatedCompat);
+    assertEquals(WHERE, expectedUtf16Breaks[0], baselineBi->next());
 }
 
 #endif // #if !UCONFIG_NO_BREAK_ITERATION
