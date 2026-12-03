@@ -37,6 +37,7 @@
 #include "mutex.h"
 #include "normalizer2impl.h"
 #include "putilimp.h"
+#include "safe32.h"
 #include "uassert.h"
 #include "ucptrie_impl.h"
 #include "uset_imp.h"
@@ -353,17 +354,17 @@ UBool ReorderingBuffer::resize(int32_t appendLength, UErrorCode &errorCode) {
     int32_t reorderStartIndex = static_cast<int32_t>(reorderStart - start);
     int32_t length = static_cast<int32_t>(limit - start);
     str.releaseBuffer(length);
-    int32_t newCapacity;
-    if(uprv_add32_overflow(length, appendLength, &newCapacity)) {
+    auto sumLengths = NonNeg32(length, errorCode) + appendLength;
+    if(sumLengths.notOk()) {
         str.setToBogus();
         start=nullptr;
         errorCode=U_MEMORY_ALLOCATION_ERROR;
         return false;
     }
-    int32_t doubleCapacity;
-    if(!uprv_mul32_overflow(2, str.getCapacity(), &doubleCapacity) &&
-            newCapacity<doubleCapacity) {
-        newCapacity=doubleCapacity;
+    int32_t newCapacity = sumLengths.get();
+    if(auto doubleCapacity = 2 * NonNeg32(str.getCapacity(), INTERNAL_ERROR);
+            doubleCapacity.ok() && newCapacity<doubleCapacity.get()) {
+        newCapacity=doubleCapacity.get();
     }
     if(newCapacity<256) {
         newCapacity=256;

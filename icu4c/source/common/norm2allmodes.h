@@ -25,6 +25,7 @@
 #include "cpputils.h"
 #include "normalizer2impl.h"
 #include "putilimp.h"
+#include "safe32.h"
 
 U_NAMESPACE_BEGIN
 
@@ -91,14 +92,14 @@ public:
         int32_t firstLength=first.length();
         UnicodeString safeMiddle;
         {
-            int32_t destCapacity;
-            if(uprv_add32_overflow(firstLength, second.length(), &destCapacity)) {
+            auto destCapacity = NonNeg32(firstLength, errorCode) + second.length();
+            if(destCapacity.notOk()) {
                 first.setToBogus();
                 errorCode=U_MEMORY_ALLOCATION_ERROR;
                 return first;
             }
             ReorderingBuffer buffer(impl, first);
-            if(buffer.init(destCapacity, errorCode)) {
+            if(buffer.init(destCapacity.get(), errorCode)) {
                 normalizeAndAppend(secondArray, secondArray+second.length(), doNormalize,
                                    safeMiddle, buffer, errorCode);
             }
