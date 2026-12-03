@@ -1877,6 +1877,8 @@ void StringCaseTest::TestCmpFoldStackBufferUnderflow() {
 
     // Regression and mutation-coverage cases for trail-surrogate rewind in _cmpFold
     // (both Block 1 isTrail(c1) and Block 2 isTrail(c2), at level 0 and level 1).
+    // For unpaired surrogates, we cannot use C++ \uHHHH escapes.
+    // Therefore, we double-escape them as \\uHHHH and call UnicodeString::unescape().
     static constexpr struct {
         const char16_t *lhs;
         const char16_t *rhs;
