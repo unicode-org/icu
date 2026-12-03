@@ -88,8 +88,9 @@ int32_t MlBreakEngine::divideUpRange(UText *inText, int32_t rangeStart, int32_t 
 
     int32_t prevCPPos = -1;
     int32_t prevUTextPos = -1;
+    int32_t initialFoundBreaksSize = foundBreaks.size();
     int32_t correctedNumBreaks = 0;
-    for (int32_t i = 0; i < numBreaks; i++) {
+    for (int32_t i = 0; U_SUCCESS(status) && i < numBreaks; i++) {
         int32_t cpPos = boundary.elementAti(i);
         int32_t utextPos = inputMap.isValid() ? inputMap->elementAti(cpPos) : cpPos + rangeStart;
         U_ASSERT(cpPos > prevCPPos);
@@ -113,8 +114,11 @@ int32_t MlBreakEngine::divideUpRange(UText *inText, int32_t rangeStart, int32_t 
     }
     (void)prevCPPos;  // suppress compiler warnings about unused variable
 
-    UChar32 nextChar = utext_char32At(inText, rangeEnd);
-    if (!foundBreaks.isEmpty() && foundBreaks.peeki() == rangeEnd) {
+    if (U_FAILURE(status)) {
+        foundBreaks.setSize(initialFoundBreaksSize);
+        correctedNumBreaks = 0;
+    } else if (!foundBreaks.isEmpty() && foundBreaks.peeki() == rangeEnd) {
+        UChar32 nextChar = utext_char32At(inText, rangeEnd);
         // In phrase breaking, there has to be a breakpoint between Cj character and
         // the number/open punctuation.
         // E.g. る文字「そうだ、京都」->る▁文字▁「そうだ、▁京都」-> breakpoint between 字 and「

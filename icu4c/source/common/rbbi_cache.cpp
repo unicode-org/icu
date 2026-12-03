@@ -174,6 +174,11 @@ void RuleBasedBreakIterator::DictionaryCache::populateDictionary(int32_t startPo
         // leave the text pointer on the other side of its range, ready to search for the next one.
         if (lbe != nullptr) {
             foundBreakCount += lbe->findBreaks(text, current, rangeEnd, fBreaks, fBI->fIsPhraseBreaking, status);
+            if (U_SUCCESS(status) && static_cast<int32_t>(UTEXT_GETNATIVEINDEX(text)) <= current) {
+                status = U_MEMORY_ALLOCATION_ERROR;
+            }
+        } else {
+            status = U_MEMORY_ALLOCATION_ERROR;
         }
 
         // Reload the loop variables for the next go-round
@@ -186,7 +191,7 @@ void RuleBasedBreakIterator::DictionaryCache::populateDictionary(int32_t startPo
     // cache iteration position to the first entry.
 
     // printf("foundBreakCount = %d\n", foundBreakCount);
-    if (foundBreakCount > 0) {
+    if (U_SUCCESS(status) && foundBreakCount > 0) {
         U_ASSERT(foundBreakCount == fBreaks.size());
         if (startPos < fBreaks.elementAti(0)) {
             // The dictionary did not place a boundary at the start of the segment of text.
@@ -206,6 +211,9 @@ void RuleBasedBreakIterator::DictionaryCache::populateDictionary(int32_t startPo
         // there were no language-based breaks, even though the segment contained
         // dictionary characters. Subsequent attempts to fetch boundaries from the dictionary cache
         // for this range will fail, and the calling code will fall back to the rule based boundaries.
+    }
+    if (U_FAILURE(status)) {
+        reset();
     }
 }
 

@@ -1173,12 +1173,15 @@ CjkBreakEngine::divideUpDictionaryRange( UText *inText,
         if (U_FAILURE(status)) {
             return 0;
         }
-        while (utext_getNativeIndex(inText) < limit) {
+        while (U_SUCCESS(status) && utext_getNativeIndex(inText) < limit) {
             int32_t nativePosition = static_cast<int32_t>(utext_getNativeIndex(inText));
             UChar32 c = utext_next32(inText);
             U_ASSERT(c != U_SENTINEL);
             inString.append(c);
-            while (inputMap->size() < inString.length()) {
+            if (inString.isBogus()) {
+                status = U_MEMORY_ALLOCATION_ERROR;
+            }
+            while (U_SUCCESS(status) && inputMap->size() < inString.length()) {
                 inputMap->addElement(nativePosition, status);
             }
         }
@@ -1186,22 +1189,23 @@ CjkBreakEngine::divideUpDictionaryRange( UText *inText,
     }
 
 
-    if (!nfkcNorm2->isNormalized(inString, status)) {
+    if (U_SUCCESS(status) && !nfkcNorm2->isNormalized(inString, status)) {
         UnicodeString normalizedInput;
         //  normalizedMap[normalizedInput position] ==  original UText position.
         LocalPointer<UVector32> normalizedMap(new UVector32(status), status);
-        if (U_FAILURE(status)) {
-            return 0;
-        }
         
         UnicodeString fragment;
         UnicodeString normalizedFragment;
-        for (int32_t srcI = 0; srcI < inString.length();) {  // Once per normalization chunk
+        for (int32_t srcI = 0; U_SUCCESS(status) && srcI < inString.length();) {  // Once per normalization chunk
             fragment.remove();
             int32_t fragmentStartI = srcI;
             UChar32 c = inString.char32At(srcI);
             for (;;) {
                 fragment.append(c);
+                if (fragment.isBogus()) {
+                    status = U_MEMORY_ALLOCATION_ERROR;
+                    break;
+                }
                 srcI = inString.moveIndex32(srcI, 1);
                 if (srcI == inString.length()) {
                     break;
@@ -1212,29 +1216,36 @@ CjkBreakEngine::divideUpDictionaryRange( UText *inText,
                 }
             }
             nfkcNorm2->normalize(fragment, normalizedFragment, status);
-            normalizedInput.append(normalizedFragment);
+            if (U_SUCCESS(status)) {
+                normalizedInput.append(normalizedFragment);
+                if (normalizedFragment.isBogus() || normalizedInput.isBogus()) {
+                    status = U_MEMORY_ALLOCATION_ERROR;
+                }
+            }
 
             // Map every position in the normalized chunk to the start of the chunk
             //   in the original input.
             int32_t fragmentOriginalStart = inputMap.isValid() ?
                     inputMap->elementAti(fragmentStartI) : fragmentStartI+rangeStart;
-            while (normalizedMap->size() < normalizedInput.length()) {
+            while (U_SUCCESS(status) && normalizedMap->size() < normalizedInput.length()) {
                 normalizedMap->addElement(fragmentOriginalStart, status);
-                if (U_FAILURE(status)) {
-                    break;
-                }
             }
         }
-        U_ASSERT(normalizedMap->size() == normalizedInput.length());
-        int32_t nativeEnd = inputMap.isValid() ?
-                inputMap->elementAti(inString.length()) : inString.length()+rangeStart;
-        normalizedMap->addElement(nativeEnd, status);
+        if (U_SUCCESS(status)) {
+            U_ASSERT(normalizedMap->size() == normalizedInput.length());
+            int32_t nativeEnd = inputMap.isValid() ?
+                    inputMap->elementAti(inString.length()) : inString.length()+rangeStart;
+            normalizedMap->addElement(nativeEnd, status);
 
-        inputMap = std::move(normalizedMap);
-        inString = std::move(normalizedInput);
+            inputMap = std::move(normalizedMap);
+            inString = std::move(normalizedInput);
+        }
     }
 
-    int32_t numCodePts = inString.countChar32();
+    int32_t numCodePts = U_SUCCESS(status) ? inString.countChar32() : 0;
+    if (U_FAILURE(status) || numCodePts <= 0) {
+        return 0;
+    }
     if (numCodePts != inString.length()) {
         // There are supplementary characters in the input.
         // The dictionary will produce boundary positions in terms of code point indexes,
@@ -1244,12 +1255,9 @@ CjkBreakEngine::divideUpDictionaryRange( UText *inText,
         UBool hadExistingMap = inputMap.isValid();
         if (!hadExistingMap) {
             inputMap.adoptInsteadAndCheckErrorCode(new UVector32(status), status);
-            if (U_FAILURE(status)) {
-                return 0;
-            }
         }
         int32_t cpIdx = 0;
-        for (int32_t cuIdx = 0; ; cuIdx = inString.moveIndex32(cuIdx, 1)) {
+        for (int32_t cuIdx = 0; U_SUCCESS(status); cuIdx = inString.moveIndex32(cuIdx, 1)) {
             U_ASSERT(cuIdx >= cpIdx);
             if (hadExistingMap) {
                 inputMap->setElementAt(inputMap->elementAti(cuIdx), cpIdx);
@@ -1275,7 +1283,7 @@ CjkBreakEngine::divideUpDictionaryRange( UText *inText,
     // code points in the range to be matched.
     UVector32 bestSnlp(numCodePts + 1, status);
     bestSnlp.addElement(0, status);
-    for(int32_t i = 1; i <= numCodePts; i++) {
+    for (int32_t i = 1; U_SUCCESS(status) && i <= numCodePts; i++) {
         bestSnlp.addElement(kuint32max, status);
     }
 
@@ -1283,15 +1291,20 @@ CjkBreakEngine::divideUpDictionaryRange( UText *inText,
     // prev[i] is the index of the last CJK code point in the previous word in 
     // the best segmentation of the first i characters.
     UVector32 prev(numCodePts + 1, status);
-    for(int32_t i = 0; i <= numCodePts; i++){
+    for (int32_t i = 0; U_SUCCESS(status) && i <= numCodePts; i++) {
         prev.addElement(-1, status);
     }
 
     const int32_t maxWordSize = 20;
     UVector32 values(numCodePts, status);
-    values.setSize(numCodePts);
     UVector32 lengths(numCodePts, status);
-    lengths.setSize(numCodePts);
+    if (U_SUCCESS(status)) {
+        values.setSize(numCodePts);
+        lengths.setSize(numCodePts);
+        if (values.size() != numCodePts || lengths.size() != numCodePts) {
+            status = U_MEMORY_ALLOCATION_ERROR;
+        }
+    }
 
     UText fu = UTEXT_INITIALIZER;
     utext_openUnicodeString(&fu, &inString, &status);
@@ -1303,7 +1316,7 @@ CjkBreakEngine::divideUpDictionaryRange( UText *inText,
     //    They differ when the string contains supplementary characters.
     int32_t ix = 0;
     bool is_prev_katakana = false;
-    for (int32_t i = 0;  i < numCodePts;  ++i, ix = inString.moveIndex32(ix, 1)) {
+    for (int32_t i = 0; U_SUCCESS(status) && i < numCodePts; ++i, ix = inString.moveIndex32(ix, 1)) {
         if (static_cast<uint32_t>(bestSnlp.elementAti(i)) == kuint32max) {
             continue;
         }
@@ -1371,45 +1384,47 @@ CjkBreakEngine::divideUpDictionaryRange( UText *inText,
 
     int32_t numBreaks = 0;
     // No segmentation found, set boundary to end of range
-    if (static_cast<uint32_t>(bestSnlp.elementAti(numCodePts)) == kuint32max) {
+    if (U_FAILURE(status)) {
+        // Skip boundary extraction.
+    } else if (static_cast<uint32_t>(bestSnlp.elementAti(numCodePts)) == kuint32max) {
         t_boundary.addElement(numCodePts, status);
         numBreaks++;
     } else if (isPhraseBreaking) {
         t_boundary.addElement(numCodePts, status);
-        if(U_SUCCESS(status)) {
-            numBreaks++;
-            int32_t prevIdx = numCodePts;
+        numBreaks++;
+        int32_t prevIdx = numCodePts;
 
-            int32_t codeUnitIdx = -1;
-            int32_t prevCodeUnitIdx = -1;
-            int32_t length = -1;
-            for (int32_t i = prev.elementAti(numCodePts); i > 0; i = prev.elementAti(i)) {
-                codeUnitIdx = inString.moveIndex32(0, i);
-                prevCodeUnitIdx = inString.moveIndex32(0, prevIdx);
-                // Calculate the length by using the code unit.
-                length = prevCodeUnitIdx - codeUnitIdx;
-                prevIdx = i;
-                // Keep the breakpoint if the pattern is not in the fSkipSet and continuous Katakana
-                // characters don't occur.
-                if (!fSkipSet.containsKey(inString.tempSubString(codeUnitIdx, length))
-                    && (!isKatakana(inString.char32At(inString.moveIndex32(codeUnitIdx, -1)))
-                           || !isKatakana(inString.char32At(codeUnitIdx)))) {
-                    t_boundary.addElement(i, status);
-                    numBreaks++;
-                }
+        int32_t codeUnitIdx = -1;
+        int32_t prevCodeUnitIdx = -1;
+        int32_t length = -1;
+        for (int32_t i = prev.elementAti(numCodePts); U_SUCCESS(status) && i > 0; i = prev.elementAti(i)) {
+            codeUnitIdx = inString.moveIndex32(0, i);
+            prevCodeUnitIdx = inString.moveIndex32(0, prevIdx);
+            // Calculate the length by using the code unit.
+            length = prevCodeUnitIdx - codeUnitIdx;
+            prevIdx = i;
+            // Keep the breakpoint if the pattern is not in the fSkipSet and continuous Katakana
+            // characters don't occur.
+            if (!fSkipSet.containsKey(inString.tempSubString(codeUnitIdx, length))
+                && (!isKatakana(inString.char32At(inString.moveIndex32(codeUnitIdx, -1)))
+                       || !isKatakana(inString.char32At(codeUnitIdx)))) {
+                t_boundary.addElement(i, status);
+                numBreaks++;
             }
         }
     } else {
-        for (int32_t i = numCodePts; i > 0; i = prev.elementAti(i)) {
+        for (int32_t i = numCodePts; U_SUCCESS(status) && i > 0; i = prev.elementAti(i)) {
             t_boundary.addElement(i, status);
             numBreaks++;
         }
-        U_ASSERT(prev.elementAti(t_boundary.elementAti(numBreaks - 1)) == 0);
+        if (U_SUCCESS(status)) {
+            U_ASSERT(prev.elementAti(t_boundary.elementAti(numBreaks - 1)) == 0);
+        }
     }
 
     // Add a break for the start of the dictionary range if there is not one
     // there already.
-    if (foundBreaks.size() == 0 || foundBreaks.peeki() < rangeStart) {
+    if (U_SUCCESS(status) && (foundBreaks.size() == 0 || foundBreaks.peeki() < rangeStart)) {
         t_boundary.addElement(0, status);
         numBreaks++;
     }
@@ -1419,8 +1434,9 @@ CjkBreakEngine::divideUpDictionaryRange( UText *inText,
     // while reversing t_boundary and pushing values to foundBreaks.
     int32_t prevCPPos = -1;
     int32_t prevUTextPos = -1;
+    int32_t initialFoundBreaksSize = foundBreaks.size();
     int32_t correctedNumBreaks = 0;
-    for (int32_t i = numBreaks - 1; i >= 0; i--) {
+    for (int32_t i = numBreaks - 1; U_SUCCESS(status) && i >= 0; i--) {
         int32_t cpPos = t_boundary.elementAti(i);
         U_ASSERT(cpPos > prevCPPos);
         int32_t utextPos =  inputMap.isValid() ? inputMap->elementAti(cpPos) : cpPos + rangeStart;
@@ -1448,8 +1464,11 @@ CjkBreakEngine::divideUpDictionaryRange( UText *inText,
     }
     (void)prevCPPos; // suppress compiler warnings about unused variable
 
-    UChar32 nextChar = utext_char32At(inText, rangeEnd);
-    if (!foundBreaks.isEmpty() && foundBreaks.peeki() == rangeEnd) {
+    if (U_FAILURE(status)) {
+        foundBreaks.setSize(initialFoundBreaksSize);
+        correctedNumBreaks = 0;
+    } else if (!foundBreaks.isEmpty() && foundBreaks.peeki() == rangeEnd) {
+        UChar32 nextChar = utext_char32At(inText, rangeEnd);
         // In phrase breaking, there has to be a breakpoint between Cj character and
         // the number/open punctuation.
         // E.g. る文字「そうだ、京都」->る▁文字▁「そうだ、▁京都」-> breakpoint between 字 and「

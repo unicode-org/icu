@@ -83,7 +83,7 @@ UnhandledEngine::findBreaks( UText *text,
                              UVector32 &/*foundBreaks*/,
                              UBool /* isPhraseBreaking */,
                              UErrorCode &status) const {
-    if (U_FAILURE(status)) return 0;
+    if (U_FAILURE(status) || fHandled == nullptr) return 0;
     utext_setNativeIndex(text, startPos);
     UChar32 c = utext_current32(text);
     while (static_cast<int32_t>(utext_getNativeIndex(text)) < endPos && fHandled->contains(c)) {
