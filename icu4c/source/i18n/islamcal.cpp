@@ -943,17 +943,10 @@ void IslamicUmalquraCalendar::handleComputeFields(int32_t julianDay, UErrorCode 
 
     int32_t dayOfMonth = monthStart(year, month, status);
     int32_t dayOfYear = monthStart(year, 0, status);
-    if (U_FAILURE(status)) {
-        return;
-    }
-    if (uprv_mul32_overflow(dayOfMonth, -1, &dayOfMonth) ||
-        uprv_add32_overflow(dayOfMonth, days, &dayOfMonth) ||
-        uprv_add32_overflow(dayOfMonth, 1, &dayOfMonth) ||
-        // Now figure out the day of the year.
-        uprv_mul32_overflow(dayOfYear, -1, &dayOfYear) ||
-        uprv_add32_overflow(dayOfYear, days, &dayOfYear) ||
-        uprv_add32_overflow(dayOfYear, 1, &dayOfYear)) {
-        status = U_ILLEGAL_ARGUMENT_ERROR;
+    auto dom = Int32(dayOfMonth, status) * (-1) + days + 1;
+    // Now figure out the day of the year.
+    auto doy = Int32(dayOfYear, status) * (-1) + days + 1;
+    if (doy.notOk()) {
         return;
     }
 
@@ -962,8 +955,8 @@ void IslamicUmalquraCalendar::handleComputeFields(int32_t julianDay, UErrorCode 
     internalSet(UCAL_EXTENDED_YEAR, year);
     internalSet(UCAL_MONTH, month);
     internalSet(UCAL_ORDINAL_MONTH, month);
-    internalSet(UCAL_DAY_OF_MONTH, dayOfMonth);
-    internalSet(UCAL_DAY_OF_YEAR, dayOfYear);
+    internalSet(UCAL_DAY_OF_MONTH, dom.get());
+    internalSet(UCAL_DAY_OF_YEAR, doy.get());
 }
 /*****************************************************************************
  * IslamicRGSACalendar

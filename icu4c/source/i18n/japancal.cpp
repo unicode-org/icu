@@ -37,6 +37,7 @@
 #include "uassert.h"
 #include "ucln_in.h"
 #include "cstring.h"
+#include "safe32.h"
 
 static icu::EraRules * gJapaneseEraRules = nullptr;
 static icu::UInitOnce gJapaneseEraRulesInitOnce {};
@@ -215,8 +216,9 @@ int32_t JapaneseCalendar::handleGetExtendedYear(UErrorCode& status)
     if (era == 0) {
         // era 0 in Japanese calendar is Gregorian BC
         // year = 1 - year;
-        if (uprv_mul32_overflow(year, -1, &year) || uprv_add32_overflow(year, 1, &year)) {
-            status = U_ILLEGAL_ARGUMENT_ERROR;
+        if (auto yr = Int32(year, status) * (-1) + 1; yr.ok()) {
+            year = yr.get();
+        } else {
             return 0;
         }
     } else {
@@ -253,8 +255,9 @@ void JapaneseCalendar::handleComputeFields(int32_t julianDay, UErrorCode& status
     if (eraCode == 0) {
         // Gregorian BC
         // year = 1 - extendedYear;
-        if (uprv_mul32_overflow(extendedYear, -1, &year) || uprv_add32_overflow(year, 1, &year)) {
-            status = U_ILLEGAL_ARGUMENT_ERROR;
+        if (auto yr = Int32(extendedYear, status) * (-1) + 1; yr.ok()) {
+            year = yr.get();
+        } else {
             return;
         }
     } else if (eraCode == 1) {

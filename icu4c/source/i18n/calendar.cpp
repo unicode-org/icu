@@ -64,6 +64,7 @@
 #include "unifiedcache.h"
 #include "ulocimp.h"
 #include "charstr.h"
+#include "safe32.h"
 
 #if !UCONFIG_NO_SERVICE
 static icu::ICULocaleService* gService = nullptr;
@@ -1815,8 +1816,9 @@ void Calendar::roll(UCalendarDateFields field, int32_t amount, UErrorCode& statu
             //   which calendars have era 0 years that go backwards.
             int32_t era = internalGet(UCAL_ERA);
             if (era == 0 && isEra0CountingBackward()) {
-                if (uprv_mul32_overflow(amount, -1, &amount)) {
-                    status = U_ILLEGAL_ARGUMENT_ERROR;
+                if (auto inverse = Int32(amount, status) * (-1); inverse.ok()) {
+                    amount = inverse.get();
+                } else {
                     return;
                 }
             }
@@ -2161,10 +2163,11 @@ void Calendar::add(UCalendarDateFields field, int32_t amount, UErrorCode& status
         //   we would still need to handle UCAL_YEAR_WOY as below, might as well
         //   also handle UCAL_YEAR the same way.
         if (get(UCAL_ERA, status) == 0 && isEra0CountingBackward()) {
-          if (uprv_mul32_overflow(amount, -1, &amount)) {
-              status = U_ILLEGAL_ARGUMENT_ERROR;
-              return;
-          }
+            if (auto inverse = Int32(amount, status) * (-1); inverse.ok()) {
+                amount = inverse.get();
+            } else {
+                return;
+            }
         }
       }
       // Fall through into normal handling
@@ -3497,10 +3500,9 @@ int32_t Calendar::handleComputeJulianDay(UCalendarDateFields bestField, UErrorCo
         // negative.
         int32_t dim = internalGet(UCAL_DAY_OF_WEEK_IN_MONTH, 1);
         if (dim >= 0) {
-            int32_t temp;
-            if (uprv_mul32_overflow(7, dim - 1, &temp)  ||
-                uprv_add32_overflow(date, temp, &date)) {
-                status = U_ILLEGAL_ARGUMENT_ERROR;
+            if (auto newDate = 7 * Int32(dim - 1, status) + date; newDate.ok()) {
+                date = newDate.get();
+            } else {
                 return 0;
             }
 
@@ -3513,14 +3515,9 @@ int32_t Calendar::handleComputeJulianDay(UCalendarDateFields bestField, UErrorCo
             // values < -1 are technically disallowed.
             int32_t m = internalGetMonth(UCAL_JANUARY, status);
             int32_t monthLength = handleGetMonthLength(year, m, status);
-            if (U_FAILURE(status)) {
-                return 0;
-            }
-            int32_t temp;
-            if (uprv_add32_overflow((monthLength - date) / 7, dim+1, &temp) ||
-                uprv_mul32_overflow(temp, 7, &temp) ||
-                uprv_add32_overflow(date, temp, &date)) {
-                status = U_ILLEGAL_ARGUMENT_ERROR;
+            if (auto d = (Int32((monthLength - date) / 7, status) + dim + 1) * 7 + date; d.ok()) {
+                date = d.get();
+            } else {
                 return 0;
             }
         }
@@ -3583,10 +3580,9 @@ int32_t Calendar::handleComputeJulianDay(UCalendarDateFields bestField, UErrorCo
                     }
 
                     // Now adjust for the week number.
-                    int32_t weeks;
-                    if (uprv_mul32_overflow(woy-1, 7, &weeks) ||
-                        uprv_add32_overflow(weeks, testDate, &testDate)) {
-                        status = U_ILLEGAL_ARGUMENT_ERROR;
+                    if (auto weeks = Int32(woy - 1, status) * 7, td = weeks + testDate; td.ok()) {
+                        testDate = td.get();
+                    } else {
                         return 0;
                     }
 
@@ -3635,11 +3631,10 @@ int32_t Calendar::handleComputeJulianDay(UCalendarDateFields bestField, UErrorCo
         }
 
         // Now adjust for the week number.
-        int32_t weeks = internalGet(bestField);
-        if (uprv_add32_overflow(weeks, -1, &weeks) ||
-            uprv_mul32_overflow(7, weeks, &weeks) ||
-            uprv_add32_overflow(date, weeks, &date)) {
-            status = U_ILLEGAL_ARGUMENT_ERROR;
+        if (auto weeks = (Int32(internalGet(bestField), status) - 1) * 7, d = date + weeks;
+                d.ok()) {
+            date = d.get();
+        } else {
             return 0;
         }
     }

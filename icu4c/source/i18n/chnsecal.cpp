@@ -29,6 +29,7 @@
 #include "uhash.h"
 #include "ucln_in.h"
 #include "cstring.h"
+#include "safe32.h"
 
 // Debugging
 #ifdef U_DEBUG_CHNSECAL
@@ -233,14 +234,9 @@ int32_t ChineseCalendar::handleGetExtendedYear(UErrorCode& status) {
         year = internalGet(UCAL_YEAR, 1);
         // Handle int32 overflow calculation for
         // year = year + (cycle-1) * 60 + CYCLE_EPOCH - CHINESE_EPOCH_YEAR
-        if (uprv_add32_overflow(cycle, -1, &cycle) || // 0-based cycle
-            uprv_mul32_overflow(cycle, 60, &cycle) ||
-            uprv_add32_overflow(year, cycle, &year) ||
-            uprv_add32_overflow(year, CYCLE_EPOCH-CHINESE_EPOCH_YEAR,
-                                &year)) {
-            status = U_ILLEGAL_ARGUMENT_ERROR;
-            return 0;
-        }
+        // (cycle-1 for 0-based cycle)
+        year = (year + (Int32(cycle, status) - 1) * 60 + CYCLE_EPOCH - CHINESE_EPOCH_YEAR).get();
+        // 0 if .notOk()
     }
     return year;
 }
