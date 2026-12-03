@@ -935,6 +935,65 @@ StringCaseTest::TestGreekUpper() {
     // specially handled by the implementation.
     assertGreekUpper(u"ᾠδή, -ήν, -ῆς, -ῇ", u"ΩΙΔΗ, -ΗΝ, -ΗΣ, -ΗΙ");
     assertGreekUpper(u"ᾍδης", u"ΑΙΔΗΣ");
+
+    // ICU-23654: combining dialytika on preceding vowel must not add dialytika to following ι/υ,
+    // and disjunctive η with both tonos and dialytika must preserve canonical equivalence.
+    assertGreekUpper(u"ΐι", u"ΪΙ");
+    assertGreekUpper(u"ΰυ", u"ΫΥ");
+    assertGreekUpper(u"άύι", u"ΑΫΙ");
+    assertGreekUpper(u"ύύι", u"ΥΫΙ");
+    assertGreekUpper(u"άύύι", u"ΑΫΥΪ");
+    assertGreekUpper(u"ά\u0308ι", u"Α\u0308Ι");
+    assertGreekUpper(u"α\u0308\u0301ι", u"Α\u0308Ι");
+    assertGreekUpper(u"ή\u0308", u"Ή\u0308");
+    assertGreekUpper(u"Ή\u0308", u"Ή\u0308");
+    assertGreekUpperNormalized(u"η\u0308\u0301", u"Η\u0301\u0308", "dialytika-tonos");
+
+    // Edits and U_OMIT_UNCHANGED_TEXT for Η + tonos + dialytika.
+    IcuTestErrorCode errorCode(*this, "TestGreekUpper");
+    char16_t dest16[20];
+    Edits edits;
+    int32_t length = CaseMap::toUpper("el", U_OMIT_UNCHANGED_TEXT,
+                                      u"Η\u0301\u0308", 3,
+                                      dest16, UPRV_LENGTHOF(dest16), &edits, errorCode);
+    assertEquals(u"toUpper omit(Η\\u0301\\u0308)", 0, length);
+    assertFalse("edits(Η\\u0301\\u0308)", edits.hasChanges());
+
+    edits.reset();
+    length = CaseMap::toUpper("el", U_OMIT_UNCHANGED_TEXT,
+                              u"Η\u0308\u0301", 3,
+                              dest16, UPRV_LENGTHOF(dest16), &edits, errorCode);
+    assertEquals(u"toUpper omit(Η\\u0308\\u0301)",
+                 UnicodeString(u"Η\u0301\u0308"), UnicodeString(true, dest16, length));
+    static const EditChange greek16ExpectedChanges[] = {
+            { true, 3, 3 }
+    };
+    TestUtility::checkEditsIter(*this, u"toUpper(Η\\u0308\\u0301)",
+            edits.getFineIterator(), edits.getFineIterator(),
+            greek16ExpectedChanges, UPRV_LENGTHOF(greek16ExpectedChanges),
+            true, errorCode);
+
+    char dest8[20];
+    edits.reset();
+    length = CaseMap::utf8ToUpper("el", U_OMIT_UNCHANGED_TEXT,
+                                  reinterpret_cast<const char*>(u8"Η\u0301\u0308"), 6,
+                                  dest8, UPRV_LENGTHOF(dest8), &edits, errorCode);
+    assertEquals(u"utf8ToUpper omit(Η\\u0301\\u0308)", 0, length);
+    assertFalse("utf8 edits(Η\\u0301\\u0308)", edits.hasChanges());
+
+    edits.reset();
+    length = CaseMap::utf8ToUpper("el", U_OMIT_UNCHANGED_TEXT,
+                                  reinterpret_cast<const char*>(u8"Η\u0308\u0301"), 6,
+                                  dest8, UPRV_LENGTHOF(dest8), &edits, errorCode);
+    assertEquals(u"utf8ToUpper omit(Η\\u0308\\u0301)", UnicodeString(u"Η\u0301\u0308"),
+                 UnicodeString::fromUTF8(StringPiece(dest8, length)));
+    static const EditChange greek8ExpectedChanges[] = {
+            { true, 6, 6 }
+    };
+    TestUtility::checkEditsIter(*this, u"utf8ToUpper(Η\\u0308\\u0301)",
+            edits.getFineIterator(), edits.getFineIterator(),
+            greek8ExpectedChanges, UPRV_LENGTHOF(greek8ExpectedChanges),
+            true, errorCode);
 }
 
 void StringCaseTest::TestArmenian() {

@@ -952,10 +952,10 @@ public final class CaseMapImpl {
         private static final int HAS_COMBINING_DIALYTIKA = 0x10000;
         private static final int HAS_OTHER_GREEK_DIACRITIC = 0x20000;
 
+        private static final int HAS_EITHER_DIALYTIKA = HAS_DIALYTIKA | HAS_COMBINING_DIALYTIKA;
         private static final int HAS_VOWEL_AND_ACCENT = HAS_VOWEL | HAS_ACCENT;
         private static final int HAS_VOWEL_AND_ACCENT_AND_DIALYTIKA =
-                HAS_VOWEL_AND_ACCENT | HAS_DIALYTIKA;
-        private static final int HAS_EITHER_DIALYTIKA = HAS_DIALYTIKA | HAS_COMBINING_DIALYTIKA;
+                HAS_VOWEL_AND_ACCENT | HAS_EITHER_DIALYTIKA;
 
         // State bits.
         private static final int AFTER_CASED = 1;
@@ -1537,12 +1537,12 @@ public final class CaseMapImpl {
                         // Find out first whether we are changing the text.
                         change = src.charAt(i) != upper || numYpogegrammeni > 0;
                         int i2 = i + 1;
-                        if ((data & HAS_EITHER_DIALYTIKA) != 0) {
-                            change |= i2 >= nextIndex || src.charAt(i2) != 0x308;
-                            ++i2;
-                        }
                         if (addTonos) {
                             change |= i2 >= nextIndex || src.charAt(i2) != 0x301;
+                            ++i2;
+                        }
+                        if ((data & HAS_EITHER_DIALYTIKA) != 0) {
+                            change |= i2 >= nextIndex || src.charAt(i2) != 0x308;
                             ++i2;
                         }
                         int oldLength = nextIndex - i;
@@ -1563,11 +1563,11 @@ public final class CaseMapImpl {
 
                     if (change) {
                         dest.append((char) upper);
-                        if ((data & HAS_EITHER_DIALYTIKA) != 0) {
-                            dest.append('\u0308'); // restore or add a dialytika
-                        }
                         if (addTonos) {
                             dest.append('\u0301');
+                        }
+                        if ((data & HAS_EITHER_DIALYTIKA) != 0) {
+                            dest.append('\u0308'); // restore or add a dialytika
                         }
                         while (numYpogegrammeni > 0) {
                             dest.append('Ι');

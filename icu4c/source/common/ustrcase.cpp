@@ -1191,12 +1191,12 @@ int32_t toUpper(uint32_t options,
                 // Find out first whether we are changing the text.
                 change = src[i] != upper || numYpogegrammeni > 0;
                 int32_t i2 = i + 1;
-                if ((data & HAS_EITHER_DIALYTIKA) != 0) {
-                    change |= i2 >= nextIndex || src[i2] != 0x308;
-                    ++i2;
-                }
                 if (addTonos) {
                     change |= i2 >= nextIndex || src[i2] != 0x301;
+                    ++i2;
+                }
+                if ((data & HAS_EITHER_DIALYTIKA) != 0) {
+                    change |= i2 >= nextIndex || src[i2] != 0x308;
                     ++i2;
                 }
                 int32_t oldLength = nextIndex - i;
@@ -1217,11 +1217,11 @@ int32_t toUpper(uint32_t options,
 
             if (change) {
                 destIndex = appendUChar(dest, destIndex, destCapacity, static_cast<char16_t>(upper));
-                if (destIndex >= 0 && (data & HAS_EITHER_DIALYTIKA) != 0) {
-                    destIndex=appendUChar(dest, destIndex, destCapacity, 0x308);  // restore or add a dialytika
-                }
                 if (destIndex >= 0 && addTonos) {
                     destIndex=appendUChar(dest, destIndex, destCapacity, 0x301);
+                }
+                if (destIndex >= 0 && (data & HAS_EITHER_DIALYTIKA) != 0) {
+                    destIndex=appendUChar(dest, destIndex, destCapacity, 0x308);  // restore or add a dialytika
                 }
                 while (destIndex >= 0 && numYpogegrammeni > 0) {
                     destIndex=appendUChar(dest, destIndex, destCapacity, 0x399);

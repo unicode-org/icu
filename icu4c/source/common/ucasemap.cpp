@@ -756,16 +756,16 @@ void toUpper(uint32_t options,
                         src[i] != getTwoByteLead(upper) || src[i + 1] != getTwoByteTrail(upper) ||
                         numYpogegrammeni > 0;
                 int32_t i2 = i + 2;
-                if ((data & HAS_EITHER_DIALYTIKA) != 0) {
-                    change |= (i2 + 2) > nextIndex ||
-                            src[i2] != static_cast<uint8_t>(u8"\u0308"[0]) ||
-                            src[i2 + 1] != static_cast<uint8_t>(u8"\u0308"[1]);
-                    i2 += 2;
-                }
                 if (addTonos) {
                     change |= (i2 + 2) > nextIndex ||
                             src[i2] != static_cast<uint8_t>(u8"\u0301"[0]) ||
                             src[i2 + 1] != static_cast<uint8_t>(u8"\u0301"[1]);
+                    i2 += 2;
+                }
+                if ((data & HAS_EITHER_DIALYTIKA) != 0) {
+                    change |= (i2 + 2) > nextIndex ||
+                            src[i2] != static_cast<uint8_t>(u8"\u0308"[0]) ||
+                            src[i2 + 1] != static_cast<uint8_t>(u8"\u0308"[1]);
                     i2 += 2;
                 }
                 int32_t oldLength = nextIndex - i;
@@ -786,11 +786,11 @@ void toUpper(uint32_t options,
 
             if (change) {
                 ByteSinkUtil::appendTwoBytes(upper, sink);
-                if ((data & HAS_EITHER_DIALYTIKA) != 0) {
-                    sink.AppendU8(u8"\u0308", 2);  // restore or add a dialytika
-                }
                 if (addTonos) {
                     sink.AppendU8(u8"\u0301", 2);
+                }
+                if ((data & HAS_EITHER_DIALYTIKA) != 0) {
+                    sink.AppendU8(u8"\u0308", 2);  // restore or add a dialytika
                 }
                 while (numYpogegrammeni > 0) {
                     sink.AppendU8(u8"\u0399", 2);

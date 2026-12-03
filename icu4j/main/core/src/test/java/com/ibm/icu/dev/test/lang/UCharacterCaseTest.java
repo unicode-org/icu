@@ -997,6 +997,34 @@ public final class UCharacterCaseTest extends CoreTestFmwk {
         // specially handled by the implementation.
         assertGreekUpper("ᾠδή, -ήν, -ῆς, -ῇ", "ΩΙΔΗ, -ΗΝ, -ΗΣ, -ΗΙ");
         assertGreekUpper("ᾍδης", "ΑΙΔΗΣ");
+
+        // ICU-23654: combining dialytika on preceding vowel must not add dialytika to following
+        // ι/υ, and disjunctive η with tonos + dialytika must preserve canonical equivalence.
+        assertGreekUpper("ΐι", "ΪΙ");
+        assertGreekUpper("ΰυ", "ΫΥ");
+        assertGreekUpper("άύι", "ΑΫΙ");
+        assertGreekUpper("ύύι", "ΥΫΙ");
+        assertGreekUpper("άύύι", "ΑΫΥΪ");
+        assertGreekUpper("ά\u0308ι", "Α\u0308Ι");
+        assertGreekUpper("α\u0308\u0301ι", "Α\u0308Ι");
+        assertGreekUpper("ή\u0308", "Ή\u0308");
+        assertGreekUpper("Ή\u0308", "Ή\u0308");
+        assertEquals(
+                "toUpper/Greek(η\\u0308\\u0301)",
+                "Η\u0301\u0308",
+                UCharacter.toUpperCase(GREEK_LOCALE_, "η\u0308\u0301"));
+
+        StringBuilder sb = new StringBuilder();
+        Edits edits = new Edits();
+        CaseMap.toUpper().omitUnchangedText().apply(GREEK_LOCALE_, "Η\u0301\u0308", sb, edits);
+        assertEquals("toUpper omit(Η\\u0301\\u0308)", "", sb.toString());
+        assertFalse("edits(Η\\u0301\\u0308)", edits.hasChanges());
+
+        sb.setLength(0);
+        edits.reset();
+        CaseMap.toUpper().omitUnchangedText().apply(GREEK_LOCALE_, "Η\u0308\u0301", sb, edits);
+        assertEquals("toUpper omit(Η\\u0308\\u0301)", "Η\u0301\u0308", sb.toString());
+        assertTrue("edits(Η\\u0308\\u0301)", edits.hasChanges());
     }
 
     @Test
