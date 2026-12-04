@@ -461,15 +461,17 @@ int64_t IslamicCalendar::handleComputeMonthStart(int32_t eyear, int32_t month,
     // This may be called by Calendar::handleComputeJulianDay with months out of the range
     // 0..11. Need to handle that here since monthStart requires months in the range 0.11.
     if (month > 11) {
-        if (uprv_add32_overflow(eyear, (month / 12), &eyear)) {
-            status = U_ILLEGAL_ARGUMENT_ERROR;
+        if (auto ey = Int32(eyear, status) + (month / 12); ey.ok()) {
+            eyear = ey.get();
+        } else {
             return 0;
         }
         month %= 12;
     } else if (month < 0) {
         month++;
-        if (uprv_add32_overflow(eyear, (month / 12) - 1, &eyear)) {
-            status = U_ILLEGAL_ARGUMENT_ERROR;
+        if (auto ey = Int32(eyear, status) + ((month / 12) - 1); ey.ok()) {
+            eyear = ey.get();
+        } else {
             return 0;
         }
         month = (month % 12) + 11;

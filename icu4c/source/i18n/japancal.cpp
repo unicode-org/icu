@@ -227,10 +227,8 @@ int32_t JapaneseCalendar::handleGetExtendedYear(UErrorCode& status)
             return 0;
         }
         // add gregorian starting year, subtract one because year starts at 1
-        if (uprv_add32_overflow(year, eraStartYear - 1,  &year)) {
-            status = U_ILLEGAL_ARGUMENT_ERROR;
-            return 0;
-        }
+        return (Int32(year, status) + (eraStartYear - 1)).get();
+        // 0 if .notOk()
     }
     return year;
 }
