@@ -64,6 +64,18 @@ public:
     bool ok() const { return U_SUCCESS(errorCode_); }
     bool notOk() const { return U_FAILURE(errorCode_); }
 
+    Safe32 &operator++() {
+        if (ok()) {
+            if (value_ != INT32_MAX) {
+                ++value_;
+            } else {
+                value_ = 0;
+                errorCode_ = U_ILLEGAL_ARGUMENT_ERROR;
+            }
+        }
+        return *this;
+    }
+
 private:
     // Internal constructor for returning a result object;
     // this constructor checks the value.
