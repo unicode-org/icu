@@ -35,6 +35,7 @@ import org.junit.runners.JUnit4;
 public class IntlTestNumberFormatAPI extends CoreTestFmwk {
     // This test checks various generic API methods in DecimalFormat to achieve 100% API coverage.
     @Test
+    @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
     public void TestAPI() {
         Locale startLocale = Locale.getDefault();
 
@@ -85,8 +86,6 @@ public class IntlTestNumberFormatAPI extends CoreTestFmwk {
         final double d = -10456.00370000000000; // this works!
         final long l = 100000000;
 
-        String res1 = new String();
-        String res2 = new String();
         StringBuffer res3 = new StringBuffer();
         StringBuffer res4 = new StringBuffer();
         StringBuffer res5 = new StringBuffer();
@@ -96,10 +95,10 @@ public class IntlTestNumberFormatAPI extends CoreTestFmwk {
         FieldPosition pos3 = new FieldPosition(0);
         FieldPosition pos4 = new FieldPosition(0);
 
-        res1 = cur_fr.format(d);
+        String res1 = cur_fr.format(d);
         logDebug("" + d + " formatted to " + res1);
 
-        res2 = cur_fr.format(l);
+        String res2 = cur_fr.format(l);
         logDebug("" + l + " formatted to " + res2);
 
         res3 = cur_fr.format(d, res3, pos1);
@@ -209,6 +208,7 @@ public class IntlTestNumberFormatAPI extends CoreTestFmwk {
     // Jitterbug 4451, for coverage
     @Test
     public void TestCoverage() {
+        @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
         class StubNumberFormat extends NumberFormat {
             /** For serialization */
             private static final long serialVersionUID = 3768385020503005993L;

@@ -162,7 +162,7 @@ public class RBBITest extends CoreTestFmwk {
             }
 
             private String formatOffsets(int[] offsets, int length) {
-                StringBuffer buildString = new StringBuffer(4 * maxOffsetCount);
+                StringBuilder buildString = new StringBuilder(4 * maxOffsetCount);
                 for (int i = 0; i < length; i++) {
                     buildString.append(" " + offsets[i]);
                 }
@@ -1340,7 +1340,7 @@ public class RBBITest extends CoreTestFmwk {
             Arrays.fill(charArray, 'A');
             charArray[charArray.length - 1] = ';';
             String rules = new String(charArray);
-            RuleBasedBreakIterator bi = new RuleBasedBreakIterator(rules);
+            new RuleBasedBreakIterator(rules);
             fail(
                     "TestBug22602: RuleBasedBreakIterator() failed to throw an exception with a long string followed by a ';'.");
         } catch (IllegalArgumentException e) {
@@ -1355,20 +1355,20 @@ public class RBBITest extends CoreTestFmwk {
     @Test
     public void TestBug22636() {
         try {
-            RuleBasedBreakIterator bi = new RuleBasedBreakIterator("A{77777777777777};");
+            new RuleBasedBreakIterator("A{77777777777777};");
             fail(
                     "TestBug22636: new RuleBasedBreakIterator() with a large status value inside {}:  should throw IllegalArgumentException");
         } catch (IllegalArgumentException e) {
             // expected exception with a large status value inside {}.
         }
         try {
-            RuleBasedBreakIterator bi2 = new RuleBasedBreakIterator("A{2147483648};");
+            new RuleBasedBreakIterator("A{2147483648};");
             fail(
                     "TestBug22636: new RuleBasedBreakIterator() with a large status value inside {}:  should throw IllegalArgumentException");
         } catch (IllegalArgumentException e) {
             // expected exception with a large status value inside {}.
         }
-        RuleBasedBreakIterator bi3 = new RuleBasedBreakIterator("A{2147483647};");
+        new RuleBasedBreakIterator("A{2147483647};");
     }
 
     /* Test preceding(index) and following(index), with semi-random indexes.
@@ -1728,5 +1728,31 @@ public class RBBITest extends CoreTestFmwk {
         assertEquals("next() 153", 153, bi.next());
         assertEquals("next() 155", 155, bi.next());
         assertEquals("next() DONE", BreakIterator.DONE, bi.next());
+    }
+
+    @Test
+    public void TestICU23644() {
+        final int len = 100000;
+        StringBuilder sb = new StringBuilder(len);
+        for (int i = 0; i < len; ++i) {
+            sb.append((i < 20 && (i % 2 == 0)) ? ' ' : 'a');
+        }
+        String longWord = sb.toString();
+
+        BreakIterator wb = BreakIterator.getWordInstance(ULocale.ENGLISH);
+        wb.setText(longWord);
+        assertFalse("word isBoundary", wb.isBoundary(len - 5));
+        assertEquals("word preceding", 19, wb.preceding(len - 5));
+        assertEquals("word following", len, wb.following(len - 5));
+
+        BreakIterator sent = BreakIterator.getSentenceInstance(ULocale.ENGLISH);
+        sent.setText(longWord);
+        assertFalse("sentence isBoundary", sent.isBoundary(len - 5));
+        assertEquals("sentence preceding", 0, sent.preceding(len - 5));
+
+        BreakIterator lb = BreakIterator.getLineInstance(ULocale.ENGLISH);
+        lb.setText(longWord);
+        assertFalse("line isBoundary", lb.isBoundary(len - 5));
+        assertEquals("line preceding", 19, lb.preceding(len - 5));
     }
 }

@@ -114,6 +114,7 @@ public class IntlTestDecimalFormatAPI extends CoreTestFmwk {
      * This test checks various generic API methods in DecimalFormat to achieve 100% API coverage.
      */
     @Test
+    @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
     public void TestAPI() {
         Locale startLocale = Locale.getDefault();
 
@@ -227,17 +228,15 @@ public class IntlTestDecimalFormatAPI extends CoreTestFmwk {
         logDebug("Negative suffix (should be ~): " + negSuffix);
         assertEquals("ERROR: setNegativeSuffix() failed", "~", negSuffix);
 
-        long multiplier = 0;
         pat.setMultiplier(8);
-        multiplier = pat.getMultiplier();
+        long multiplier = pat.getMultiplier();
         logDebug("Multiplier (should be 8): " + multiplier);
         if (multiplier != 8) {
             errln("ERROR: setMultiplier() failed");
         }
 
-        int groupingSize = 0;
         pat.setGroupingSize(2);
-        groupingSize = pat.getGroupingSize();
+        int groupingSize = pat.getGroupingSize();
         logDebug("Grouping size (should be 2): " + (long) groupingSize);
         if (groupingSize != 2) {
             errln("ERROR: setGroupingSize() failed");
@@ -288,6 +287,7 @@ public class IntlTestDecimalFormatAPI extends CoreTestFmwk {
     @Test
     public void testJB6134() {
         DecimalFormat decfmt = new DecimalFormat();
+        @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
         StringBuffer buf = new StringBuffer();
 
         FieldPosition fposByInt = new FieldPosition(NumberFormat.INTEGER_FIELD);

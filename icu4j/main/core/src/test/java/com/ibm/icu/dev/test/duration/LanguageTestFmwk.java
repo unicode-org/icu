@@ -26,6 +26,7 @@ import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -97,7 +98,7 @@ public abstract class LanguageTestFmwk extends CoreTestFmwk implements TimeUnitC
                 if (is == null) {
                     System.out.println("test data for locale '" + locale + "' is null");
                 }
-                InputStreamReader isr = new InputStreamReader(is, "UTF-8");
+                InputStreamReader isr = new InputStreamReader(is, StandardCharsets.UTF_8);
                 try {
                     data = new FileTestData(isr);
                 } finally {
@@ -187,7 +188,7 @@ public abstract class LanguageTestFmwk extends CoreTestFmwk implements TimeUnitC
     }
 
     protected static String timestring(Period ts) {
-        StringBuffer buf = new StringBuffer();
+        StringBuilder buf = new StringBuilder();
         if (ts.isMoreThan()) {
             buf.append("mt");
         } else if (ts.isLessThan()) {
@@ -205,12 +206,12 @@ public abstract class LanguageTestFmwk extends CoreTestFmwk implements TimeUnitC
     }
 
     protected static String asciify(String s) {
-        StringBuffer sb = null;
+        StringBuilder sb = null;
         for (int i = 0, e = s.length(); i < e; ++i) {
             char c = s.charAt(i);
             if (c < 0x20 || c > 0x7e) {
                 if (sb == null) {
-                    sb = new StringBuffer();
+                    sb = new StringBuilder();
                     sb.append(s.substring(0, i));
                 }
                 sb.append("\\u");

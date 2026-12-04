@@ -6,6 +6,7 @@
  * others. All Rights Reserved.
  ********************************************************************/
 
+#include <string>
 #include <utility>
 
 /**
@@ -32,6 +33,7 @@
 #include "v32test.h"
 #include "uvectest.h" 
 #include "aliastst.h"
+#include "safe32.h"
 #include "usettest.h"
 
 extern IntlTest *createBytesTrieTest();
@@ -47,6 +49,7 @@ extern IntlTest *createSimpleFormatterTest();
 extern IntlTest *createUnifiedCacheTest();
 extern IntlTest *createQuantityFormatterTest();
 extern IntlTest *createPluralMapTest();
+static IntlTest *createSafe32Test();
 #if !UCONFIG_NO_FORMATTING
 extern IntlTest *createStaticUnicodeSetsTest();
 #endif
@@ -76,6 +79,7 @@ void IntlTestUtilities::runIndexedTest( int32_t index, UBool exec, const char* &
     TESTCASE_AUTO_CLASS(LocaleAliasTest);
     TESTCASE_AUTO_CLASS(UnicodeSetTest);
     TESTCASE_AUTO_CLASS(ErrorCodeTest);
+    TESTCASE_AUTO_CREATE_CLASS(Safe32Test);
     TESTCASE_AUTO_CREATE_CLASS(LocalPointerTest);
     TESTCASE_AUTO_CREATE_CLASS(BytesTrieTest);
     TESTCASE_AUTO_CREATE_CLASS(UCharsTrieTest);
@@ -962,4 +966,145 @@ void UHashTest::TestStringView() {
 
     auto* result = static_cast<std::string_view*>(uhash_get(table.getAlias(), &lookup));
     assertTrue("uhash_get", result == &value);
+}
+
+class Safe32Test : public IntlTest {
+public:
+    Safe32Test() {}
+
+    void runIndexedTest(int32_t index, UBool exec, const char *&name, char *par=nullptr) override;
+
+private:
+    template<typename Safe>
+    void good(std::string msg, Safe safe, int32_t value, const UErrorCode *pErrorCode = nullptr) {
+        if (pErrorCode != nullptr) {
+            assertEquals((msg + " errorCode").c_str(), U_ZERO_ERROR, *pErrorCode);
+        }
+        assertTrue((msg + ".ok()").c_str(), safe.ok());
+        assertFalse((msg + ".notOk()").c_str(), safe.notOk());
+        assertEquals((msg + ".get()").c_str(), value, safe.get());
+    }
+
+    template<typename Safe>
+    void bad(std::string msg, Safe safe, const UErrorCode *pErrorCode = nullptr) {
+        if (pErrorCode != nullptr) {
+            assertEquals((msg + " errorCode").c_str(), U_ILLEGAL_ARGUMENT_ERROR, *pErrorCode);
+        }
+        assertFalse((msg + ".ok()").c_str(), safe.ok());
+        assertTrue((msg + ".notOk()").c_str(), safe.notOk());
+        assertEquals((msg + ".get()").c_str(), 0, safe.get());
+    }
+
+    void testSafe32();
+};
+
+static IntlTest *createSafe32Test() {
+    return new Safe32Test();
+}
+
+void Safe32Test::runIndexedTest(int32_t index, UBool exec, const char *&name, char * /*par*/) {
+    if(exec) {
+        logln("TestSuite Safe32Test: ");
+    }
+    TESTCASE_AUTO_BEGIN;
+    TESTCASE_AUTO(testSafe32);
+    TESTCASE_AUTO_END;
+}
+
+
+void Safe32Test::testSafe32() {
+    {
+        ErrorCode errorCode;
+        NonNeg32 n(17, errorCode);
+        good(WHERE, n, 17, errorCode);
+        NonNeg32 n2(n);  // copy constructor
+        good(WHERE, n2, 17, errorCode);
+    }
+    {
+        NonNeg32 n(17, INTERNAL_ERROR);
+        good(WHERE, n, 17);
+    }
+    {
+        ErrorCode errorCode;
+        NonNeg32 n(INT32_MAX, errorCode);  // max positive
+        good(WHERE, n, INT32_MAX, errorCode);
+    }
+    {
+        NonNeg32 n(INT32_MAX, INTERNAL_ERROR);  // max positive
+        good(WHERE, n, INT32_MAX);
+    }
+    {
+        ErrorCode errorCode;
+        NonNeg32 n(static_cast<int64_t>(INT32_MAX) + 1, errorCode);  // overflow
+        bad(WHERE, n, errorCode);
+    }
+    {
+        ErrorCode errorCode;
+        NonNeg32 n(-1, errorCode);  // -1 for non-negative
+        bad(WHERE, n, errorCode);
+    }
+    {
+        ErrorCode errorCode;
+        Int32 i(-1, errorCode);  // -1 for full-range integer
+        good(WHERE, i, -1, errorCode);
+    }
+    {
+        ErrorCode errorCode;
+        Int32 i(INT32_MIN, errorCode);  // min negative
+        good(WHERE, i, INT32_MIN, errorCode);
+    }
+    {
+        ErrorCode errorCode;
+        Int32 i(static_cast<int64_t>(INT32_MIN) - 1, errorCode);  // underflow
+        bad(WHERE, i, errorCode);
+    }
+    {
+        Int32 i(static_cast<int64_t>(INT32_MIN) - 1, INTERNAL_ERROR);  // underflow
+        bad(WHERE, i);
+        Int32 i2(i);  // copy constructor
+        bad(WHERE, i2);
+    }
+    {
+        // NonNeg32 operator+
+        auto n = NonNeg32(INT32_MAX - 1, INTERNAL_ERROR) + 1;
+        good(WHERE, n, INT32_MAX);
+        auto n2 = 1 + n;
+        bad(WHERE, n2);
+        auto n3 = n + (-1);  // NonNeg32 currently does not allow adding negatives.
+        bad(WHERE, n3);
+    }
+    {
+        // Int32 operator+
+        auto i = Int32(INT32_MIN + 1, INTERNAL_ERROR) + (-1);
+        good(WHERE, i, INT32_MIN);
+        auto i2 = -1 + i;
+        bad(WHERE, i2);
+        auto i3 = i + INT32_MAX + 2;
+        good(WHERE, i3, 1);
+    }
+    {
+        // NonNeg32 operator*
+        auto n = NonNeg32(INT32_MAX / 2, INTERNAL_ERROR) * 2;
+        good(WHERE, n, INT32_MAX - 1);
+        auto n2 = 2 * n;
+        bad(WHERE, n2);
+        auto n3 = n * (-1);  // NonNeg32 currently does not allow negative factors.
+        bad(WHERE, n3);
+    }
+    {
+        // Int32 operator*
+        auto i = Int32(INT32_MAX / 2, INTERNAL_ERROR) * (-2);
+        good(WHERE, i, INT32_MIN + 2);
+        auto i2 = 2 * i;
+        bad(WHERE, i2);
+    }
+    {
+        // Int32 operator-
+        auto i = Int32(-1, INTERNAL_ERROR) - INT32_MAX;
+        good(WHERE, i, INT32_MIN);
+        auto i2 = -1 - i;
+        good(WHERE, i2, INT32_MAX);
+        auto i3 = 0 - i;
+        bad(WHERE, i3);
+    }
 }

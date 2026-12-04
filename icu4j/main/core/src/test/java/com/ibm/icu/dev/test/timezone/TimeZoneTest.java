@@ -616,9 +616,6 @@ public class TimeZoneTest extends CoreTestFmwk {
         zone.setStartRule(Calendar.MARCH, 1, 0, startHour);
         zone.setEndRule(Calendar.JULY, 1, 0, endHour);
 
-        gc = new GregorianCalendar(zone);
-        // if (failure(status, "new GregorianCalendar")) return;
-
         long marchOne = marchOneStd + startHour;
         long julyOne = julyOneStd + endHour - 3600000; // Adjust from wall to Std time
 
@@ -745,7 +742,7 @@ public class TimeZoneTest extends CoreTestFmwk {
     // Test getAvailableID API
     @Test
     public void TestGetAvailableIDs913() {
-        StringBuffer buf = new StringBuffer("TimeZone.getAvailableIDs() = { ");
+        StringBuilder buf = new StringBuilder("TimeZone.getAvailableIDs() = { ");
         String[] s = TimeZone.getAvailableIDs();
         for (int i = 0; i < s.length; ++i) {
             if (i > 0) buf.append(", ");
@@ -2196,7 +2193,7 @@ public class TimeZoneTest extends CoreTestFmwk {
             {"EST5EDT", "001"},
             {"PST", "US"}, // Link America/Los_Angeles
             {"Europe/Helsinki", "FI"},
-            {"Europe/Mariehamn", "AX"}, // Link Europe/Helsinki, but in zone.tab
+            {"Europe/Mariehamn", "AX"}, // Link Europe/Helsinki, but its own CLDR zone
             {"Asia/Riyadh", "SA"},
             {"Atlantic/Jan_Mayen", "SJ"},
             {"Pacific/Truk", "FM"},
@@ -2854,7 +2851,6 @@ public class TimeZoneTest extends CoreTestFmwk {
 
     @Test
     public void TestRawOffsetAndOffsetConsistency22041() {
-        long now = (new Date()).getTime();
         int[] offsets = new int[2]; // raw = offsets[0], dst = offsets[1]
         for (String id : TimeZone.getAvailableIDs()) {
             TimeZone zone = TimeZone.getTimeZone(id);

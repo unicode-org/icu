@@ -191,12 +191,12 @@ public class ICUServiceTest extends CoreTestFmwk {
 
         // should find non-canonical strings
         String[] resultID = new String[1];
-        result = service.get("EN_us_fOo", resultID);
+        Object unused = service.get("EN_us_fOo", resultID);
         confirmEqual("14) find non-canonical", resultID[0], "en_US_FOO");
 
         // should be able to register non-canonical strings and get them canonicalized
         service.registerObject(singleton3, "eN_ca_dUde");
-        result = service.get("En_Ca_DuDe", resultID);
+        unused = service.get("En_Ca_DuDe", resultID);
         confirmEqual("15) register non-canonical", resultID[0], "en_CA_DUDE");
 
         // should be able to register invisible factories, these will not
@@ -444,8 +444,9 @@ public class ICUServiceTest extends CoreTestFmwk {
                                     new Comparator<Object>() {
                                         @Override
                                         public int compare(Object lhs, Object rhs) {
-                                            return -String.CASE_INSENSITIVE_ORDER.compare(
-                                                    (String) lhs, (String) rhs);
+                                            return String.CASE_INSENSITIVE_ORDER
+                                                    .reversed()
+                                                    .compare((String) lhs, (String) rhs);
                                         }
                                     }));
         }
@@ -455,7 +456,7 @@ public class ICUServiceTest extends CoreTestFmwk {
         {
             logDebug("service display names for de_DE");
             Map<String, String> names = getDisplayNames(service, new ULocale("de_DE"));
-            StringBuffer buf = new StringBuffer("{");
+            StringBuilder buf = new StringBuilder("{");
             Iterator<Map.Entry<String, String>> iter = names.entrySet().iterator();
             while (iter.hasNext()) {
                 Map.Entry<String, String> e = iter.next();
@@ -472,7 +473,7 @@ public class ICUServiceTest extends CoreTestFmwk {
         // get all the display names of these resources
         {
             logDebug("californio language factory");
-            StringBuffer buf = new StringBuffer("{");
+            StringBuilder buf = new StringBuilder("{");
             String[] idNames = {
                 CalifornioLanguageFactory.californio,
                 CalifornioLanguageFactory.valley,
@@ -729,6 +730,7 @@ public class ICUServiceTest extends CoreTestFmwk {
 
         actualReturn[0] = null;
         target = service.get(de_US, LocaleKey.KIND_ANY, actualReturn);
+        confirmEqual("test de_US 5", "german", target);
         confirmEqual("test de_US 7", actualReturn[0], de);
 
         actualReturn[0] = null;
@@ -787,8 +789,6 @@ public class ICUServiceTest extends CoreTestFmwk {
         }
 
         service.registerFactory(new ICUResourceBundleFactory());
-        target = service.get(ULocale.JAPAN);
-
         {
             int n = 0;
             List<ICUService.Factory> factories = service.factories();
@@ -808,8 +808,9 @@ public class ICUServiceTest extends CoreTestFmwk {
                             new Comparator<Object>() {
                                 @Override
                                 public int compare(Object lhs, Object rhs) {
-                                    return -String.CASE_INSENSITIVE_ORDER.compare(
-                                            (String) lhs, (String) rhs);
+                                    return String.CASE_INSENSITIVE_ORDER
+                                            .reversed()
+                                            .compare((String) lhs, (String) rhs);
                                 }
                             },
                             "es");

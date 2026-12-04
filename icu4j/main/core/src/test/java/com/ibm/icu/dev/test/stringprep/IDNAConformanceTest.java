@@ -21,7 +21,6 @@ import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Set;
 import java.util.TreeMap;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -47,7 +46,6 @@ public class IDNAConformanceTest extends CoreTestFmwk {
             return;
         }
 
-        Set<Integer> keyMap = inputData.keySet();
         for (Map<String, String> tempHash : inputData.values()) {
             // get all attributes from input data
             String passfail = (String) tempHash.get("passfail");
@@ -231,12 +229,12 @@ public class IDNAConformanceTest extends CoreTestFmwk {
      */
     private static String stringReplace(String str) {
 
-        StringBuffer result = new StringBuffer();
+        StringBuilder result = new StringBuilder();
         char[] chars = str.toCharArray();
-        StringBuffer sbTemp = new StringBuffer();
+        StringBuilder sbTemp = new StringBuilder();
         for (int i = 0; i < chars.length; i++) {
             if ('<' == chars[i]) {
-                sbTemp = new StringBuffer();
+                sbTemp = new StringBuilder();
                 while ('>' != chars[i + 1]) {
                     sbTemp.append(chars[++i]);
                 }

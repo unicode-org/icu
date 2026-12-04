@@ -276,7 +276,8 @@ public class DateFormatTest extends CoreTestFmwk {
             /*
              * Format the output.
              */
-            StringBuffer fmtOffset = new StringBuffer("");
+            @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
+            StringBuffer fmtOffset = new StringBuffer();
             FieldPosition pos = new FieldPosition(0);
 
             try {
@@ -372,6 +373,7 @@ public class DateFormatTest extends CoreTestFmwk {
     @Test
     public void TestFieldPosition() {
         int i, j, exp;
+        @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
         StringBuffer buf = new StringBuffer();
 
         // Verify data
@@ -3771,8 +3773,7 @@ public class DateFormatTest extends CoreTestFmwk {
     // internal test subroutine, used by TestRunTogetherPattern917
     private void _testIt917(SimpleDateFormat fmt, String str, Date expected) {
         logDebug("pattern=" + fmt.toPattern() + "   string=" + str);
-        Date o = new Date();
-        o = (Date) ((DateFormat) fmt).parseObject(str, new ParsePosition(0));
+        Date o = (Date) ((DateFormat) fmt).parseObject(str, new ParsePosition(0));
         logDebug("Parsed object: " + o);
         if (o == null || !o.equals(expected)) errln("FAIL: Expected " + expected);
         String formatted = o == null ? "null" : ((DateFormat) fmt).format(o);
@@ -4334,35 +4335,34 @@ public class DateFormatTest extends CoreTestFmwk {
     /** Test DateFormat(Calendar) API */
     @Test
     public void TestDateFormatCalendar() {
-        DateFormat date = null, time = null, full = null;
-        Calendar cal = null;
         ParsePosition pos = new ParsePosition(0);
         String str;
         Date when;
 
         /* Create a formatter for date fields. */
-        date = DateFormat.getDateInstance(DateFormat.SHORT, Locale.US);
+        DateFormat date = DateFormat.getDateInstance(DateFormat.SHORT, Locale.US);
         if (date == null) {
             errln("FAIL: getDateInstance failed");
             return;
         }
 
         /* Create a formatter for time fields. */
-        time = DateFormat.getTimeInstance(DateFormat.SHORT, Locale.US);
+        DateFormat time = DateFormat.getTimeInstance(DateFormat.SHORT, Locale.US);
         if (time == null) {
             errln("FAIL: getTimeInstance failed");
             return;
         }
 
         /* Create a full format for output */
-        full = DateFormat.getDateTimeInstance(DateFormat.FULL, DateFormat.FULL, Locale.US);
+        DateFormat full =
+                DateFormat.getDateTimeInstance(DateFormat.FULL, DateFormat.FULL, Locale.US);
         if (full == null) {
             errln("FAIL: getInstance failed");
             return;
         }
 
         /* Create a calendar */
-        cal = Calendar.getInstance(Locale.US);
+        Calendar cal = Calendar.getInstance(Locale.US);
         if (cal == null) {
             errln("FAIL: Calendar.getInstance failed");
             return;
@@ -4605,30 +4605,31 @@ public class DateFormatTest extends CoreTestFmwk {
 
         Locale foo = new Locale("fu", "FU", "BAR");
         rb = null;
-        sym = new DateFormatSymbols(GregorianCalendar.class, foo);
+        new DateFormatSymbols(GregorianCalendar.class, foo);
 
-        sym = new ChineseDateFormatSymbols();
-        sym = new ChineseDateFormatSymbols(new Locale("en", "US"));
+        new ChineseDateFormatSymbols();
+        new ChineseDateFormatSymbols(new Locale("en", "US"));
         try {
-            sym = new ChineseDateFormatSymbols(null, new Locale("en", "US"));
+            new ChineseDateFormatSymbols(null, new Locale("en", "US"));
             errln(
                     "ChineseDateFormatSymbols(Calender, Locale) was suppose to return a null "
                             + "pointer exception for a null paramater.");
         } catch (Exception e) {
         }
-        sym = new ChineseDateFormatSymbols(new ChineseCalendar(), new Locale("en", "US"));
+        new ChineseDateFormatSymbols(new ChineseCalendar(), new Locale("en", "US"));
         try {
-            sym = new ChineseDateFormatSymbols(null, new ULocale("en_US"));
+            new ChineseDateFormatSymbols(null, new ULocale("en_US"));
             errln(
                     "ChineseDateFormatSymbols(Calender, ULocale) was suppose to return a null "
                             + "pointer exception for a null paramater.");
         } catch (Exception e) {
         }
-        sym = new ChineseDateFormatSymbols(new ChineseCalendar(), foo);
+        new ChineseDateFormatSymbols(new ChineseCalendar(), foo);
         // cover new ChineseDateFormatSymbols(Calendar, ULocale)
         ChineseCalendar ccal = new ChineseCalendar();
-        sym = new ChineseDateFormatSymbols(ccal, ULocale.CHINA); // gclsh1 add
+        new ChineseDateFormatSymbols(ccal, ULocale.CHINA); // gclsh1 add
 
+        @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
         StringBuffer buf = new StringBuffer();
         FieldPosition pos = new FieldPosition(0);
 
@@ -4691,6 +4692,7 @@ public class DateFormatTest extends CoreTestFmwk {
             Calendar xcal = new GregorianCalendar();
             xcal.set(Calendar.HOUR_OF_DAY, 0);
             DateFormat fmt = new SimpleDateFormat("k");
+            @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
             StringBuffer xbuf = new StringBuffer();
             FieldPosition fpos = new FieldPosition(Calendar.HOUR_OF_DAY);
             fmt.format(xcal, xbuf, fpos);
@@ -4827,7 +4829,7 @@ public class DateFormatTest extends CoreTestFmwk {
         if (false) {
             SimpleDateFormat fmt = new SimpleDateFormat("aabbcc");
             try {
-                String pat = fmt.toLocalizedPattern();
+                fmt.toLocalizedPattern();
                 errln("whoops, shouldn't have been able to localize aabbcc");
             } catch (IllegalArgumentException e) {
                 logDebug("aabbcc localize ok");
@@ -6025,7 +6027,6 @@ public class DateFormatTest extends CoreTestFmwk {
         SimpleDateFormat ref = new SimpleDateFormat(data[i++], loc);
         SimpleDateFormat gotfmt = new SimpleDateFormat("G yyyy MM dd HH:mm:ss z", loc);
 
-        String currentPat = null;
         while (i < data.length) {
             String pattern = data[i++];
             String input = data[i++];
@@ -6033,13 +6034,11 @@ public class DateFormatTest extends CoreTestFmwk {
 
             if (pattern != null) {
                 fmt.applyPattern(pattern);
-                currentPat = pattern;
             }
-            String gotstr = FAIL_STR;
             Date got;
             try {
                 got = fmt.parse(input);
-                gotstr = gotfmt.format(got);
+                gotfmt.format(got);
             } catch (ParseException e1) {
                 got = FAIL;
             }
@@ -6256,7 +6255,7 @@ public class DateFormatTest extends CoreTestFmwk {
         AttributedCharacterIterator acit;
         final char SEPCHAR = '~';
         String[] patterns = new String[5];
-        StringBuffer sb = new StringBuffer();
+        StringBuilder sb = new StringBuilder();
         for (int i = 0; i < patterns.length; i++) {
             sb.setLength(0);
             for (int j = 0; j < PATTERN_CHARS.length(); j++) {
@@ -6484,7 +6483,7 @@ public class DateFormatTest extends CoreTestFmwk {
         SimpleDateFormat[] formatters = new SimpleDateFormat[5];
         for (int i = 0; i < testLocales.length; i++) {
             // Create a locale with no keywords
-            StringBuffer locStrBuf = new StringBuffer();
+            StringBuilder locStrBuf = new StringBuilder();
             if (testLocales[i].getLanguage().length() > 0) {
                 locStrBuf.append(testLocales[i].getLanguage());
             }
@@ -6594,6 +6593,7 @@ public class DateFormatTest extends CoreTestFmwk {
         };
 
         Date d = new Date();
+        @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
         StringBuffer buf = new StringBuffer();
         FieldPosition fpos = new FieldPosition(0);
         ParsePosition ppos = new ParsePosition(0);
@@ -6681,6 +6681,7 @@ public class DateFormatTest extends CoreTestFmwk {
 
     // based on TestRelativeDateFormat() in icu/trunk/source/test/cintltst/cdattst.c
     @Test
+    @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
     public void TestRelativeDateFormat() {
         ULocale loc = ULocale.US;
         TimeZone tz = TimeZone.getTimeZone("America/Los_Angeles");
@@ -6813,8 +6814,8 @@ public class DateFormatTest extends CoreTestFmwk {
     @Test
     public void TestSimpleDateFormatConstructor_String_String_ULocale() {
         try {
-            SimpleDateFormat sdf = new SimpleDateFormat("", "", null);
-            sdf = sdf.clone();
+            SimpleDateFormat unused = new SimpleDateFormat("", "", null);
+            unused = unused.clone();
         } catch (Exception e) {
             errln(
                     "SimpleDateFormat(String pattern, String override, ULocale loc) "
@@ -6973,6 +6974,7 @@ public class DateFormatTest extends CoreTestFmwk {
         cal.clear(Calendar.MILLISECOND);
         cal.set(2009, 6, 28, 0, 0, 0);
         FieldPosition pos = new FieldPosition(0);
+        @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
         StringBuffer result = new StringBuffer();
         sdf.format(cal, result, pos);
         String res1 = result.toString();
@@ -7306,6 +7308,7 @@ public class DateFormatTest extends CoreTestFmwk {
                 rootChineseCalendar.set(Calendar.ERA, date.era);
                 rootChineseCalendar.set(date.year, date.month - 1, date.day);
                 rootChineseCalendar.set(Calendar.IS_LEAP_MONTH, date.isLeapMonth);
+                @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
                 StringBuffer result = new StringBuffer();
                 FieldPosition fpos = new FieldPosition(0);
                 dfmt.format(rootChineseCalendar, result, fpos);
@@ -7524,6 +7527,7 @@ public class DateFormatTest extends CoreTestFmwk {
                         caftItem.hour,
                         caftItem.minute,
                         0);
+                @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
                 StringBuffer result = new StringBuffer();
                 FieldPosition fpos = new FieldPosition(0);
                 dfmt.format(cal, result, fpos);
@@ -7631,6 +7635,7 @@ public class DateFormatTest extends CoreTestFmwk {
             cal.setTimeInMillis(date);
             SimpleDateFormat sdfmt =
                     (SimpleDateFormat) DateFormat.getDateInstance(item.style, locale);
+            @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
             StringBuffer getFormat = new StringBuffer();
             FieldPosition fp = new FieldPosition(0);
             sdfmt.format(cal, getFormat, fp);
@@ -7817,6 +7822,7 @@ public class DateFormatTest extends CoreTestFmwk {
                                 + ", sdfmt.clone() != sdfmt (for SimpleDateFormat)");
             }
 
+            @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
             StringBuffer result2 = new StringBuffer();
             FieldPosition fpos2 = new FieldPosition(0);
             sdfmt.format(cal, result2, fpos2);
@@ -7917,6 +7923,7 @@ public class DateFormatTest extends CoreTestFmwk {
             }
 
             cal.setTime(today);
+            @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
             StringBuffer result2 = new StringBuffer();
             FieldPosition fpos2 = new FieldPosition(0);
             dfmt.format(cal, result2, fpos2);
@@ -8244,6 +8251,7 @@ public class DateFormatTest extends CoreTestFmwk {
                     "2013 Oct 22 4th quarter"),
         };
 
+        @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
         StringBuffer result = new StringBuffer();
         Date d = new Date();
         GregorianCalendar cal = new GregorianCalendar(TimeZone.getTimeZone("GMT"), Locale.US);
@@ -9082,6 +9090,7 @@ public class DateFormatTest extends CoreTestFmwk {
     }
 
     @Test
+    @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
     public void test20741_ABFields() {
         String[] skeletons = {"EEEEEBBBBB", "EEEEEbbbbb"};
         ULocale[] locales = ULocale.getAvailableLocales();
@@ -9097,27 +9106,27 @@ public class DateFormatTest extends CoreTestFmwk {
                 calendar.setTime(new Date(0));
 
                 FieldPosition pos_c = new FieldPosition(DateFormat.Field.DAY_OF_WEEK);
-                dateFormat.format(calendar, new StringBuffer(""), pos_c);
+                dateFormat.format(calendar, new StringBuffer(), pos_c);
                 assertFalse(
                         "'Day of week' field was not found",
                         pos_c.getBeginIndex() == 0 && pos_c.getEndIndex() == 0);
 
                 if (skeleton.equals("EEEEEBBBBB")) {
                     FieldPosition pos_B = new FieldPosition(DateFormat.Field.FLEXIBLE_DAY_PERIOD);
-                    dateFormat.format(calendar, new StringBuffer(""), pos_B);
+                    dateFormat.format(calendar, new StringBuffer(), pos_B);
                     assertFalse(
                             "'Flexible day period' field was not found",
                             pos_B.getBeginIndex() == 0 && pos_B.getEndIndex() == 0);
                 } else {
                     FieldPosition pos_b = new FieldPosition(DateFormat.Field.AM_PM_MIDNIGHT_NOON);
-                    dateFormat.format(calendar, new StringBuffer(""), pos_b);
+                    dateFormat.format(calendar, new StringBuffer(), pos_b);
                     assertFalse(
                             "'AM/PM/Midnight/Noon' field was not found",
                             pos_b.getBeginIndex() == 0 && pos_b.getEndIndex() == 0);
                 }
 
                 FieldPosition pos_a = new FieldPosition(DateFormat.Field.AM_PM);
-                dateFormat.format(calendar, new StringBuffer(""), pos_a);
+                dateFormat.format(calendar, new StringBuffer(), pos_a);
                 assertTrue(
                         "'AM/PM' field was found",
                         pos_a.getBeginIndex() == 0 && pos_a.getEndIndex() == 0);
@@ -9314,9 +9323,6 @@ public class DateFormatTest extends CoreTestFmwk {
 
     @Test
     public void TestJdkCalendarFormatting() {
-        long millis = 1758854856581L; // 2025/09/25 19:47:36
-        String skeleton = "EyMMMMdjmz";
-
         oneCalendarTest(
                 Locale.US,
                 "September 25, 2025 at 7:47\u202FPM",
@@ -9477,10 +9483,79 @@ public class DateFormatTest extends CoreTestFmwk {
         Locale locale = Locale.forLanguageTag("en-US-u-ca-iso8601");
         for (String[] testCase : testCases) {
             DateFormat df = new SimpleDateFormat(testCase[0], locale);
-            DateFormatSymbols dfs;
             df.setTimeZone(TimeZone.GMT_ZONE);
             String result = df.format(dateToFormat);
             assertEquals("Wrong formatting result for " + testCase[0], testCase[1], result);
+        }
+    }
+
+    @Test
+    public void TestParseWithDifferentCalendar() {
+        class TestCase {
+            String pattern;
+            String text;
+            long expected;
+            String zone;
+
+            TestCase(String pattern, String text, long expected, String zone) {
+                this.pattern = pattern;
+                this.text = text;
+                this.expected = expected;
+                this.zone = zone;
+            }
+        }
+
+        TestCase[] testCases = {
+            new TestCase(
+                    "yyyy-MM-dd HH:mm:ss zzzz",
+                    "2026-10-25 02:44:39 Central European Summer Time",
+                    1792889079000L,
+                    "Europe/Paris"),
+            new TestCase(
+                    "yyyy-MM-dd HH:mm:ss zzzz",
+                    "2026-10-25 02:44:39 Central European Standard Time",
+                    1792892679000L,
+                    "Europe/Paris"),
+            new TestCase(
+                    "yyyy-MM-dd hh:mm B",
+                    "2015-11-13 01:00 in the afternoon",
+                    1447419600000L,
+                    "GMT"),
+            new TestCase(
+                    "yyyy-MM-dd hh:mm B", "2015-11-13 01:00 in the morning", 1447376400000L, "GMT"),
+            // With the century starting in July 1940, January '40 is in 2040.
+            new TestCase("yy-MM-dd", "40-01-01", 2208988800000L, "GMT"),
+            new TestCase("yy-MM-dd", "40-08-01", -928368000000L, "GMT"),
+            new TestCase("yy-MM-dd", "39-01-01", 2177452800000L, "GMT"),
+        };
+
+        ULocale[] locales = {
+            new ULocale("und@calendar=gregorian"),
+            new ULocale("und@calendar=buddhist"),
+            new ULocale("und@calendar=islamic"),
+            new ULocale("und@calendar=japanese"),
+        };
+
+        SimpleDateFormat format = new SimpleDateFormat("", Locale.US);
+        format.set2DigitYearStart(new Date(-931046400000L)); // 1940-07-01 00:00 UTC
+
+        for (ULocale locale : locales) {
+            Calendar calendar = Calendar.getInstance(TimeZone.GMT_ZONE, locale);
+            for (TestCase testCase : testCases) {
+                calendar.setTimeZone(TimeZone.getTimeZone(testCase.zone));
+                calendar.setTimeInMillis(0);
+                format.applyPattern(testCase.pattern);
+                ParsePosition position = new ParsePosition(0);
+                format.parse(testCase.text, calendar, position);
+
+                String message = calendar.getType() + " | " + testCase.text;
+                assertEquals(message + ": error index", -1, position.getErrorIndex());
+                assertEquals(
+                        message + ": parse index", testCase.text.length(), position.getIndex());
+                assertEquals(message + ": time", testCase.expected, calendar.getTimeInMillis());
+                assertEquals(
+                        message + ": time zone", testCase.zone, calendar.getTimeZone().getID());
+            }
         }
     }
 }

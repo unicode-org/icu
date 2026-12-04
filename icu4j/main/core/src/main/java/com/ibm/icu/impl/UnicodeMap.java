@@ -677,6 +677,7 @@ public final class UnicodeMap<T>
      */
     @Override
     public String transform(String source) {
+        @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
         StringBuffer result = new StringBuffer();
         int cp;
         for (int i = 0; i < source.length(); i += UTF16.getCharCount(cp)) {
@@ -743,7 +744,7 @@ public final class UnicodeMap<T>
     }
 
     public String toString(Comparator<T> collected) {
-        StringBuffer result = new StringBuffer();
+        StringBuilder result = new StringBuilder();
         if (collected == null) {
             for (int i = 0; i < length - 1; ++i) {
                 T value = values[i];
@@ -982,7 +983,7 @@ public final class UnicodeMap<T>
 
         @Override
         public String toString() {
-            StringBuffer b = new StringBuffer();
+            StringBuilder b = new StringBuilder();
             for (Iterator<Map.Entry<String, T>> it = iterator(); it.hasNext(); ) {
                 Map.Entry<String, T> item = it.next();
                 b.append(item.toString()).append(' ');

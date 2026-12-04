@@ -15,7 +15,6 @@ import java.io.Reader;
 import java.io.Writer;
 import java.util.ArrayList;
 import java.util.Date;
-import java.util.LinkedList;
 import java.util.List;
 import java.util.MissingResourceException;
 import java.util.StringTokenizer;
@@ -499,7 +498,7 @@ public class VTimeZone extends BasicTimeZone implements Cloneable {
     private boolean load(Reader reader) {
         // Read VTIMEZONE block into string array
         try {
-            vtzlines = new LinkedList<>();
+            vtzlines = new ArrayList<>();
             boolean eol = false;
             boolean start = false;
             boolean success = false;
@@ -661,7 +660,7 @@ public class VTimeZone extends BasicTimeZone implements Cloneable {
                             break;
                         }
                         if (dates == null) {
-                            dates = new LinkedList<>();
+                            dates = new ArrayList<>();
                         }
                         // RDATE value may contain multiple date delimited
                         // by comma
@@ -676,7 +675,7 @@ public class VTimeZone extends BasicTimeZone implements Cloneable {
                             state = ERR;
                             break;
                         } else if (dates == null) {
-                            dates = new LinkedList<>();
+                            dates = new ArrayList<>();
                         }
                         isRRULE = true;
                         dates.add(value);
@@ -2077,7 +2076,6 @@ public class VTimeZone extends BasicTimeZone implements Cloneable {
             wallt += dstSavings;
         }
 
-        int month = -1, dom = 0, dow = 0, dtype = -1;
         int dshift = 0;
         if (wallt < 0) {
             dshift = -1;
@@ -2087,10 +2085,10 @@ public class VTimeZone extends BasicTimeZone implements Cloneable {
             wallt -= Grego.MILLIS_PER_DAY;
         }
 
-        month = rule.getRuleMonth();
-        dom = rule.getRuleDayOfMonth();
-        dow = rule.getRuleDayOfWeek();
-        dtype = rule.getDateRuleType();
+        int month = rule.getRuleMonth();
+        int dom = rule.getRuleDayOfMonth();
+        int dow = rule.getRuleDayOfWeek();
+        int dtype = rule.getDateRuleType();
 
         if (dshift != 0) {
             if (dtype == DateTimeRule.DOW) {

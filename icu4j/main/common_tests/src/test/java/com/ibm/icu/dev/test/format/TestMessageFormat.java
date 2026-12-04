@@ -100,6 +100,7 @@ public class TestMessageFormat extends CoreTestFmwk {
             new Locale("zh", "", ""),
             new Locale("zh", "TW", "") // 49
         };
+        @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
         StringBuffer buffer = new StringBuffer();
         ParsePosition parsePos = new ParsePosition(0);
         int i;
@@ -210,6 +211,7 @@ public class TestMessageFormat extends CoreTestFmwk {
             // (Too much trouble...)
 
             // it_out << "Pat out: " << form.toPattern(buffer));
+            @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
             StringBuffer result = new StringBuffer();
             FieldPosition fieldpos = new FieldPosition(FieldPosition_DONT_CARE);
             form.format(testArgs, result, fieldpos);
@@ -249,6 +251,7 @@ public class TestMessageFormat extends CoreTestFmwk {
     public void TestSample() // aka sample()
             {
         MessageFormat form = null;
+        @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
         StringBuffer buffer2 = new StringBuffer();
         try {
             form = new MessageFormat("There are {0} files on {1}");
@@ -286,6 +289,7 @@ public class TestMessageFormat extends CoreTestFmwk {
 
         MessageFormat form = new MessageFormat("The disk \"{1}\" contains {0} file(s).");
 
+        @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
         StringBuffer string = new StringBuffer();
         FieldPosition ignore = new FieldPosition(FieldPosition_DONT_CARE);
         form.format(testArgs1, string, ignore);
@@ -309,6 +313,7 @@ public class TestMessageFormat extends CoreTestFmwk {
         form.setFormat(1, fileform); // NOT zero, see below
 
         FieldPosition ignore = new FieldPosition(FieldPosition_DONT_CARE);
+        @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
         StringBuffer string = new StringBuffer();
         Object testArgs1[] = {0, "MyDisk"};
         form.format(testArgs1, string, ignore);
@@ -333,8 +338,7 @@ public class TestMessageFormat extends CoreTestFmwk {
     public void TestClone() {
         MessageFormat x = new MessageFormat("There are {0} files on {1}");
         MessageFormat z = new MessageFormat("There are {0} files on {1} created");
-        MessageFormat y = null;
-        y = x.clone();
+        MessageFormat y = x.clone();
         if (x.equals(y) && !x.equals(z) && !y.equals(z))
             logDebug("First test (operator ==): Passed!");
         else {
@@ -379,8 +383,7 @@ public class TestMessageFormat extends CoreTestFmwk {
 
         MessageFormat x = new MessageFormat("There are {0} files on {1}");
         MessageFormat z = new MessageFormat("There are {0} files on {1}");
-        MessageFormat y = null;
-        y = x.clone();
+        MessageFormat y = x.clone();
         if (x.hashCode() != y.hashCode()) errln("FAIL: identical objects have different hashcodes");
         if (x.hashCode() != z.hashCode()) errln("FAIL: identical objects have different hashcodes");
 
@@ -401,6 +404,7 @@ public class TestMessageFormat extends CoreTestFmwk {
     public void TestSetLocale() {
         Object arguments[] = {456.83d, new Date(871068000000L), "deposit"};
 
+        @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
         StringBuffer result = new StringBuffer();
 
         // String formatStr = "At {1,time} on {1,date}, you made a {2} of {0,number,currency}.";
@@ -456,6 +460,7 @@ public class TestMessageFormat extends CoreTestFmwk {
     public void TestFormat() {
         final Object ft_arr[] = {new Date(871068000000L)};
 
+        @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
         StringBuffer result = new StringBuffer();
 
         // String formatStr = "At {1,time} on {1,date}, you made a {2} of {0,number,currency}.";
@@ -553,11 +558,6 @@ public class TestMessageFormat extends CoreTestFmwk {
         MessageFormat msgCmp = new MessageFormat(formatStr);
         Format[] formats = msg.getFormats();
         Format[] formatsCmp = msgCmp.getFormats();
-        Format[] formatsChg = null;
-        Format[] formatsAct = null;
-        Format a = null;
-        Format b = null;
-        Format[] formatsToAdopt = null;
 
         if (formats == null
                 || formatsCmp == null
@@ -567,11 +567,9 @@ public class TestMessageFormat extends CoreTestFmwk {
             return;
         }
 
-        int i;
-
-        for (i = 0; i < formats.length; i++) {
-            a = formats[i];
-            b = formatsCmp[i];
+        for (int i = 0; i < formats.length; i++) {
+            Format a = formats[i];
+            Format b = formatsCmp[i];
             if ((a != null) && (b != null)) {
                 if (!a.equals(b)) {
                     errln("a != b");
@@ -584,7 +582,7 @@ public class TestMessageFormat extends CoreTestFmwk {
         }
 
         msg.applyPattern(formatStrChange); // set msg formats to something different
-        formatsChg = msg.getFormats(); // tested function
+        Format[] formatsChg = msg.getFormats(); // tested function
         if (formatsChg == null || (formatsChg.length != formats.length)) {
             errln("Error getting Formats");
             return;
@@ -592,9 +590,9 @@ public class TestMessageFormat extends CoreTestFmwk {
 
         boolean diff;
         diff = true;
-        for (i = 0; i < formats.length; i++) {
-            a = formatsChg[i];
-            b = formatsCmp[i];
+        for (int i = 0; i < formats.length; i++) {
+            Format a = formatsChg[i];
+            Format b = formatsCmp[i];
             if ((a != null) && (b != null)) {
                 if (a.equals(b)) {
                     logDebug("formatsChg == formatsCmp at index " + i);
@@ -611,7 +609,7 @@ public class TestMessageFormat extends CoreTestFmwk {
 
         msg.setFormats(formatsCmp); // tested function
 
-        formatsAct = msg.getFormats();
+        Format[] formatsAct = msg.getFormats();
         if (formatsAct == null
                 || (formatsAct.length <= 0)
                 || (formatsAct.length != formatsCmp.length)) {
@@ -630,9 +628,9 @@ public class TestMessageFormat extends CoreTestFmwk {
             // ok
         }
 
-        for (i = 0; i < formatsAct.length; i++) {
-            a = formatsAct[i];
-            b = formatsCmp[i];
+        for (int i = 0; i < formatsAct.length; i++) {
+            Format a = formatsAct[i];
+            Format b = formatsCmp[i];
             if ((a != null) && (b != null)) {
                 if (!a.equals(b)) {
                     errln("formatsAct != formatsCmp at index " + i);
@@ -649,13 +647,13 @@ public class TestMessageFormat extends CoreTestFmwk {
 
         msg.applyPattern(formatStrChange); // set msg formats to something different
 
-        formatsToAdopt = new Format[formatsCmp.length];
+        Format[] formatsToAdopt = new Format[formatsCmp.length];
         if (formatsToAdopt == null) {
             errln("memory allocation error");
             return;
         }
 
-        for (i = 0; i < formatsCmp.length; i++) {
+        for (int i = 0; i < formatsCmp.length; i++) {
             if (formatsCmp[i] == null) {
                 formatsToAdopt[i] = null;
             } else {
@@ -681,9 +679,9 @@ public class TestMessageFormat extends CoreTestFmwk {
             return;
         }
 
-        for (i = 0; i < formatsAct.length; i++) {
-            a = formatsAct[i];
-            b = formatsCmp[i];
+        for (int i = 0; i < formatsAct.length; i++) {
+            Format a = formatsAct[i];
+            Format b = formatsCmp[i];
             if ((a != null) && (b != null)) {
                 if (!a.equals(b)) {
                     errln("a != b");
@@ -706,7 +704,7 @@ public class TestMessageFormat extends CoreTestFmwk {
             return;
         }
 
-        for (i = 0; i < formatsCmp.length; i++) {
+        for (int i = 0; i < formatsCmp.length; i++) {
             if (formatsCmp[i] == null) {
                 formatsToAdopt[i] = null;
             } else {
@@ -718,7 +716,7 @@ public class TestMessageFormat extends CoreTestFmwk {
             }
         }
 
-        for (i = 0; i < formatsCmp.length; i++) {
+        for (int i = 0; i < formatsCmp.length; i++) {
             msg.setFormat(i, formatsToAdopt[i]); // function to test
         }
 
@@ -735,9 +733,9 @@ public class TestMessageFormat extends CoreTestFmwk {
             return;
         }
 
-        for (i = 0; i < formatsAct.length; i++) {
-            a = formatsAct[i];
-            b = formatsCmp[i];
+        for (int i = 0; i < formatsAct.length; i++) {
+            Format a = formatsAct[i];
+            Format b = formatsCmp[i];
             if ((a != null) && (b != null)) {
                 if (!a.equals(b)) {
                     errln("a != b");
@@ -856,6 +854,7 @@ public class TestMessageFormat extends CoreTestFmwk {
     public void TestSetGetFormats() {
         Object arguments[] = {456.83d, new Date(871068000000L), "deposit"};
 
+        @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
         StringBuffer result = new StringBuffer();
 
         String formatStr = "At <time> on {1,date}, you made a {2} of {0,number,currency}.";
@@ -958,6 +957,7 @@ public class TestMessageFormat extends CoreTestFmwk {
     public void testFormatNamedArguments() {
         var arguments = Map.of("startDate", new Date(871068000000L));
 
+        @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
         StringBuffer result = new StringBuffer();
 
         String formatStr = "On {startDate,date}, it began.";
@@ -1030,6 +1030,7 @@ public class TestMessageFormat extends CoreTestFmwk {
     // an exception when called on MessageFormat objects created with
     // named arguments.
     @Test
+    @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
     public void testNumericOnlyMethods() {
         MessageFormat msg = new MessageFormat("Number of files: {numfiles}");
         boolean gotException = false;
@@ -1376,12 +1377,10 @@ public class TestMessageFormat extends CoreTestFmwk {
     /** This tests SelectFormats used inside MessageFormats. */
     @Test
     public void testSelectFormat() {
-        String pattern = null;
-        MessageFormat msgFmt = null;
-
         // Create the MessageFormat with simple French pattern
-        pattern = "{0} est {1, select, female {all\\u00E9e} other {all\\u00E9}} \\u00E0 Paris.";
-        msgFmt = new MessageFormat(pattern);
+        String pattern =
+                "{0} est {1, select, female {all\\u00E9e} other {all\\u00E9}} \\u00E0 Paris.";
+        MessageFormat msgFmt = new MessageFormat(pattern);
         assertNotNull("ERROR:Failure in constructing with simple French pattern", msgFmt);
 
         // Format
@@ -1723,7 +1722,7 @@ public class TestMessageFormat extends CoreTestFmwk {
                 }
             }
 
-            StringBuffer buf = new StringBuffer();
+            StringBuilder buf = new StringBuilder();
             int index = acit.getBeginIndex();
             int end = acit.getEndIndex();
             int indexExp = expectedAcit.getBeginIndex();
@@ -1946,6 +1945,7 @@ public class TestMessageFormat extends CoreTestFmwk {
         m.applyPattern("x { _oOo_ , number , integer } y");
         Map<String, Object> map = new HashMap<String, Object>();
         map.put("_oOo_", 3);
+        @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
         StringBuffer result = new StringBuffer();
         assertEquals(
                 "trim-named-arg format() failed",
@@ -1964,6 +1964,7 @@ public class TestMessageFormat extends CoreTestFmwk {
                         ULocale.ENGLISH);
         Object[] args = new Object[] {21};
         FieldPosition ignore = null;
+        @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
         StringBuffer result = new StringBuffer();
         assertEquals(
                 "plural-and-ordinal format(21)",
@@ -1999,6 +2000,7 @@ public class TestMessageFormat extends CoreTestFmwk {
                 new MessageFormat("{0,plural,one{one meter}other{# meters}}", ULocale.ENGLISH);
         Object[] args = new Object[] {1};
         FieldPosition ignore = null;
+        @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
         StringBuffer result = new StringBuffer();
         assertEquals("simple format(1)", "one meter", m.format(args, result, ignore).toString());
 
@@ -2064,6 +2066,7 @@ public class TestMessageFormat extends CoreTestFmwk {
     }
 
     @Test
+    @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
     public void TestArgIsPrefixOfAnother() {
         // Ticket #11952
         MessageFormat mf1 =
@@ -2203,6 +2206,7 @@ public class TestMessageFormat extends CoreTestFmwk {
             String expected = (String) cas[3];
 
             MessageFormat msgf = new MessageFormat(messagePattern, locale);
+            @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
             StringBuffer sb = new StringBuffer();
             FieldPosition fpos = new FieldPosition(FieldPosition_DONT_CARE);
             msgf.format(new Object[] {arg}, sb, fpos);
@@ -2215,6 +2219,7 @@ public class TestMessageFormat extends CoreTestFmwk {
             Date date, String messagePattern, ULocale locale, String expected) {
 
         MessageFormat msgf = new MessageFormat(messagePattern, locale);
+        @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
         StringBuffer sb = new StringBuffer();
         FieldPosition fpos = new FieldPosition(FieldPosition_DONT_CARE);
         msgf.format(new Object[] {date}, sb, fpos);

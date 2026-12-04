@@ -231,8 +231,11 @@ main(int argc, char* argv[]) {
                 thename = infile.data();
             }
         }
+        UResourceBundle fileBundle;
         if (thename) {
-            bundle = ures_openDirect(thename, locale.data(), &status);
+            ures_initStackObject(&fileBundle);
+            ures_openDirectFillIn(&fileBundle, thename, locale.data(), &status);
+            bundle = &fileBundle;
         } else {
             bundle = ures_open(fromICUData ? nullptr : inputDir, locale.data(), &status);
         }

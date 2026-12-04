@@ -41,6 +41,7 @@ import org.junit.runners.JUnit4;
 public class IntlTestSimpleDateFormatAPI extends CoreTestFmwk {
     // This test checks various generic API methods in DecimalFormat to achieve 100% API coverage.
     @Test
+    @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
     public void TestAPI() {
         Locale startLocale = Locale.getDefault();
 
@@ -95,12 +96,11 @@ public class IntlTestSimpleDateFormatAPI extends CoreTestFmwk {
         logDebug("Testing parse()");
 
         String text = new String("02/03/76, 2:50 AM, CST");
-        Date result1 = new Date();
-        Date result2 = new Date();
         ParsePosition pos = new ParsePosition(0);
-        result1 = def.parse(text, pos);
+        Date result1 = def.parse(text, pos);
         logDebug(text + " parsed into " + result1);
 
+        Date result2 = new Date();
         try {
             result2 = def.parse(text);
         } catch (ParseException e) {

@@ -721,7 +721,8 @@ public class NumberFormatterApiTest extends CoreTestFmwk {
             MeasureUnit inputUnit = MeasureUnit.forIdentifier(test[2]);
             double inputValue = Double.parseDouble(test[3]);
             String usage = test[4];
-            MeasureUnit expectedOutputUnit = MeasureUnit.forIdentifier(test[5]);
+            // TODO: ICU-22154
+            // MeasureUnit expectedOutputUnit = MeasureUnit.forIdentifier(test[5]);
             BigDecimal expectedOutputValue = new BigDecimal(test[6]);
             String expectedFormattedMessage = test[7];
 
@@ -735,13 +736,15 @@ public class NumberFormatterApiTest extends CoreTestFmwk {
             }
 
             FormattedNumber fn = nf.format(inputValue);
-            MeasureUnit actualOutputUnit = fn.getOutputUnit();
-            BigDecimal actualOutputValue = fn.toBigDecimal();
-            String actualFormattedMessage = fn.toString();
 
+            String actualFormattedMessage = fn.toString();
             assertEquals(message, expectedFormattedMessage, actualFormattedMessage);
+
             // TODO: ICU-22154
+            // MeasureUnit actualOutputUnit = fn.getOutputUnit();
             // assertEquals(message, expectedOutputUnit, actualOutputUnit);
+
+            BigDecimal actualOutputValue = fn.toBigDecimal();
             assertTrue(
                     message,
                     expectedOutputValue
@@ -2580,6 +2583,17 @@ public class NumberFormatterApiTest extends CoreTestFmwk {
                 444444.55,
                 "444,444$55 PTE");
 
+        // The long name replaces the currency symbol, so the currency's own pattern is not used.
+        // Its separators still are.
+        assertFormatSingle(
+                "Currency-dependent symbols (Test Long Name)",
+                "currency/PTE unit-width-full-name",
+                "currency/PTE unit-width-full-name",
+                NumberFormatter.with().unit(PTE).unitWidth(UnitWidth.FULL_NAME),
+                ULocale.forLanguageTag("pt-PT"),
+                444444.55,
+                "444,444$55 escudos portugueses");
+
         assertFormatSingle(
                 "Plural form depending on visible digits (ICU-20499)",
                 "currency/RON unit-width-full-name",
@@ -2597,6 +2611,28 @@ public class NumberFormatterApiTest extends CoreTestFmwk {
                 ULocale.forLanguageTag("en-DE"),
                 5.43,
                 "5,43 Swiss francs");
+
+        // TRY has its own pattern in tr-TR.
+        assertFormatSingle(
+                "Turkish long currency (ICU-22955)",
+                "currency/TRY unit-width-full-name",
+                "currency/TRY unit-width-full-name",
+                NumberFormatter.with().unit(TRY).unitWidth(UnitWidth.FULL_NAME),
+                ULocale.forLanguageTag("tr-TR"),
+                5.43,
+                "5,43 Türk lirası");
+
+        assertFormatSingle(
+                "Turkish long currency in compact notation (ICU-22955)",
+                "compact-short currency/TRY unit-width-full-name",
+                "K currency/TRY unit-width-full-name",
+                NumberFormatter.with()
+                        .notation(Notation.compactShort())
+                        .unit(TRY)
+                        .unitWidth(UnitWidth.FULL_NAME),
+                ULocale.forLanguageTag("tr-TR"),
+                5.43,
+                "5,4 Türk lirası");
 
         assertFormatSingle(
                 "Currency spacing in suffix (ICU-20954)",
@@ -4581,8 +4617,6 @@ public class NumberFormatterApiTest extends CoreTestFmwk {
 
     @Test
     public void roundingIncrementRegressionTest() {
-        ULocale locale = ULocale.ENGLISH;
-
         for (int min_fraction_digits = 1; min_fraction_digits < 8; min_fraction_digits++) {
             // pattern is a snprintf pattern string like "precision-increment/%.5f"
             String pattern = String.format("precision-increment/%%.%df", min_fraction_digits);
@@ -4597,8 +4631,6 @@ public class NumberFormatterApiTest extends CoreTestFmwk {
                 }
                 UnlocalizedNumberFormatter f =
                         NumberFormatter.with().precision(Precision.increment(bdIncrement));
-                LocalizedNumberFormatter l = f.locale(locale);
-
                 String skeleton = f.toSkeleton();
 
                 String message =
@@ -6458,6 +6490,7 @@ public class NumberFormatterApiTest extends CoreTestFmwk {
                 NumberFormatter.withLocale(ULocale.FRENCH).precision(Precision.fixedFraction(3));
         Format format = lnf.toFormat();
         FieldPosition fpos = new FieldPosition(NumberFormat.Field.DECIMAL_SEPARATOR);
+        @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
         StringBuffer sb = new StringBuffer();
         format.format(514.23, sb, fpos);
         assertEquals("Should correctly format number", "514,230", sb.toString());

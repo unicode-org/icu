@@ -559,7 +559,7 @@ public class TimeZoneFormatTest extends CoreTestFmwk {
                                                 ? (timeDiff / 60000) * 60000 == 0
                                                 : timeDiff == 0;
                                 if (!bTimeMatch) {
-                                    StringBuffer msg = new StringBuffer();
+                                    StringBuilder msg = new StringBuilder();
                                     msg.append("Time round trip failed for ")
                                             .append("tzid=")
                                             .append(id)
@@ -1349,6 +1349,7 @@ public class TimeZoneFormatTest extends CoreTestFmwk {
     // Tests format(Object, StringBuffer, FieldPosition):StringBuffer method
     // inherited from Format class
     @Test
+    @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
     public void TestInheritedFormat() {
         TimeZone tz = TimeZone.getTimeZone("America/Los_Angeles");
         Calendar cal = Calendar.getInstance(tz);

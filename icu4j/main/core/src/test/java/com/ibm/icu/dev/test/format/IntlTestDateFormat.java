@@ -148,6 +148,7 @@ public class IntlTestDateFormat extends CoreTestFmwk {
         logDebug(fTestName + " Pattern " + s.toPattern());
     }
 
+    @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
     private void tryDate(Date theDate) {
         final int DEPTH = 10;
         Date[] date = new Date[DEPTH];
@@ -243,7 +244,7 @@ public class IntlTestDateFormat extends CoreTestFmwk {
         long count = locales.length;
         logDebug("" + count + " available locales");
         if (locales != null && count != 0) {
-            StringBuffer all = new StringBuffer();
+            StringBuilder all = new StringBuilder();
             for (int i = 0; i < count; ++i) {
                 if (i != 0) all.append(", ");
                 all.append(locales[i].getDisplayName());

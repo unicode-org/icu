@@ -39,10 +39,8 @@ public class SelectFormatAPITest extends CoreTestFmwk {
     /** API tests for equals() method */
     @Test
     public void TestEquals() {
-        SelectFormat selFmt1 = null;
-
         // Check equality for pattern constructed SelectFormats
-        selFmt1 = new SelectFormat(SIMPLE_PATTERN1);
+        SelectFormat selFmt1 = new SelectFormat(SIMPLE_PATTERN1);
         SelectFormat selFmt2 = new SelectFormat(SIMPLE_PATTERN1);
         assertTrue(
                 "Equals test failed while checking equality for "
@@ -67,11 +65,10 @@ public class SelectFormatAPITest extends CoreTestFmwk {
     /** API tests for applyPattern() method */
     @Test
     public void TestApplyPatternToPattern() {
-        SelectFormat selFmt = null;
         String pattern = "masculine{masculineVerbValue} other{otherVerbValue}";
 
         // Check for applyPattern/toPattern
-        selFmt = new SelectFormat(SIMPLE_PATTERN1);
+        SelectFormat selFmt = new SelectFormat(SIMPLE_PATTERN1);
         selFmt.applyPattern(pattern);
         assertEquals(
                 "Failed in applyPattern,toPattern with unexpected output",
@@ -93,10 +90,8 @@ public class SelectFormatAPITest extends CoreTestFmwk {
     /** API tests for toString() method */
     @Test
     public void TestToString() {
-        SelectFormat selFmt = null;
-
         // Check toString for pattern constructed SelectFormat
-        selFmt = new SelectFormat(SIMPLE_PATTERN1);
+        SelectFormat selFmt = new SelectFormat(SIMPLE_PATTERN1);
         String expected = "pattern='feminine {feminineVerbValue1} other{otherVerbValue1}'";
         assertEquals(
                 "Failed in TestToString with unexpected output 2", expected, selFmt.toString());
@@ -142,6 +137,7 @@ public class SelectFormatAPITest extends CoreTestFmwk {
 
         // Check format with appendTo for pattern constructed object
         expected = "AppendHere-otherVerbValue1";
+        @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
         StringBuffer strBuf = new StringBuffer("AppendHere-");
         assertEquals(
                 "Failed in TestFormat with unexpected output 2",
@@ -151,6 +147,7 @@ public class SelectFormatAPITest extends CoreTestFmwk {
         // Check format throws exception on invalid argument.
         boolean threwException = false;
         try {
+            @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
             StringBuffer buf = new StringBuffer("AppendHere-");
             selFmt1.format(0, buf, new FieldPosition(0));
         } catch (IllegalArgumentException e) {

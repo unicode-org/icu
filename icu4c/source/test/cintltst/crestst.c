@@ -36,7 +36,7 @@
 #include "uresimp.h"
 
 static void TestOpenDirect(void);
-static void TestOpenDirectParentFallback(void);
+static void TestOpenDirectExplicitParent(void);
 static void TestFallback(void);
 static void TestTable32(void);
 static void TestFileStream(void);
@@ -116,7 +116,7 @@ void addResourceBundleTest(TestNode** root)
 #if !UCONFIG_NO_FILE_IO && !UCONFIG_NO_LEGACY_CONVERSION
     addTest(root, &TestConstruction1, "tsutil/crestst/TestConstruction1");
     addTest(root, &TestOpenDirect, "tsutil/crestst/TestOpenDirect");
-    addTest(root, &TestOpenDirectParentFallback, "tsutil/crestst/TestOpenDirectParentFallback");
+    addTest(root, &TestOpenDirectExplicitParent, "tsutil/crestst/TestOpenDirectExplicitParent");
     addTest(root, &TestResourceBundles, "tsutil/crestst/TestResourceBundles");
     addTest(root, &TestTable32, "tsutil/crestst/TestTable32");
     addTest(root, &TestFileStream, "tsutil/crestst/TestFileStream");
@@ -655,37 +655,64 @@ TestOpenDirect(void) {
 }
 
 static void
-TestOpenDirectParentFallback(void) {
-    static const char *locales[] = { "nb", "nn" };
+TestOpenDirectExplicitParent(void) {
+    static const char * const locales[] = { "nb", "nn" };
     for (int32_t i = 0; i < UPRV_LENGTHOF(locales); ++i) {
-        // ICU-23536: Opening the bundle directly must not cache the wrong parent.
         if (!ctest_resetICU()) {
             return;
         }
         UErrorCode status = U_ZERO_ERROR;
-        UResourceBundle *bundle = ures_openDirect(NULL, locales[i], &status);
-        if (U_FAILURE(status)) {
-            log_data_err("ures_openDirect(\"%s\") failed: %s\n", locales[i], u_errorName(status));
-            ures_close(bundle);
-            return;
-        }
-
-        // Direct access must still exclude items inherited from the explicit parent, no.
-        ures_getStringByKey(bundle, "ExemplarCharactersNumbers", NULL, &status);
-        if (status != U_MISSING_RESOURCE_ERROR) {
-            log_err("ures_openDirect(\"%s\") inherited a parent item: %s\n",
-                    locales[i], u_errorName(status));
-        }
-        ures_close(bundle);
+        UResourceBundle *direct = ures_openDirect(NULL, locales[i], &status);
+        assertTrue("direct open returns no bundle", direct == NULL);
+        assertIntEquals("direct open rejects explicit parent", U_INVALID_FORMAT_ERROR, status);
+        ures_close(direct);
 
         status = U_ZERO_ERROR;
-        bundle = ures_open(NULL, locales[i], &status);
+        UResourceBundle *bundle = ures_open(NULL, locales[i], &status);
         UResourceBundle *item = ures_getByKey(bundle, "ExemplarCharactersNumbers", NULL, &status);
-        if (assertSuccess("ures_getByKey(ExemplarCharactersNumbers) after ures_openDirect", &status)) {
-            assertEquals("explicit parent after ures_openDirect", "no",
+        if (assertSuccess("ordinary lookup after direct open", &status)) {
+            assertEquals("ordinary lookup still reaches no", "no",
+                         ures_getLocaleByType(item, ULOC_ACTUAL_LOCALE, &status));
+        }
+
+        status = U_ZERO_ERROR;
+        direct = ures_openDirect(NULL, locales[i], &status);
+        assertTrue("warm direct open returns no bundle", direct == NULL);
+        assertIntEquals("warm direct open rejects explicit parent", U_INVALID_FORMAT_ERROR, status);
+        ures_close(direct);
+        ures_close(item);
+        ures_close(bundle);
+    }
+
+    if (!ctest_resetICU()) {
+        return;
+    }
+    UErrorCode status = U_ZERO_ERROR;
+    const char *testData = loadTestData(&status);
+    UResourceBundle *aliases = ures_open(testData, "root", &status);
+    if (assertSuccess("open alias test bundle", &status)) {
+        UResourceBundle *item = ures_getByKey(aliases, "norwegianOwnKey", NULL, &status);
+        if (assertSuccess("alias to a key defined in nn", &status)) {
+            assertEquals("alias uses exact target", "nn",
                          ures_getLocaleByType(item, ULOC_ACTUAL_LOCALE, &status));
         }
         ures_close(item);
+
+        status = U_ZERO_ERROR;
+        item = ures_getByKey(aliases, "norwegianParentKey", NULL, &status);
+        if (assertSuccess("alias lookup can use the target parent", &status)) {
+            assertEquals("alias reaches explicit parent", "no",
+                         ures_getLocaleByType(item, ULOC_ACTUAL_LOCALE, &status));
+        }
+        ures_close(item);
+    }
+    ures_close(aliases);
+
+    static const char * const unchanged[] = { "icuver", "es_MX", "en_150" };
+    for (int32_t i = 0; i < UPRV_LENGTHOF(unchanged); ++i) {
+        UErrorCode status = U_ZERO_ERROR;
+        UResourceBundle *bundle = ures_openDirect(NULL, unchanged[i], &status);
+        assertSuccess(unchanged[i], &status);
         ures_close(bundle);
     }
 }

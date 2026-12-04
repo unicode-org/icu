@@ -21,6 +21,43 @@ import org.junit.runners.JUnit4;
 @RunWith(JUnit4.class)
 public class RBNFParseTest extends CoreTestFmwk {
     @Test
+    public void TestInfinityRuleLiteralText() throws ParseException {
+        RuleBasedNumberFormat formatter =
+                new RuleBasedNumberFormat(
+                        "%default:"
+                                + "-x: minus >>;"
+                                + "Inf: infinite <<;"
+                                + "NaN: not a number >>;"
+                                + "0: =#,##0=;",
+                        Locale.ENGLISH);
+
+        assertEquals("finite formatting", "1", formatter.format(1.0));
+        assertEquals(
+                "infinity rule text is literal",
+                "infinite <<",
+                formatter.format(Double.POSITIVE_INFINITY));
+        assertEquals(
+                "negative-infinity rule text is literal",
+                "minus infinite <<",
+                formatter.format(Double.NEGATIVE_INFINITY));
+        assertEquals("NaN rule text is literal", "not a number >>", formatter.format(Double.NaN));
+
+        assertEquals(
+                "parse infinite <<",
+                Double.POSITIVE_INFINITY,
+                formatter.parse("infinite <<").doubleValue(),
+                0.0);
+        assertEquals(
+                "parse minus infinite <<",
+                Double.NEGATIVE_INFINITY,
+                formatter.parse("minus infinite <<").doubleValue(),
+                0.0);
+        assertTrue(
+                "parse not a number >>",
+                Double.isNaN(formatter.parse("not a number >>").doubleValue()));
+    }
+
+    @Test
     public void TestParse() {
 
         // these rules make no sense but behave rationally
@@ -165,9 +202,8 @@ public class RBNFParseTest extends CoreTestFmwk {
     @Test
     public void TestParseRuleDescriptorOverflow23002() {
         try {
-            RuleBasedNumberFormat rbnf =
-                    new RuleBasedNumberFormat(
-                            "0110110/300113001103000113001103000110i/3013033:", new Locale("as"));
+            new RuleBasedNumberFormat(
+                    "0110110/300113001103000113001103000110i/3013033:", new Locale("as"));
         } catch (IllegalArgumentException e) {
             return;
         }
@@ -195,13 +231,13 @@ public class RBNFParseTest extends CoreTestFmwk {
     @Test
     public void Test23184EmptyRuleSet() {
         try {
-            RuleBasedNumberFormat rbnf = new RuleBasedNumberFormat("x00:>%>>;%;<0<<", Locale.US);
+            new RuleBasedNumberFormat("x00:>%>>;%;<0<<", Locale.US);
             errln("Failed: should throw IllegalArgumentException");
         } catch (IllegalArgumentException e) {
             // success!
         }
         try {
-            RuleBasedNumberFormat rbnf = new RuleBasedNumberFormat("x00:>%>>;%:;<0<<", Locale.US);
+            new RuleBasedNumberFormat("x00:>%>>;%:;<0<<", Locale.US);
             errln("Failed: should throw IllegalArgumentException");
         } catch (IllegalArgumentException e) {
             // success!
@@ -211,7 +247,7 @@ public class RBNFParseTest extends CoreTestFmwk {
     @Test
     public void TestNullRuleSet() {
         try {
-            RuleBasedNumberFormat rbnf = new RuleBasedNumberFormat("x00:a>>>b>#>", Locale.US);
+            new RuleBasedNumberFormat("x00:a>>>b>#>", Locale.US);
             errln("Failed: should throw IllegalArgumentException");
         } catch (IllegalArgumentException e) {
             // success!
@@ -221,7 +257,7 @@ public class RBNFParseTest extends CoreTestFmwk {
     @Test
     public void TestDividedByZero() {
         try {
-            RuleBasedNumberFormat rbnf = new RuleBasedNumberFormat("7060920374060940374/4:[]");
+            new RuleBasedNumberFormat("7060920374060940374/4:[]");
             errln("Failed: should throw IllegalArgumentException");
         } catch (IllegalArgumentException e) {
             // success!

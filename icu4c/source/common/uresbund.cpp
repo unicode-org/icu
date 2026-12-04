@@ -194,7 +194,9 @@ enum UResOpenType {
      *
      * This is used for supplemental (non-locale) data.
      */
-    URES_OPEN_DIRECT
+    URES_OPEN_DIRECT,
+    // Open the exact bundle for internal callers that need its parent chain.
+    URES_OPEN_DIRECT_WITH_PARENTS
 };
 typedef enum UResOpenType UResOpenType;
 
@@ -294,7 +296,7 @@ static bool getParentLocaleID(char *name, const char *origName, UResOpenType ope
  *  Some code had assumed that locale IDs with '_' could not have a non-root parent.
  *  We may want a better way of doing this.
  */
-static UBool mayHaveParent(char *name) {
+static UBool mayHaveParent(const char *name) {
     return (name[0] != 0 && uprv_strstr("nb nn",name) != nullptr);
 }
 
@@ -963,7 +965,7 @@ finish:
  * the requested bundle does not have the "nofallback" flag.
  */
 static UResourceDataEntry *
-entryOpenDirect(const char* path, const char* localeID, UErrorCode* status) {
+entryOpenDirect(const char* path, const char* localeID, UResOpenType openType, UErrorCode* status) {
     initCache(status);
     if(U_FAILURE(*status)) {
         return nullptr;
@@ -991,18 +993,38 @@ entryOpenDirect(const char* path, const char* localeID, UErrorCode* status) {
         r = nullptr;
     }
 
+    // The exact bundle may have a language-level parent that chopLocale() cannot find.
+    bool hasExplicitParent = false;
+    if (r != nullptr && !r->fData.noFallback && mayHaveParent(localeID) &&
+            res_getResource(&r->fData, "%%ParentIsRoot") == RES_BOGUS) {
+        Resource parent = res_getResource(&r->fData, "%%Parent");
+        int32_t length = 0;
+        const char16_t* name = res_getStringNoTrace(&r->fData, parent, &length);
+        hasExplicitParent = name != nullptr && length > 0 &&
+                (length != 4 || u_strncmp(name, u"root", 4) != 0);
+        if (hasExplicitParent && openType == URES_OPEN_DIRECT) {
+            r->fCountExisting--;
+            *status = U_INVALID_FORMAT_ERROR;
+            return nullptr;
+        }
+    }
+
     // Some code depends on the ures_openDirect() bundle to have a parent bundle chain,
     // unless it is marked with "nofallback".
     UResourceDataEntry *t1 = r;
-    if(r != nullptr && uprv_strcmp(r->fName, kRootLocaleName) != 0 &&  // not root
+    if(r != nullptr && uprv_strcmp(localeID, kRootLocaleName) != 0 &&  // not root
             r->fParent == nullptr && !r->fData.noFallback &&
             uprv_strlen(localeID) < ULOC_FULLNAME_CAPACITY) {
         char name[ULOC_FULLNAME_CAPACITY];
         uprv_strcpy(name, localeID);
-        if(!chopLocale(name)) {
+        bool lookForParent = chopLocale(name) && uprv_strcmp(name, kRootLocaleName) != 0;
+        if (hasExplicitParent) {
+            // Alias resolution uses the parent chain after opening the exact target.
             uprv_strcpy(name, kRootLocaleName);
+            lookForParent = true;
         }
-        if(loadParentsExceptRoot(t1, name, UPRV_LENGTHOF(name), false, nullptr, status)) {
+        if (!lookForParent || loadParentsExceptRoot(t1, name, UPRV_LENGTHOF(name),
+                                                    false, nullptr, status)) {
             if(uprv_strcmp(t1->fName, kRootLocaleName) != 0 && t1->fParent == nullptr) {
                 insertRootBundle(t1, status);
             }
@@ -1150,6 +1172,13 @@ ures_close(UResourceBundle* resB)
     ures_closeBundle(resB, true);
 }
 
+static UResourceBundle*
+ures_openWithType(UResourceBundle* r U_LIFETIME_BOUND,
+                  const char* path,
+                  const char* localeID,
+                  UResOpenType openType,
+                  UErrorCode* status);
+
 namespace {
 
 UResourceBundle* init_resb_result(UResourceDataEntry* dataEntry,
@@ -1261,8 +1290,7 @@ getAliasTargetAsResourceBundle(const ResourceData& resData,
         dataEntry = validLocaleDataEntry;
     } else {
         UErrorCode intStatus = U_ZERO_ERROR;
-        // TODO: Shouldn't we use ures_open() for locale data bundles (!noFallback)?
-        mainRes.adoptInstead(ures_openDirect(path, locale, &intStatus));
+        mainRes.adoptInstead(ures_openWithType(nullptr, path, locale, URES_OPEN_DIRECT_WITH_PARENTS, &intStatus));
         if(U_FAILURE(intStatus)) {
             // We failed to open the resource bundle we're aliasing to.
             *status = intStatus;
@@ -2777,7 +2805,8 @@ ures_openWithType(UResourceBundle* r U_LIFETIME_BOUND,
     }
 
     UResourceDataEntry *entry;
-    if(openType != URES_OPEN_DIRECT) {
+    bool exactBundle = openType == URES_OPEN_DIRECT || openType == URES_OPEN_DIRECT_WITH_PARENTS;
+    if (!exactBundle) {
         if (localeID == nullptr) {
             localeID = uloc_getDefault();
         }
@@ -2789,7 +2818,7 @@ ures_openWithType(UResourceBundle* r U_LIFETIME_BOUND,
         }
         entry = entryOpen(path, canonLocaleID.data(), openType, status);
     } else {
-        entry = entryOpenDirect(path, localeID, status);
+        entry = entryOpenDirect(path, localeID, openType, status);
     }
     if(U_FAILURE(*status)) {
         return nullptr;
@@ -2816,7 +2845,7 @@ ures_openWithType(UResourceBundle* r U_LIFETIME_BOUND,
     ures_setIsStackObject(r, isStackObject);
 
     r->fValidLocaleDataEntry = r->fData = entry;
-    r->fHasFallback = openType != URES_OPEN_DIRECT && !r->getResData().noFallback;
+    r->fHasFallback = !exactBundle && !r->getResData().noFallback;
     r->fIsTopLevel = true;
     r->fRes = r->getResData().rootRes;
     r->fSize = res_countArrayItems(&r->getResData(), r->fRes);
@@ -2864,7 +2893,7 @@ ures_openFillIn(UResourceBundle *r, const char* path,
 }
 
 /**
- * Same as ures_openDirect(), but uses the fill-in parameter and does not allocate a new bundle.
+ * Open the exact bundle for internal callers without allocating the result object.
  */
 U_CAPI void U_EXPORT2
 ures_openDirectFillIn(UResourceBundle *r, const char* path, const char* localeID, UErrorCode* status) {
@@ -2872,7 +2901,7 @@ ures_openDirectFillIn(UResourceBundle *r, const char* path, const char* localeID
         *status = U_ILLEGAL_ARGUMENT_ERROR;
         return;
     }
-    ures_openWithType(r, path, localeID, URES_OPEN_DIRECT, status);
+    ures_openWithType(r, path, localeID, URES_OPEN_DIRECT_WITH_PARENTS, status);
 }
 
 /**
