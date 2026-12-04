@@ -536,17 +536,17 @@ as needed. (Hopefully none misticketed at this point...)
 
 Then punt remaining tickets marked for this release:
 
-1.  In Jira, search for all tickets with Project=ICU, Fix Version=<this
-    release>, Status≠Done.
+1.  In Jira, search for all tickets with
+    Project=ICU, Fix Version=`<this release>`, Status≠Done.
 2.  Go to Bulk Edit ("..." menu in the upper right corner)
 3.  Select all
 4.  Edit fields:
     1.  Fix Version: replace all with "future"
-    2.  Labels: add "punt<this release>" (e.g., "punt63")
+    2.  Labels: add "`punt<this release>`" (e.g., "punt63")
     3.  No email notifications
 5.  Confirm bulk edit
 6.  Send a courtesy email to the team with a Jira query URL for the
-    Label="punt<this release>" tickets.
+    Label="`punt<this release>`" tickets.
 
 After punting, please also update the "To-Do for Next ICU Release" widget on
 Jira.
