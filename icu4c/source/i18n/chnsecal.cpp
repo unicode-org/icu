@@ -349,8 +349,9 @@ int64_t ChineseCalendar::handleComputeMonthStartWithLeap(int32_t eyear, int32_t 
     // If the month is out of range, adjust it into range, and
     // modify the extended year value accordingly.
     if (month < 0 || month > 11) {
-        if (uprv_add32_overflow(eyear, ClockMath::floorDivide(month, 12, &month), &eyear)) {
-            status = U_ILLEGAL_ARGUMENT_ERROR;
+        if (auto ey = Int32(eyear, status) + ClockMath::floorDivide(month, 12, &month); ey.ok()) {
+            eyear = ey.get();
+        } else {
             return 0;
         }
     }
@@ -378,13 +379,9 @@ int64_t ChineseCalendar::handleComputeMonthStartWithLeap(int32_t eyear, int32_t 
            return 0;
         }
     }
-    int32_t julianDay;
-    if (uprv_add32_overflow(newMoon-1, kEpochStartAsJulianDay, &julianDay)) {
-        status = U_ILLEGAL_ARGUMENT_ERROR;
-        return 0;
-    }
-
-    return julianDay;
+    auto julianDay = Int32(newMoon - 1, status) + kEpochStartAsJulianDay;
+    return julianDay.get();
+    // 0 if .notOk()
 }
 
 
@@ -471,8 +468,9 @@ struct RollMonthInfo rollMonth(const TimeZone* timeZone, int32_t amount, int32_t
     // Now do the standard roll computation on month, with the
     // allowed range of 0..n-1, where n is 12 or 13.
     int32_t numberOfMonths = hasLeapMonthBetweenWinterSolstices ? 13 : 12; // Months in this year
-    if (uprv_add32_overflow(amount, month, &amount)) {
-        status = U_ILLEGAL_ARGUMENT_ERROR;
+    if (auto rolled = Int32(amount, status) + month; rolled.ok()) {
+        amount = rolled.get();
+    } else {
         return output;
     }
     output.newMoon = amount % numberOfMonths;
@@ -783,20 +781,17 @@ struct MonthInfo computeMonthInfo(
         return output;
     }
     if (days < solsticeAfter) {
-        int32_t gprevious_year;
-        if (uprv_add32_overflow(gyear, -1, &gprevious_year)) {
-            status = U_ILLEGAL_ARGUMENT_ERROR;
-            return output;
+        if (auto gprevious_year = Int32(gyear, status) - 1; gprevious_year.ok()) {
+            solsticeBefore = winterSolstice(setting, gprevious_year.get(), status);
         }
-        solsticeBefore = winterSolstice(setting, gprevious_year, status);
     } else {
         solsticeBefore = solsticeAfter;
-        int32_t gnext_year;
-        if (uprv_add32_overflow(gyear, 1, &gnext_year)) {
-            status = U_ILLEGAL_ARGUMENT_ERROR;
-            return output;
+        if (auto gnext_year = Int32(gyear, status) + 1; gnext_year.ok()) {
+            solsticeAfter = winterSolstice(setting, gnext_year.get(), status);
         }
-        solsticeAfter = winterSolstice(setting, gnext_year, status);
+    }
+    if (U_FAILURE(status)) {
+        return output;
     }
     if (!(solsticeBefore <= days && days < solsticeAfter)) {
         status = U_ILLEGAL_ARGUMENT_ERROR;
@@ -826,12 +821,9 @@ struct MonthInfo computeMonthInfo(
         return output;
     }
     if (days < theNewYear) {
-        int32_t gprevious_year;
-        if (uprv_add32_overflow(gyear, -1, &gprevious_year)) {
-            status = U_ILLEGAL_ARGUMENT_ERROR;
-            return output;
+        if (auto gprevious_year = Int32(gyear, status) - 1; gprevious_year.ok()) {
+            theNewYear = newYear(setting, gprevious_year.get(), status);
         }
-        theNewYear = newYear(setting, gprevious_year, status);
         if (U_FAILURE(status)) {
             return output;
         }
@@ -886,8 +878,9 @@ void ChineseCalendar::handleComputeFields(int32_t julianDay, UErrorCode & status
         return;
     }
     int32_t days;
-    if (uprv_add32_overflow(julianDay, -kEpochStartAsJulianDay, &days)) {
-        status = U_ILLEGAL_ARGUMENT_ERROR;
+    if (auto d = Int32(julianDay, status) - kEpochStartAsJulianDay; d.ok()) {
+        days = d.get();
+    } else {
         return;
     }
     int32_t gyear = getGregorianYear();
@@ -904,11 +897,10 @@ void ChineseCalendar::handleComputeFields(int32_t julianDay, UErrorCode & status
     hasLeapMonthBetweenWinterSolstices = monthInfo.hasLeapMonthBetweenWinterSolstices;
 
     // Extended year and cycle year is based on the epoch year
-    int32_t eyear;
-    int32_t cycle_year;
-    if (uprv_add32_overflow(gyear, -CHINESE_EPOCH_YEAR, &eyear) ||
-        uprv_add32_overflow(gyear, -CYCLE_EPOCH, &cycle_year)) {
-        status = U_ILLEGAL_ARGUMENT_ERROR;
+    auto gy = Int32(gyear, status);
+    auto ey = gy - CHINESE_EPOCH_YEAR;
+    auto cy = gy - CYCLE_EPOCH;
+    if (cy.notOk()) {
         return;
     }
     // In C++, computeMonthInfo returns 1-based month numbers (1=Month 1, 11=Month 11),
@@ -918,12 +910,13 @@ void ChineseCalendar::handleComputeFields(int32_t julianDay, UErrorCode & status
     if (monthInfo.month < 11 ||
         gmonth >= UCAL_JULY) {
         // forward to next year
-        if (uprv_add32_overflow(eyear, 1, &eyear) ||
-            uprv_add32_overflow(cycle_year, 1, &cycle_year)) {
-            status = U_ILLEGAL_ARGUMENT_ERROR;
+        ++ey;
+        if ((++cy).notOk()) {
             return;
         }
     }
+    int32_t eyear = ey.get();
+    int32_t cycle_year = cy.get();
     int32_t dayOfMonth = days - monthInfo.thisMoon + 1;
 
     // 0->0,60  1->1,1  60->1,60  61->2,1  etc.
@@ -939,12 +932,9 @@ void ChineseCalendar::handleComputeFields(int32_t julianDay, UErrorCode & status
        return;
     }
     if (days < theNewYear) {
-        int32_t gprevious_year;
-        if (uprv_add32_overflow(gyear, -1, &gprevious_year)) {
-            status = U_ILLEGAL_ARGUMENT_ERROR;
-            return;
+        if (auto gprevious_year = gy - 1; gprevious_year.ok()) {
+            theNewYear = newYear(setting, gprevious_year.get(), status);
         }
-        theNewYear = newYear(setting, gprevious_year, status);
     }
     if (U_FAILURE(status)) {
        return;
@@ -1006,13 +996,8 @@ int32_t newYear(const icu::ChineseCalendar::Setting& setting,
     }
 
     if (cacheValue == 0) {
-
-        int32_t gprevious_year;
-        if (uprv_add32_overflow(gyear, -1, &gprevious_year)) {
-            status = U_ILLEGAL_ARGUMENT_ERROR;
-            return 0;
-        }
-        int32_t solsticeBefore= winterSolstice(setting, gprevious_year, status);
+        auto gprevious_year = Int32(gyear, status) - 1;
+        int32_t solsticeBefore= winterSolstice(setting, gprevious_year.get(), status);
         int32_t solsticeAfter = winterSolstice(setting, gyear, status);
         int32_t newMoon1 = newMoonNear(timeZone, solsticeBefore + 1, true, status);
         int32_t newMoon2 = newMoonNear(timeZone, newMoon1 + SYNODIC_GAP, true, status);
@@ -1078,17 +1063,15 @@ void ChineseCalendar::offsetMonth(int32_t newMoon, int32_t dayOfMonth, int32_t d
     }
 
     // Find the target dayOfMonth
-    int32_t jd;
-    if (uprv_add32_overflow(newMoon, kEpochStartAsJulianDay - 1, &jd) ||
-        uprv_add32_overflow(jd, dayOfMonth, &jd)) {
-        status = U_ILLEGAL_ARGUMENT_ERROR;
+    auto jd = Int32(newMoon, status) + (kEpochStartAsJulianDay - 1) + dayOfMonth;
+    if (jd.notOk()) {
         return;
     }
 
     // Pin the dayOfMonth.  In this calendar all months are 29 or 30 days
     // so pinning just means handling dayOfMonth 30.
     if (dayOfMonth > 29) {
-        set(UCAL_JULIAN_DAY, jd-1);
+        set(UCAL_JULIAN_DAY, jd.get() - 1);
         // TODO Fix this.  We really shouldn't ever have to
         // explicitly call complete().  This is either a bug in
         // this method, in ChineseCalendar, or in
@@ -1097,10 +1080,10 @@ void ChineseCalendar::offsetMonth(int32_t newMoon, int32_t dayOfMonth, int32_t d
         if (U_FAILURE(status)) return;
         if (getActualMaximum(UCAL_DAY_OF_MONTH, status) >= dayOfMonth) {
             if (U_FAILURE(status)) return;
-            set(UCAL_JULIAN_DAY, jd);
+            set(UCAL_JULIAN_DAY, jd.get());
         }
     } else {
-        set(UCAL_JULIAN_DAY, jd);
+        set(UCAL_JULIAN_DAY, jd.get());
     }
 }
 
