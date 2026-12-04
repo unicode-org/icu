@@ -4362,4 +4362,211 @@ public class DateIntervalFormatTest extends CoreTestFmwk {
             }
         }
     }
+
+    @Test
+    public void testTicket23656() {
+        // Non-root locales must not inherit intervalFormatItem patterns from root.
+        {
+            ULocale frChineseLoc = ULocale.forLanguageTag("fr-u-ca-chinese");
+            DateIntervalInfo frChinese = new DateIntervalInfo(frChineseLoc);
+            assertNull(
+                    "fr-u-ca-chinese must not inherit y/y from root",
+                    frChinese.getIntervalPattern("y", Calendar.YEAR));
+            assertNull(
+                    "fr-u-ca-chinese must not inherit yMd/d from root",
+                    frChinese.getIntervalPattern("yMd", Calendar.DATE));
+            assertEquals(
+                    "fr-u-ca-chinese fallback pattern",
+                    "{0}\u2009\u2013\u2009{1}",
+                    frChinese.getFallbackIntervalPattern());
+
+            DateIntervalFormat dif = DateIntervalFormat.getInstance("yMd", frChineseLoc);
+            Calendar cal1 = Calendar.getInstance(TimeZone.GMT_ZONE, frChineseLoc);
+            Calendar cal2 = Calendar.getInstance(TimeZone.GMT_ZONE, frChineseLoc);
+            // 2024-01-10 UTC and 2024-01-12 UTC
+            cal1.setTimeInMillis(1704844800000L);
+            cal2.setTimeInMillis(1705017600000L);
+            @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
+            StringBuffer formatted = new StringBuffer();
+            dif.format(cal1, cal2, formatted, DontCareFieldPosition.INSTANCE);
+            assertEquals(
+                    "fr-u-ca-chinese yMd should use fallback with French d/M/y",
+                    "29/11/40\u2009\u2013\u20092/12/40",
+                    formatted.toString());
+
+            // Combined date+time formatting when fIntervalPatterns is empty must produce single
+            // date + time range on the same day, both on initial creation and on cache hit.
+            cal1.setTimeInMillis(1704880800000L); // 2024-01-10 10:00 UTC
+            cal2.setTimeInMillis(1704888000000L); // 2024-01-10 12:00 UTC
+            for (int run = 0; run < 2; run++) {
+                DateIntervalFormat difDateTime =
+                        DateIntervalFormat.getInstance("yMdHm", frChineseLoc);
+                formatted.setLength(0);
+                difDateTime.format(cal1, cal2, formatted, DontCareFieldPosition.INSTANCE);
+                assertEquals(
+                        "fr-u-ca-chinese yMdHm same-day run " + run,
+                        "29/11/40, 10:00\u2009\u2013\u200912:00",
+                        formatted.toString());
+            }
+
+            // Date+hour skeleton without minutes on same day differing only in minutes must not
+            // crash when fIntervalPatterns is empty.
+            cal1.setTimeInMillis(1704880800000L); // 2024-01-10 10:00 UTC
+            cal2.setTimeInMillis(1704882600000L); // 2024-01-10 10:30 UTC
+            DateIntervalFormat difDateHour = DateIntervalFormat.getInstance("yMdH", frChineseLoc);
+            formatted.setLength(0);
+            difDateHour.format(cal1, cal2, formatted, DontCareFieldPosition.INSTANCE);
+            assertEquals(
+                    "fr-u-ca-chinese yMdH same-hour minute diff",
+                    "29/11/40 10",
+                    formatted.toString());
+        }
+
+        // dangi aliases chinese in root; fr has no chinese interval patterns, so dangi gets none.
+        {
+            ULocale frDangiLoc = ULocale.forLanguageTag("fr-u-ca-dangi");
+            DateIntervalInfo frDangi = new DateIntervalInfo(frDangiLoc);
+            assertNull(
+                    "fr-u-ca-dangi must not inherit y/y from root",
+                    frDangi.getIntervalPattern("y", Calendar.YEAR));
+
+            DateIntervalFormat dif = DateIntervalFormat.getInstance("yMd", frDangiLoc);
+            Calendar cal1 = Calendar.getInstance(TimeZone.GMT_ZONE, frDangiLoc);
+            Calendar cal2 = Calendar.getInstance(TimeZone.GMT_ZONE, frDangiLoc);
+            cal1.setTimeInMillis(1704844800000L);
+            cal2.setTimeInMillis(1705017600000L);
+            @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
+            StringBuffer formatted = new StringBuffer();
+            dif.format(cal1, cal2, formatted, DontCareFieldPosition.INSTANCE);
+            assertEquals(
+                    "fr-u-ca-dangi yMd fallback",
+                    "29/11/40\u2009\u2013\u20092/12/40",
+                    formatted.toString());
+        }
+
+        // Non-root locales without intervalFormatItem data:
+        // - agq: has calendar/gregorian and calendar/generic without intervalFormatItem
+        // - agq-CM: empty child bundle inheriting from agq
+        // - agq-u-ca-chinese: calendar absent from agq, so lookup jumps straight to root
+        // - uz-Cyrl: %%Parent{"root"} locale without intervalFormatItem
+        for (String tag : new String[] {"agq", "agq-CM", "agq-u-ca-chinese", "uz-Cyrl"}) {
+            DateIntervalInfo info = new DateIntervalInfo(ULocale.forLanguageTag(tag));
+            assertNull(
+                    tag + " must not inherit y/y from root",
+                    info.getIntervalPattern("y", Calendar.YEAR));
+            assertFalse(
+                    tag + " should still inherit fallback pattern",
+                    info.getFallbackIntervalPattern().isEmpty());
+        }
+
+        // End-to-end formatting on agq (empty fIntervalPatterns) with yMd and yMdH.
+        {
+            ULocale agqLoc = ULocale.forLanguageTag("agq");
+            Calendar cal1 = Calendar.getInstance(TimeZone.GMT_ZONE, agqLoc);
+            Calendar cal2 = Calendar.getInstance(TimeZone.GMT_ZONE, agqLoc);
+            cal1.setTimeInMillis(1704844800000L);
+            cal2.setTimeInMillis(1705017600000L);
+            @SuppressWarnings("JdkObsolete") // StringBuffer required by public API
+            StringBuffer formatted = new StringBuffer();
+            DateIntervalFormat.getInstance("yMd", agqLoc)
+                    .format(cal1, cal2, formatted, DontCareFieldPosition.INSTANCE);
+            assertEquals(
+                    "agq yMd fallback",
+                    "10/1/2024\u2009\u2013\u200912/1/2024",
+                    formatted.toString());
+
+            cal1.setTimeInMillis(1704880800000L);
+            cal2.setTimeInMillis(1704882600000L);
+            formatted.setLength(0);
+            DateIntervalFormat.getInstance("yMdH", agqLoc)
+                    .format(cal1, cal2, formatted, DontCareFieldPosition.INSTANCE);
+            assertFalse("agq yMdH should produce non-empty output", formatted.length() == 0);
+        }
+
+        // Calendar aliases in root must still resolve to the non-root locale's target calendar.
+        {
+            DateIntervalInfo frBuddhist =
+                    new DateIntervalInfo(ULocale.forLanguageTag("fr-u-ca-buddhist"));
+            DateIntervalInfo.PatternInfo pattern =
+                    frBuddhist.getIntervalPattern("y", Calendar.YEAR);
+            assertNotNull(
+                    "fr-u-ca-buddhist should inherit y/y from fr generic via root alias", pattern);
+            assertEquals(
+                    "fr-u-ca-buddhist y/y pattern",
+                    "y\u2009\u2013\u2009y G",
+                    pattern.getFirstPart() + pattern.getSecondPart());
+
+            DateIntervalInfo frIslamicCivil =
+                    new DateIntervalInfo(ULocale.forLanguageTag("fr-u-ca-islamic-civil"));
+            pattern = frIslamicCivil.getIntervalPattern("y", Calendar.YEAR);
+            assertNotNull(
+                    "fr-u-ca-islamic-civil should inherit y/y via 2-hop root alias", pattern);
+            assertEquals(
+                    "fr-u-ca-islamic-civil y/y pattern",
+                    "y\u2009\u2013\u2009y G",
+                    pattern.getFirstPart() + pattern.getSecondPart());
+
+            DateIntervalInfo zhDangi =
+                    new DateIntervalInfo(ULocale.forLanguageTag("zh-u-ca-dangi"));
+            assertNotNull(
+                    "zh-u-ca-dangi should inherit y/y from zh chinese via root alias",
+                    zhDangi.getIntervalPattern("y", Calendar.YEAR));
+
+            DateIntervalInfo zhBuddhist =
+                    new DateIntervalInfo(ULocale.forLanguageTag("zh-u-ca-buddhist"));
+            pattern = zhBuddhist.getIntervalPattern("MMM", Calendar.MONTH);
+            assertNotNull("zh-u-ca-buddhist should keep its own MMM/M override", pattern);
+            assertEquals(
+                    "zh-u-ca-buddhist MMM/M override",
+                    "MMM \u2013 MMM",
+                    pattern.getFirstPart() + pattern.getSecondPart());
+            assertNotNull(
+                    "zh-u-ca-buddhist should inherit y/y from zh generic via root alias",
+                    zhBuddhist.getIntervalPattern("y", Calendar.YEAR));
+        }
+
+        // Non-root parent fallback must still work.
+        {
+            DateIntervalInfo enGb = new DateIntervalInfo(ULocale.forLanguageTag("en-GB"));
+            assertNotNull(
+                    "en-GB should inherit yMd/d from non-root parent chain",
+                    enGb.getIntervalPattern("yMd", Calendar.DATE));
+        }
+
+        // Explicit root/und locales must retain root's own intervalFormatItem patterns, including
+        // through calendar aliases.
+        for (ULocale rootLoc :
+                new ULocale[] {
+                    ULocale.ROOT, new ULocale("root"), ULocale.forLanguageTag("und"),
+                }) {
+            DateIntervalInfo rootInfo = new DateIntervalInfo(rootLoc);
+            DateIntervalInfo.PatternInfo pattern = rootInfo.getIntervalPattern("y", Calendar.YEAR);
+            assertNotNull("root/und should keep its own gregorian y/y pattern", pattern);
+            assertEquals(
+                    "root/und gregorian y/y",
+                    "y\u2013y",
+                    pattern.getFirstPart() + pattern.getSecondPart());
+        }
+        {
+            DateIntervalInfo undChinese =
+                    new DateIntervalInfo(ULocale.forLanguageTag("und-u-ca-chinese"));
+            DateIntervalInfo.PatternInfo pattern =
+                    undChinese.getIntervalPattern("y", Calendar.YEAR);
+            assertNotNull("und-u-ca-chinese should keep root chinese y/y pattern", pattern);
+            assertEquals(
+                    "und-u-ca-chinese y/y",
+                    "U\u2013U",
+                    pattern.getFirstPart() + pattern.getSecondPart());
+
+            DateIntervalInfo undBuddhist =
+                    new DateIntervalInfo(ULocale.forLanguageTag("und-u-ca-buddhist"));
+            pattern = undBuddhist.getIntervalPattern("y", Calendar.YEAR);
+            assertNotNull(
+                    "und-u-ca-buddhist should follow root alias to root generic y/y", pattern);
+            assertEquals(
+                    "und-u-ca-buddhist y/y",
+                    "G y\u2013y",
+                    pattern.getFirstPart() + pattern.getSecondPart());
+        }
+    }
 }
