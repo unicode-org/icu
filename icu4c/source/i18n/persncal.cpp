@@ -28,6 +28,7 @@
 #include "cmemory.h"
 #include "ucln_in.h"
 #include "unicode/uniset.h"
+#include "safe32.h"
 
 static const int16_t kPersianNumDays[]
 = {0,31,62,93,124,155,186,216,246,276,306,336}; // 0-based, for day-in-year
@@ -231,8 +232,9 @@ int64_t PersianCalendar::handleComputeMonthStart(int32_t eyear, int32_t month, U
     // If the month is out of range, adjust it into range, and
     // modify the extended year value accordingly.
     if (month < 0 || month > 11) {
-        if (uprv_add32_overflow(eyear, ClockMath::floorDivide(month, 12, &month), &eyear)) {
-            status = U_ILLEGAL_ARGUMENT_ERROR;
+        if (auto ey = Int32(eyear, status) + ClockMath::floorDivide(month, 12, &month); ey.ok()) {
+            eyear = ey.get();
+        } else {
             return 0;
         }
     }

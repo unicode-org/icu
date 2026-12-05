@@ -27,6 +27,7 @@
 #include "astro.h" // CalendarCache
 #include "uhash.h"
 #include "ucln_in.h"
+#include "safe32.h"
 
 // Hebrew Calendar implementation
 
@@ -240,8 +241,10 @@ void HebrewCalendar::add(UCalendarDateFields field, int32_t amount, UErrorCode& 
               // up the iteration, we first fast forward in the multiple of 235
               // months for 19 years before the iteration which check the leap year.
               if (month >= MONTHS_IN_CYCLE) {
-                  if (uprv_add32_overflow(year, (month / MONTHS_IN_CYCLE) * YEARS_IN_CYCLE, &year)) {
-                      status = U_ILLEGAL_ARGUMENT_ERROR;
+                  if (auto yr = Int32(year, status) + ((month / MONTHS_IN_CYCLE) * YEARS_IN_CYCLE);
+                        yr.ok()) {
+                      year = yr.get();
+                  } else {
                       return;
                   }
                   month %= MONTHS_IN_CYCLE;
@@ -265,8 +268,10 @@ void HebrewCalendar::add(UCalendarDateFields field, int32_t amount, UErrorCode& 
               // up the iteration, we first fast forward in the multiple of 235
               // months for 19 years before the iteration which check the leap year.
               if (month <= -MONTHS_IN_CYCLE) {
-                  if (uprv_add32_overflow(year, (month / MONTHS_IN_CYCLE) * YEARS_IN_CYCLE, &year)) {
-                      status = U_ILLEGAL_ARGUMENT_ERROR;
+                  if (auto yr = Int32(year, status) + ((month / MONTHS_IN_CYCLE) * YEARS_IN_CYCLE);
+                        yr.ok()) {
+                      year = yr.get();
+                  } else {
                       return;
                   }
                   month %= MONTHS_IN_CYCLE;
@@ -747,24 +752,32 @@ int64_t HebrewCalendar::handleComputeMonthStart(
     // The month could be in large value, we first roll 235 months to 19 years
     // before the while loop.
     if (month <= -MONTHS_IN_CYCLE || month >= MONTHS_IN_CYCLE) {
-        if (uprv_add32_overflow(eyear, (month / MONTHS_IN_CYCLE) * YEARS_IN_CYCLE, &eyear)) {
-            status = U_ILLEGAL_ARGUMENT_ERROR;
+        if (auto ey = Int32(eyear, status) + ((month / MONTHS_IN_CYCLE) * YEARS_IN_CYCLE);
+                ey.ok()) {
+            eyear = ey.get();
+        } else {
             return 0;
         }
         month %= MONTHS_IN_CYCLE;
     }
     while (month < 0) {
-        if (uprv_add32_overflow(eyear, -1, &eyear) ||
-            uprv_add32_overflow(month, monthsInYear(eyear), &month)) {
-            status = U_ILLEGAL_ARGUMENT_ERROR;
+        auto ey = Int32(eyear, status) - 1;
+        auto mo = Int32(month, status) + monthsInYear(ey.get());
+        if (mo.ok()) {
+            eyear = ey.get();
+            month = mo.get();
+        } else {
             return 0;
         }
     }
     // Careful: allow 0..12 in all years
     while (month > 12) {
-        if (uprv_add32_overflow(month, -monthsInYear(eyear), &month) ||
-            uprv_add32_overflow(eyear, 1, &eyear)) {
-            status = U_ILLEGAL_ARGUMENT_ERROR;
+        auto mo = Int32(month, status) - monthsInYear(eyear);
+        auto ey = Int32(eyear, status) + 1;
+        if (ey.ok()) {
+            month = mo.get();
+            eyear = ey.get();
+        } else {
             return 0;
         }
     }
@@ -848,8 +861,8 @@ int32_t HebrewCalendar::internalGetMonth(UErrorCode& status) const {
         if (isLeapYear(year) || ordinalMonth <= ADAR_1) {
             return ordinalMonth;
         }
-        if (!uprv_add32_overflow(ordinalMonth, 1, &ordinalMonth)) {
-            return ordinalMonth;
+        if (auto ord = Int32(ordinalMonth, INTERNAL_ERROR) + 1; ord.ok()) {
+            return ord.get();
         }
     }
     return Calendar::internalGetMonth(status);

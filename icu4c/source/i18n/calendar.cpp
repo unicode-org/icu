@@ -64,6 +64,7 @@
 #include "unifiedcache.h"
 #include "ulocimp.h"
 #include "charstr.h"
+#include "safe32.h"
 
 #if !UCONFIG_NO_SERVICE
 static icu::ICULocaleService* gService = nullptr;
@@ -1239,24 +1240,17 @@ Calendar::set(int32_t year, int32_t month, int32_t date, int32_t hour, int32_t m
 int32_t Calendar::getRelatedYear(UErrorCode &status) const
 {
     int32_t year = get(UCAL_EXTENDED_YEAR, status);
-    if (U_FAILURE(status)) {
-        return 0;
-    }
-    if (uprv_add32_overflow(year, getRelatedYearDifference(), &year)) {
-        status = U_ILLEGAL_ARGUMENT_ERROR;
-        return 0;
-    }
-    return year;
+    return (Int32(year, status) + getRelatedYearDifference()).get();
+    // 0 if .notOk()
 }
 
 // -------------------------------------
 void Calendar::setRelatedYear(int32_t year)
 {
     // set extended year
-    if (uprv_add32_overflow(year, -getRelatedYearDifference(), &year)) {
-        return;
+    if (auto yr = Int32(year, INTERNAL_ERROR) - getRelatedYearDifference(); yr.ok()) {
+        set(UCAL_EXTENDED_YEAR, yr.get());
     }
-    set(UCAL_EXTENDED_YEAR, year);
 }
 
 int32_t Calendar::getRelatedYearDifference() const {
@@ -1538,12 +1532,9 @@ uint8_t Calendar::julianDayToDayOfWeek(int32_t julian)
 * method to perform a Gregorian calendar millis->fields computation.
 */
 void Calendar::computeGregorianFields(int32_t julianDay, UErrorCode& ec) {
-    if (U_FAILURE(ec)) {
-        return;
-    }
-    if (uprv_add32_overflow(
-            julianDay, -kEpochStartAsJulianDay, &julianDay)) {
-        ec = U_ILLEGAL_ARGUMENT_ERROR;
+    if (auto jd = Int32(julianDay, ec) - kEpochStartAsJulianDay; jd.ok()) {
+        julianDay = jd.get();
+    } else {
         return;
     }
     int8_t dayOfWeek;
@@ -1815,15 +1806,16 @@ void Calendar::roll(UCalendarDateFields field, int32_t amount, UErrorCode& statu
             //   which calendars have era 0 years that go backwards.
             int32_t era = internalGet(UCAL_ERA);
             if (era == 0 && isEra0CountingBackward()) {
-                if (uprv_mul32_overflow(amount, -1, &amount)) {
-                    status = U_ILLEGAL_ARGUMENT_ERROR;
+                if (auto inverse = Int32(amount, status) * (-1); inverse.ok()) {
+                    amount = inverse.get();
+                } else {
                     return;
                 }
             }
             int32_t newYear;
-            if (uprv_add32_overflow(
-                amount, internalGet(field), &newYear)) {
-                status = U_ILLEGAL_ARGUMENT_ERROR;
+            if (auto ny = Int32(amount, status) + internalGet(field); ny.ok()) {
+                newYear = ny.get();
+            } else {
                 return;
             }
             if (era > 0 || newYear >= 1) {
@@ -1856,9 +1848,9 @@ void Calendar::roll(UCalendarDateFields field, int32_t amount, UErrorCode& statu
 
     case UCAL_EXTENDED_YEAR:
         // Rolling the year can involve pinning the DAY_OF_MONTH.
-        if (uprv_add32_overflow(
-            amount, internalGet(field), &amount)) {
-            status = U_ILLEGAL_ARGUMENT_ERROR;
+        if (auto rolled = Int32(amount, status) + internalGet(field); rolled.ok()) {
+            amount = rolled.get();
+        } else {
             return;
         }
         set(field, amount);
@@ -2074,9 +2066,9 @@ void Calendar::roll(UCalendarDateFields field, int32_t amount, UErrorCode& statu
             return;
         }
     case UCAL_JULIAN_DAY:
-        if (uprv_add32_overflow(
-            amount, internalGet(field), &amount)) {
-            status = U_ILLEGAL_ARGUMENT_ERROR;
+        if (auto rolled = Int32(amount, status) + internalGet(field); rolled.ok()) {
+            amount = rolled.get();
+        } else {
             return;
         }
         set(field, amount);
@@ -2137,15 +2129,9 @@ void Calendar::add(UCalendarDateFields field, int32_t amount, UErrorCode& status
     switch (field) {
     case UCAL_ERA:
       {
-        int32_t era = get(UCAL_ERA, status);
-        if (U_FAILURE(status)) {
-            return;
+        if (auto era = Int32(get(UCAL_ERA, status), status) + amount; era.ok()) {
+            set(UCAL_ERA, era.get());
         }
-        if (uprv_add32_overflow(era, amount, &era)) {
-            status = U_ILLEGAL_ARGUMENT_ERROR;
-            return;
-        }
-        set(UCAL_ERA, era);
         pinField(UCAL_ERA, status);
         return;
       }
@@ -2161,10 +2147,11 @@ void Calendar::add(UCalendarDateFields field, int32_t amount, UErrorCode& status
         //   we would still need to handle UCAL_YEAR_WOY as below, might as well
         //   also handle UCAL_YEAR the same way.
         if (get(UCAL_ERA, status) == 0 && isEra0CountingBackward()) {
-          if (uprv_mul32_overflow(amount, -1, &amount)) {
-              status = U_ILLEGAL_ARGUMENT_ERROR;
-              return;
-          }
+            if (auto inverse = Int32(amount, status) * (-1); inverse.ok()) {
+                amount = inverse.get();
+            } else {
+                return;
+            }
         }
       }
       // Fall through into normal handling
@@ -2175,17 +2162,11 @@ void Calendar::add(UCalendarDateFields field, int32_t amount, UErrorCode& status
       {
         UBool oldLenient = isLenient();
         setLenient(true);
-        int32_t value = get(field, status);
-        if (U_FAILURE(status)) {
-            return;
+        if (auto value = Int32(get(field, status), status) + amount; value.ok()) {
+            set(field, value.get());
+            pinField(UCAL_DAY_OF_MONTH, status);
         }
-        if (uprv_add32_overflow(value, amount, &value)) {
-            status = U_ILLEGAL_ARGUMENT_ERROR;
-            return;
-        }
-        set(field, value);
-
-        pinField(UCAL_DAY_OF_MONTH, status);
+        // else reset oldLenient
         if(oldLenient==false) {
           complete(status); /* force recalculate */
           setLenient(oldLenient);
@@ -3438,24 +3419,14 @@ int32_t Calendar::handleComputeJulianDay(UCalendarDateFields bestField, UErrorCo
             dayOfMonth = internalGet(UCAL_DAY_OF_MONTH,1);
         } else {
             dayOfMonth = getDefaultDayInMonth(year, month, status);
-            if (U_FAILURE(status)) {
-               return 0;
-            }
         }
-        if (uprv_add32_overflow(dayOfMonth, julianDay, &dayOfMonth)) {
-            status = U_ILLEGAL_ARGUMENT_ERROR;
-            return 0;
-        }
-        return dayOfMonth;
+        return (Int32(dayOfMonth, status) + julianDay).get();
+        // 0 if .notOk()
     }
 
     if (bestField == UCAL_DAY_OF_YEAR) {
-        int32_t result;
-        if (uprv_add32_overflow(internalGet(UCAL_DAY_OF_YEAR), julianDay, &result)) {
-            status = U_ILLEGAL_ARGUMENT_ERROR;
-            return 0;
-        }
-        return result;
+        return (Int32(internalGet(UCAL_DAY_OF_YEAR), status) + julianDay).get();
+        // 0 if .notOk()
     }
 
     int32_t firstDayOfWeek = getFirstDayOfWeek(); // Localized fdw
@@ -3497,10 +3468,9 @@ int32_t Calendar::handleComputeJulianDay(UCalendarDateFields bestField, UErrorCo
         // negative.
         int32_t dim = internalGet(UCAL_DAY_OF_WEEK_IN_MONTH, 1);
         if (dim >= 0) {
-            int32_t temp;
-            if (uprv_mul32_overflow(7, dim - 1, &temp)  ||
-                uprv_add32_overflow(date, temp, &date)) {
-                status = U_ILLEGAL_ARGUMENT_ERROR;
+            if (auto newDate = 7 * Int32(dim - 1, status) + date; newDate.ok()) {
+                date = newDate.get();
+            } else {
                 return 0;
             }
 
@@ -3513,14 +3483,9 @@ int32_t Calendar::handleComputeJulianDay(UCalendarDateFields bestField, UErrorCo
             // values < -1 are technically disallowed.
             int32_t m = internalGetMonth(UCAL_JANUARY, status);
             int32_t monthLength = handleGetMonthLength(year, m, status);
-            if (U_FAILURE(status)) {
-                return 0;
-            }
-            int32_t temp;
-            if (uprv_add32_overflow((monthLength - date) / 7, dim+1, &temp) ||
-                uprv_mul32_overflow(temp, 7, &temp) ||
-                uprv_add32_overflow(date, temp, &date)) {
-                status = U_ILLEGAL_ARGUMENT_ERROR;
+            if (auto d = (Int32((monthLength - date) / 7, status) + dim + 1) * 7 + date; d.ok()) {
+                date = d.get();
+            } else {
                 return 0;
             }
         }
@@ -3583,10 +3548,9 @@ int32_t Calendar::handleComputeJulianDay(UCalendarDateFields bestField, UErrorCo
                     }
 
                     // Now adjust for the week number.
-                    int32_t weeks;
-                    if (uprv_mul32_overflow(woy-1, 7, &weeks) ||
-                        uprv_add32_overflow(weeks, testDate, &testDate)) {
-                        status = U_ILLEGAL_ARGUMENT_ERROR;
+                    if (auto weeks = Int32(woy - 1, status) * 7, td = weeks + testDate; td.ok()) {
+                        testDate = td.get();
+                    } else {
                         return 0;
                     }
 
@@ -3594,19 +3558,18 @@ int32_t Calendar::handleComputeJulianDay(UCalendarDateFields bestField, UErrorCo
                     fprintf(stderr, "%s:%d - y=%d, y-1=%d doy%d, njd%d (C.F. %d)\n",
                         __FILE__, __LINE__, year, year-1, testDate, julianDay+testDate, nextJulianDay);
 #endif
-                    if (uprv_add32_overflow(julianDay, testDate, &testDate)) {
-                        status = U_ILLEGAL_ARGUMENT_ERROR;
+                    if (auto td = Int32(julianDay, status) + testDate; td.ok()) {
+                        testDate = td.get();
+                    } else {
                         return 0;
                     }
 
                     if(testDate > nextJulianDay) { // is it past Dec 31?  (nextJulianDay is day BEFORE year+1's  Jan 1)
                         // Fire up the calculating engines.. retry YWOY = (year-1)
-                        int32_t prevYear;
-                        if (uprv_add32_overflow(year, -1, &prevYear)) {
-                            status = U_ILLEGAL_ARGUMENT_ERROR;
-                            return 0;
+                        if (auto prevYear = Int32(year, status) - 1; prevYear.ok()) {
+                            // jd before Jan 1 of previous year
+                            julianDay = handleComputeMonthStart(prevYear.get(), 0, false, status);
                         }
-                        julianDay = handleComputeMonthStart(prevYear, 0, false, status); // jd before Jan 1 of previous year
                         if (U_FAILURE(status)) {
                             return 0;
                         }
@@ -3635,20 +3598,16 @@ int32_t Calendar::handleComputeJulianDay(UCalendarDateFields bestField, UErrorCo
         }
 
         // Now adjust for the week number.
-        int32_t weeks = internalGet(bestField);
-        if (uprv_add32_overflow(weeks, -1, &weeks) ||
-            uprv_mul32_overflow(7, weeks, &weeks) ||
-            uprv_add32_overflow(date, weeks, &date)) {
-            status = U_ILLEGAL_ARGUMENT_ERROR;
+        if (auto weeks = (Int32(internalGet(bestField), status) - 1) * 7, d = date + weeks;
+                d.ok()) {
+            date = d.get();
+        } else {
             return 0;
         }
     }
 
-    if (uprv_add32_overflow(julianDay, date, &julianDay)) {
-        status = U_ILLEGAL_ARGUMENT_ERROR;
-        return 0;
-    }
-    return julianDay;
+    return (Int32(julianDay, status) + date).get();
+    // 0 if .notOk()
 }
 
 int32_t
@@ -3674,21 +3633,18 @@ int32_t Calendar::getLocalDOW(UErrorCode& status)
     int32_t dowLocal = 0;
     switch (resolveFields(kDOWPrecedence)) {
     case UCAL_DAY_OF_WEEK:
-        dowLocal = internalGet(UCAL_DAY_OF_WEEK);
-        if (uprv_add32_overflow(dowLocal, -fFirstDayOfWeek, &dowLocal)) {
-            status = U_ILLEGAL_ARGUMENT_ERROR;
-            return 0;
-        }
+        dowLocal =
+            (Int32(internalGet(UCAL_DAY_OF_WEEK), status) -
+            static_cast<int32_t>(fFirstDayOfWeek)).get();
         break;
     case UCAL_DOW_LOCAL:
-        dowLocal = internalGet(UCAL_DOW_LOCAL);
-        if (uprv_add32_overflow(dowLocal, -1, &dowLocal)) {
-            status = U_ILLEGAL_ARGUMENT_ERROR;
-            return 0;
-        }
+        dowLocal = (Int32(internalGet(UCAL_DOW_LOCAL), status) - 1).get();
         break;
     default:
         break;
+    }
+    if (U_FAILURE(status)) {
+        return 0;
     }
     dowLocal = dowLocal % 7;
     if (dowLocal < 0) {
@@ -3717,12 +3673,11 @@ int32_t Calendar::handleGetExtendedYearFromWeekFields(int32_t yearWoy, int32_t w
     }
     int32_t firstDayOfWeek = getFirstDayOfWeek(); // Localized fdw
     int32_t jan1Start = handleComputeMonthStart(yearWoy, 0, false, status);
-    int32_t yearWoyPlus1;
-    if (uprv_add32_overflow(yearWoy, 1, &yearWoyPlus1)) {
-        status = U_ILLEGAL_ARGUMENT_ERROR;
-        return 0;
+    // next year's Jan1 start
+    int32_t nextJan1Start;
+    if (auto yearWoyPlus1 = Int32(yearWoy, status) + 1; yearWoyPlus1.ok()) {
+        nextJan1Start = handleComputeMonthStart(yearWoyPlus1.get(), 0, false, status);
     }
-    int32_t nextJan1Start = handleComputeMonthStart(yearWoyPlus1, 0, false, status); // next year's Jan1 start
     if (U_FAILURE(status)) {
         return 0;
     }
@@ -3831,12 +3786,11 @@ int32_t Calendar::handleGetExtendedYearFromWeekFields(int32_t yearWoy, int32_t w
 
 int32_t Calendar::handleGetMonthLength(int32_t extendedYear, int32_t month, UErrorCode& status) const
 {
-    int32_t nextMonth;
-    if (uprv_add32_overflow(month, 1, &nextMonth)) {
-        status = U_ILLEGAL_ARGUMENT_ERROR;
+    auto nextMonth = Int32(month, status) + 1;
+    if (nextMonth.notOk()) {
         return 0;
     }
-    return handleComputeMonthStart(extendedYear, nextMonth, true, status) -
+    return handleComputeMonthStart(extendedYear, nextMonth.get(), true, status) -
         handleComputeMonthStart(extendedYear, month, true, status);
 }
 

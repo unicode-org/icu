@@ -1107,4 +1107,12 @@ void Safe32Test::testSafe32() {
         auto i3 = 0 - i;
         bad(WHERE, i3);
     }
+    {
+        // operator++ (pre-increment)
+        auto n = NonNeg32(INT32_MAX - 1, INTERNAL_ERROR);
+        ++n;
+        good(WHERE, n, INT32_MAX);
+        ++n;
+        bad(WHERE, n);
+    }
 }

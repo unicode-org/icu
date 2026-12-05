@@ -10,6 +10,7 @@
 #include "unicode/ustring.h"
 #include "unicode/utf16.h"
 #include "unicode/unum.h" // for UNumberFormatFields literals
+#include "safe32.h"
 
 namespace {
 
@@ -291,7 +292,9 @@ int32_t FormattedStringBuilder::prepareForInsertHelper(int32_t index, int32_t co
     char16_t *oldChars = getCharPtr();
     Field *oldFields = getFieldPtr();
     int32_t newLength;
-    if (uprv_add32_overflow(fLength, count, &newLength)) {
+    if (auto sum = NonNeg32(fLength, status) + count; sum.ok()) {
+        newLength = sum.get();
+    } else {
         status = U_INPUT_TOO_LONG_ERROR;
         return -1;
     }
