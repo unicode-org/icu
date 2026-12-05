@@ -340,6 +340,7 @@ public: // package
     void Test22962BuddhistOverflow();
     void Test22633IndianOverflow();
     void Test22633IslamicUmalquraOverflow();
+    void Test23631IslamicUmalquraMonthLengthOutOfRange();
     void Test22633PersianOverflow();
     void Test22633HebrewOverflow();
     void Test22633AMPMOverflow();

@@ -591,7 +591,7 @@ public class IslamicCalendar extends Calendar {
 
         @Override
         public int monthLength(int year, int month) {
-            if (year < UMALQURA_YEAR_START || year > UMALQURA_YEAR_END) {
+            if (year < UMALQURA_YEAR_START || year > UMALQURA_YEAR_END || month < 0 || month > 11) {
                 return CIVIL_ALGORITHM.monthLength(year, month);
             }
             int index = (year - UMALQURA_YEAR_START); // calculate year offset into bit map array
