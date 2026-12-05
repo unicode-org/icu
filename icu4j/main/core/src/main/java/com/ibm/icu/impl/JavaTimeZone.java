@@ -32,7 +32,10 @@ public class JavaTimeZone extends TimeZone implements Cloneable {
     private static final TreeSet<String> AVAILABLESET;
 
     private java.util.TimeZone javatz;
-    private transient java.util.Calendar javacal;
+    // This "protects" javacal, because synchronizing on non-final fields is not safe.
+    // See errorprone https://errorprone.info/bugpattern/SynchronizeOnNonFinalField
+    private static final transient Object javacalSync = new Object();
+    private transient java.util.Calendar javacal; // use javacalSync to synchronize
     private static Method mObservesDaylightTime;
 
     static {
@@ -116,7 +119,7 @@ public class JavaTimeZone extends TimeZone implements Cloneable {
      */
     @Override
     public void getOffset(long date, boolean local, int[] offsets) {
-        synchronized (javacal) {
+        synchronized (javacalSync) {
             if (local) {
                 int fields[] = new int[6];
                 Grego.timeToFields(date, fields);

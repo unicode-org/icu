@@ -399,7 +399,7 @@ public class HolidayCalendarDemo extends DemoApplet {
         }
 
         public void add(int field, int delta) {
-            synchronized (fCalendar) {
+            synchronized (fCalendarSync) {
                 fCalendar.setTime(fStartOfMonth);
                 fCalendar.add(field, delta);
                 fStartOfMonth = fCalendar.getTime();
@@ -421,7 +421,7 @@ public class HolidayCalendarDemo extends DemoApplet {
         }
 
         private Date startOfMonth(Date dateInMonth) {
-            synchronized (fCalendar) {
+            synchronized (fCalendarSync) {
                 fCalendar.setTime(dateInMonth); // TODO: synchronization
 
                 int era = fCalendar.get(Calendar.ERA);
@@ -648,7 +648,10 @@ public class HolidayCalendarDemo extends DemoApplet {
 
         // Important state variables
         private Locale fCalendarLocale; // Whose calendar
-        private Calendar fCalendar; // Calendar for calculations
+        // This "protects" fCalendar, because synchronizing on non-final fields is not safe.
+        // See errorprone https://errorprone.info/bugpattern/SynchronizeOnNonFinalField
+        private final Object fCalendarSync = new Object();
+        private Calendar fCalendar; // Calendar for calculations, use fCalendarSync to synchronize
 
         private Locale fDisplayLocale; // How to display it
         private DateFormatSymbols fSymbols; // Symbols for drawing
