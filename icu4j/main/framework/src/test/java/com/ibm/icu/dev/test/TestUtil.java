@@ -126,7 +126,7 @@ public final class TestUtil {
     }
 
     static class TestThread extends Thread {
-        Lock lock;
+        final Lock lock;
         Runnable target;
 
         TestThread(Lock lock, Runnable target) {
