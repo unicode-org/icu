@@ -197,6 +197,7 @@ void CalendarTest::runIndexedTest( int32_t index, UBool exec, const char* &name,
     TESTCASE_AUTO(Test22962BuddhistOverflow);
     TESTCASE_AUTO(Test22633IndianOverflow);
     TESTCASE_AUTO(Test22633IslamicUmalquraOverflow);
+    TESTCASE_AUTO(Test23631IslamicUmalquraMonthLengthOutOfRange);
     TESTCASE_AUTO(Test22633PersianOverflow);
     TESTCASE_AUTO(Test22633HebrewOverflow);
     TESTCASE_AUTO(Test22633AMPMOverflow);
@@ -5726,6 +5727,58 @@ void CalendarTest::Test22633IslamicUmalquraOverflow() {
     LocalPointer<Calendar> cal(Calendar::createInstance(Locale("en@calendar=islamic-umalqura"), status), status);
     U_ASSERT(U_SUCCESS(status));
     cal->roll(UCAL_YEAR, -134404585, status);
+    assertTrue("Should return success", U_SUCCESS(status));
+}
+
+namespace {
+
+// Subclass exposing the protected handleGetMonthLength() so that the
+// ICU-23631 regression test below can call it directly with out-of-range
+// months. Framework callers can pass months outside 0..11 (for example
+// Calendar::validateField() passes the raw internalGetMonth() value), but
+// field normalization makes the resulting month length unobservable
+// through the public API in a normal build.
+class IslamicUmalquraCalendarWithExposedMonthLength : public IslamicUmalquraCalendar {
+public:
+    IslamicUmalquraCalendarWithExposedMonthLength(const Locale& locale, UErrorCode& status)
+        : IslamicUmalquraCalendar(locale, status) {}
+    using IslamicUmalquraCalendar::handleGetMonthLength;
+};
+
+}  // namespace
+
+void CalendarTest::Test23631IslamicUmalquraMonthLengthOutOfRange() {
+    // ICU-23631: IslamicUmalquraCalendar::handleGetMonthLength() used to
+    // compute the month-length table bit mask as 1 << (11 - month) without
+    // validating month. For a month outside 0..11 that is undefined
+    // behavior (a negative shift for month 12) or reads a bit above the
+    // twelve table bits (negative months), and returned 29 in practice.
+    // Out-of-range months must instead fall back to the Islamic civil
+    // calculation: 29 + (month + 1) % 2, plus one day for month 11 in a
+    // civil leap year.
+    UErrorCode status = U_ZERO_ERROR;
+    IslamicUmalquraCalendarWithExposedMonthLength cal(
+        Locale("en@calendar=islamic-umalqura"), status);
+    if (failure(status, "construct IslamicUmalquraCalendar")) {
+        return;
+    }
+    // In-range months still come from the Umalqura table.
+    // Year 1444 AH has the table entry 0x595.
+    static const int32_t kExpected1444[12] =
+        {29, 30, 29, 30, 30, 29, 29, 30, 29, 30, 29, 30};
+    for (int32_t month = 0; month < 12; month++) {
+        assertEquals("handleGetMonthLength(1444, in-range month)",
+                     kExpected1444[month],
+                     cal.handleGetMonthLength(1444, month, status));
+    }
+    // Out-of-range months use the civil fallback. Without the fix, the
+    // month 12 and month -2 cases both returned 29.
+    assertEquals("handleGetMonthLength(1444, 12) civil fallback",
+                 30, cal.handleGetMonthLength(1444, 12, status));
+    assertEquals("handleGetMonthLength(1444, -2) civil fallback",
+                 28, cal.handleGetMonthLength(1444, -2, status));
+    assertEquals("handleGetMonthLength(1444, -1) civil fallback",
+                 29, cal.handleGetMonthLength(1444, -1, status));
     assertTrue("Should return success", U_SUCCESS(status));
 }
 

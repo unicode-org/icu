@@ -334,6 +334,45 @@ public class IslamicTest extends CalendarTestFmwk {
         verifyType(newIslamicUmalqura(), "islamic-umalqura");
     }
 
+    /** Subclass exposing the protected handleGetMonthLength() for the ICU-23631 test below. */
+    private static class IslamicCalendarWithExposedMonthLength extends IslamicCalendar {
+        IslamicCalendarWithExposedMonthLength() {
+            setCalculationType(CalculationType.ISLAMIC_UMALQURA);
+        }
+
+        int getMonthLength(int extendedYear, int month) {
+            return handleGetMonthLength(extendedYear, month);
+        }
+    }
+
+    @Test
+    public void Test23631UmalquraMonthLengthOutOfRange() {
+        // ICU-23631: The Umalqura algorithm's monthLength() used to compute
+        // the month-length table bit mask as 1 << (11 - month) without
+        // validating month, returning 29 for every out-of-range month.
+        // Out-of-range months must instead fall back to the civil
+        // calculation: 30 for even months and 29 for odd months, plus one
+        // day for DHU_AL_HIJJAH in a civil leap year.
+        IslamicCalendarWithExposedMonthLength cal = new IslamicCalendarWithExposedMonthLength();
+        // In-range months still come from the Umalqura table.
+        // Year 1444 AH has the table entry 0x595.
+        int[] expected1444 = {29, 30, 29, 30, 30, 29, 29, 30, 29, 30, 29, 30};
+        for (int month = 0; month < 12; month++) {
+            assertEquals(
+                    "handleGetMonthLength(1444, in-range month)",
+                    expected1444[month],
+                    cal.getMonthLength(1444, month));
+        }
+        // Out-of-range months use the civil fallback. Without the fix, the
+        // month 12 and month -2 cases both returned 29.
+        assertEquals(
+                "handleGetMonthLength(1444, 12) civil fallback", 30, cal.getMonthLength(1444, 12));
+        assertEquals(
+                "handleGetMonthLength(1444, -2) civil fallback", 30, cal.getMonthLength(1444, -2));
+        assertEquals(
+                "handleGetMonthLength(1444, -1) civil fallback", 29, cal.getMonthLength(1444, -1));
+    }
+
     private void setAndTestCalendar(IslamicCalendar cal, int initMonth, int initDay, int initYear) {
         cal.clear();
         cal.setLenient(false);
