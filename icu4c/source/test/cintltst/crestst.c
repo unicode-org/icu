@@ -710,7 +710,7 @@ TestOpenDirectExplicitParent(void) {
 
     static const char * const unchanged[] = { "icuver", "es_MX", "en_150" };
     for (int32_t i = 0; i < UPRV_LENGTHOF(unchanged); ++i) {
-        UErrorCode status = U_ZERO_ERROR;
+        status = U_ZERO_ERROR;
         UResourceBundle *bundle = ures_openDirect(NULL, unchanged[i], &status);
         assertSuccess(unchanged[i], &status);
         ures_close(bundle);
