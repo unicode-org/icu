@@ -1050,7 +1050,14 @@ int32_t  RuleBasedBreakIterator::getRuleStatus() const {
     // fLastRuleStatusIndex indexes to the start of the appropriate status record
     //                                                 (the number of status values.)
     //   This function returns the last (largest) of the array of status values.
-    int32_t  idx = fRuleStatusIndex + fData->fRuleStatusTable[fRuleStatusIndex];
+    if (fRuleStatusIndex < 0 || fRuleStatusIndex >= fData->fStatusMaxIdx) {
+        return 0;
+    }
+    int32_t  count = fData->fRuleStatusTable[fRuleStatusIndex];
+    int32_t  idx   = fRuleStatusIndex + count;
+    if (count < 0 || idx < fRuleStatusIndex || idx >= fData->fStatusMaxIdx) {
+        return 0;
+    }
     int32_t  tagVal = fData->fRuleStatusTable[idx];
 
     return tagVal;
@@ -1063,7 +1070,15 @@ int32_t RuleBasedBreakIterator::getRuleStatusVec(
         return 0;
     }
 
+    if (fRuleStatusIndex < 0 || fRuleStatusIndex >= fData->fStatusMaxIdx) {
+       if (fillInVec != nullptr && capacity > 0) { fillInVec[0] = 0; }
+        return 1;
+    }
     int32_t  numVals = fData->fRuleStatusTable[fRuleStatusIndex];
+    if (numVals < 0 || numVals >= fData->fStatusMaxIdx - fRuleStatusIndex) {
+        if (fillInVec != nullptr && capacity > 0) { fillInVec[0] = 0; }
+        return 1;
+    }
     int32_t  numValsToCopy = numVals;
     if (numVals > capacity) {
         status = U_BUFFER_OVERFLOW_ERROR;
