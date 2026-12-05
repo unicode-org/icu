@@ -384,9 +384,13 @@ public class DateIntervalInfo implements Cloneable, Freezable<DateIntervalInfo>,
         // Alias handling
         String nextCalendarType;
 
+        // Whether the requested locale resolved to root/und
+        private final boolean isRootLocale;
+
         // Constructor
-        public DateIntervalSink(DateIntervalInfo dateIntervalInfo) {
+        public DateIntervalSink(DateIntervalInfo dateIntervalInfo, boolean isRootLocale) {
             this.dateIntervalInfo = dateIntervalInfo;
+            this.isRootLocale = isRootLocale;
         }
 
         @Override
@@ -405,6 +409,11 @@ public class DateIntervalInfo implements Cloneable, Freezable<DateIntervalInfo>,
                     break;
 
                 } else if (value.getType() == ICUResourceBundle.TABLE) {
+                    // Per UTS #35 Part 4, intervalFormatItem patterns do not inherit from root
+                    // for non-root locales. Root's calendar aliases (above) are still followed.
+                    if (noFallback && !isRootLocale) {
+                        break;
+                    }
                     // Iterate over all the skeletons in the 'intervalFormat' table.
                     UResource.Table skeletonData = value.getTable();
                     for (int j = 0; skeletonData.getKeyAndValue(j, key, value); j++) {
@@ -548,11 +557,11 @@ public class DateIntervalInfo implements Cloneable, Freezable<DateIntervalInfo>,
                 calendarTypeToUse = "gregorian"; // fallback
             }
 
-            // Instantiate the sink to process the data and the resource bundle
-            DateIntervalSink sink = new DateIntervalSink(this);
+            // Instantiate the resource bundle and the sink to process the data
             ICUResourceBundle resource =
                     (ICUResourceBundle)
                             UResourceBundle.getBundleInstance(ICUData.ICU_BASE_NAME, locale);
+            DateIntervalSink sink = new DateIntervalSink(this, resource.isRoot());
 
             // Get the fallback pattern
             String fallbackPattern =
@@ -1005,6 +1014,9 @@ public class DateIntervalInfo implements Cloneable, Freezable<DateIntervalInfo>,
      *            the best match and the input skeleton
      */
     DateIntervalFormat.BestMatchInfo getBestSkeleton(String inputSkeleton) {
+        if (fIntervalPatterns.isEmpty()) {
+            return new DateIntervalFormat.BestMatchInfo("", -1);
+        }
         String bestSkeleton = inputSkeleton;
         int[] inputSkeletonFieldWidth = new int[58];
         int[] skeletonFieldWidth = new int[58];
