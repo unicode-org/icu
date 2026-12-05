@@ -22,6 +22,7 @@ import java.nio.charset.CoderResult;
 class CharsetUTF7 extends CharsetICU {
     private static final String IMAP_NAME = "IMAP-mailbox-name";
     private boolean useIMAP;
+    private int version;
     protected byte[] fromUSubstitution = new byte[] {0x3F};
 
     public CharsetUTF7(String icuCanonicalName, String javaCanonicalName, String[] aliases) {
@@ -34,6 +35,23 @@ class CharsetUTF7 extends CharsetICU {
 
         if (icuCanonicalName.equals(IMAP_NAME)) {
             useIMAP = true;
+        }
+
+        int versionIndex = icuCanonicalName.indexOf(UConverterConstants.OPTION_VERSION_STRING);
+        if (versionIndex > 0) {
+            int start = versionIndex + UConverterConstants.OPTION_VERSION_STRING.length();
+            int end = icuCanonicalName.indexOf(UConverterConstants.OPTION_SEP_CHAR, start);
+            String versionStr =
+                    (end < 0)
+                            ? icuCanonicalName.substring(start)
+                            : icuCanonicalName.substring(start, end);
+            version = Integer.parseInt(versionStr);
+            if (version < 0 || version > 1) {
+                throw new IllegalArgumentException(
+                        "Unsupported UTF-7 version: " + icuCanonicalName);
+            }
+        } else {
+            version = 0;
         }
     }
 
@@ -219,7 +237,7 @@ class CharsetUTF7 extends CharsetICU {
         @Override
         protected void implReset() {
             super.implReset();
-            toUnicodeStatus = (toUnicodeStatus & 0xf0000000) | 0x1000000;
+            toUnicodeStatus = 0x1000000;
         }
 
         @Override
@@ -553,7 +571,7 @@ class CharsetUTF7 extends CharsetICU {
         @Override
         protected void implReset() {
             super.implReset();
-            fromUnicodeStatus = (fromUnicodeStatus & 0xf0000000) | 0x1000000;
+            fromUnicodeStatus = ((version & 0xf) << 28) | 0x1000000;
         }
 
         @Override
