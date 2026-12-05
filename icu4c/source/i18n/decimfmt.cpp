@@ -133,7 +133,9 @@ void DecimalFormat::setParseAllInput(UNumberFormatAttributeValue value) {
 #endif
 
 DecimalFormat&
-DecimalFormat::setAttribute(UNumberFormatAttribute attr, int32_t newValue, UErrorCode& status) {
+DecimalFormat::setAttribute(UNumberFormatAttribute attr,
+                            int32_t newValue,
+                            UErrorCode& status) U_LIFETIME_BOUND {
     if (U_FAILURE(status)) { return *this; }
 
     if (fields == nullptr) {
@@ -451,7 +453,7 @@ DecimalFormat::DecimalFormat(const DecimalFormat& source) : NumberFormat(source)
     touch(status);
 }
 
-DecimalFormat& DecimalFormat::operator=(const DecimalFormat& rhs) {
+DecimalFormat& DecimalFormat::operator=(const DecimalFormat& rhs) U_LIFETIME_BOUND {
     // guard against self-assignment
     if (this == &rhs) {
         return *this;
@@ -510,7 +512,10 @@ bool DecimalFormat::operator==(const Format& other) const {
     return fields->properties == otherDF->fields->properties && *getDecimalFormatSymbols() == *otherDF->getDecimalFormatSymbols();
 }
 
-UnicodeString& DecimalFormat::format(double number, UnicodeString& appendTo, FieldPosition& pos) const {
+UnicodeString&
+DecimalFormat::format(double number,
+                      UnicodeString& appendTo U_LIFETIME_BOUND,
+                      FieldPosition& pos) const {
     if (fields == nullptr) {
         appendTo.setToBogus();
         return appendTo;
@@ -528,8 +533,11 @@ UnicodeString& DecimalFormat::format(double number, UnicodeString& appendTo, Fie
     return appendTo;
 }
 
-UnicodeString& DecimalFormat::format(double number, UnicodeString& appendTo, FieldPosition& pos,
-                                     UErrorCode& status) const {
+UnicodeString&
+DecimalFormat::format(double number,
+                      UnicodeString& appendTo U_LIFETIME_BOUND,
+                      FieldPosition& pos,
+                      UErrorCode& status) const {
     if (U_FAILURE(status)) {
         return appendTo; // don't overwrite status if it's already a failure.
     }
@@ -552,7 +560,9 @@ UnicodeString& DecimalFormat::format(double number, UnicodeString& appendTo, Fie
 }
 
 UnicodeString&
-DecimalFormat::format(double number, UnicodeString& appendTo, FieldPositionIterator* posIter,
+DecimalFormat::format(double number,
+                      UnicodeString& appendTo U_LIFETIME_BOUND,
+                      FieldPositionIterator* posIter,
                       UErrorCode& status) const {
     if (U_FAILURE(status)) {
         return appendTo; // don't overwrite status if it's already a failure.
@@ -575,22 +585,33 @@ DecimalFormat::format(double number, UnicodeString& appendTo, FieldPositionItera
     return appendTo;
 }
 
-UnicodeString& DecimalFormat::format(int32_t number, UnicodeString& appendTo, FieldPosition& pos) const {
+UnicodeString&
+DecimalFormat::format(int32_t number,
+                      UnicodeString& appendTo U_LIFETIME_BOUND,
+                      FieldPosition& pos) const {
     return format(static_cast<int64_t> (number), appendTo, pos);
 }
 
-UnicodeString& DecimalFormat::format(int32_t number, UnicodeString& appendTo, FieldPosition& pos,
-                                     UErrorCode& status) const {
+UnicodeString&
+DecimalFormat::format(int32_t number,
+                      UnicodeString& appendTo U_LIFETIME_BOUND,
+                      FieldPosition& pos,
+                      UErrorCode& status) const {
     return format(static_cast<int64_t> (number), appendTo, pos, status);
 }
 
 UnicodeString&
-DecimalFormat::format(int32_t number, UnicodeString& appendTo, FieldPositionIterator* posIter,
+DecimalFormat::format(int32_t number,
+                      UnicodeString& appendTo U_LIFETIME_BOUND,
+                      FieldPositionIterator* posIter,
                       UErrorCode& status) const {
     return format(static_cast<int64_t> (number), appendTo, posIter, status);
 }
 
-UnicodeString& DecimalFormat::format(int64_t number, UnicodeString& appendTo, FieldPosition& pos) const {
+UnicodeString&
+DecimalFormat::format(int64_t number,
+                      UnicodeString& appendTo U_LIFETIME_BOUND,
+                      FieldPosition& pos) const {
     if (fields == nullptr) {
         appendTo.setToBogus();
         return appendTo;
@@ -608,8 +629,11 @@ UnicodeString& DecimalFormat::format(int64_t number, UnicodeString& appendTo, Fi
     return appendTo;
 }
 
-UnicodeString& DecimalFormat::format(int64_t number, UnicodeString& appendTo, FieldPosition& pos,
-                                     UErrorCode& status) const {
+UnicodeString&
+DecimalFormat::format(int64_t number,
+                      UnicodeString& appendTo U_LIFETIME_BOUND,
+                      FieldPosition& pos,
+                      UErrorCode& status) const {
     if (U_FAILURE(status)) {
         return appendTo; // don't overwrite status if it's already a failure.
     }
@@ -632,7 +656,9 @@ UnicodeString& DecimalFormat::format(int64_t number, UnicodeString& appendTo, Fi
 }
 
 UnicodeString&
-DecimalFormat::format(int64_t number, UnicodeString& appendTo, FieldPositionIterator* posIter,
+DecimalFormat::format(int64_t number,
+                      UnicodeString& appendTo U_LIFETIME_BOUND,
+                      FieldPositionIterator* posIter,
                       UErrorCode& status) const {
     if (U_FAILURE(status)) {
         return appendTo; // don't overwrite status if it's already a failure.
@@ -656,7 +682,9 @@ DecimalFormat::format(int64_t number, UnicodeString& appendTo, FieldPositionIter
 }
 
 UnicodeString&
-DecimalFormat::format(StringPiece number, UnicodeString& appendTo, FieldPositionIterator* posIter,
+DecimalFormat::format(StringPiece number,
+                      UnicodeString& appendTo U_LIFETIME_BOUND,
+                      FieldPositionIterator* posIter,
                       UErrorCode& status) const {
     if (U_FAILURE(status)) {
         return appendTo; // don't overwrite status if it's already a failure.
@@ -676,8 +704,11 @@ DecimalFormat::format(StringPiece number, UnicodeString& appendTo, FieldPosition
     return appendTo;
 }
 
-UnicodeString& DecimalFormat::format(const DecimalQuantity& number, UnicodeString& appendTo,
-                                     FieldPositionIterator* posIter, UErrorCode& status) const {
+UnicodeString&
+DecimalFormat::format(const DecimalQuantity& number,
+                      UnicodeString& appendTo U_LIFETIME_BOUND,
+                      FieldPositionIterator* posIter,
+                      UErrorCode& status) const {
     if (U_FAILURE(status)) {
         return appendTo; // don't overwrite status if it's already a failure.
     }
@@ -697,7 +728,9 @@ UnicodeString& DecimalFormat::format(const DecimalQuantity& number, UnicodeStrin
 }
 
 UnicodeString&
-DecimalFormat::format(const DecimalQuantity& number, UnicodeString& appendTo, FieldPosition& pos,
+DecimalFormat::format(const DecimalQuantity& number,
+                      UnicodeString& appendTo U_LIFETIME_BOUND,
+                      FieldPosition& pos,
                       UErrorCode& status) const {
     if (U_FAILURE(status)) {
         return appendTo; // don't overwrite status if it's already a failure.
@@ -790,7 +823,7 @@ CurrencyAmount* DecimalFormat::parseCurrency(const UnicodeString& text, ParsePos
     }
 }
 
-const DecimalFormatSymbols* DecimalFormat::getDecimalFormatSymbols() const {
+const DecimalFormatSymbols* DecimalFormat::getDecimalFormatSymbols() const U_LIFETIME_BOUND {
     if (fields == nullptr) {
         return nullptr;
     }
@@ -831,7 +864,7 @@ void DecimalFormat::setDecimalFormatSymbols(const DecimalFormatSymbols& symbols)
     touchNoError();
 }
 
-const CurrencyPluralInfo* DecimalFormat::getCurrencyPluralInfo() const {
+const CurrencyPluralInfo* DecimalFormat::getCurrencyPluralInfo() const U_LIFETIME_BOUND {
     if (fields == nullptr) {
         return nullptr;
     }
@@ -862,7 +895,7 @@ void DecimalFormat::setCurrencyPluralInfo(const CurrencyPluralInfo& info) {
     touchNoError();
 }
 
-UnicodeString& DecimalFormat::getPositivePrefix(UnicodeString& result) const {
+UnicodeString& DecimalFormat::getPositivePrefix(UnicodeString& result U_LIFETIME_BOUND) const {
     if (fields == nullptr) {
         result.setToBogus();
         return result;
@@ -882,7 +915,7 @@ void DecimalFormat::setPositivePrefix(const UnicodeString& newValue) {
     touchNoError();
 }
 
-UnicodeString& DecimalFormat::getNegativePrefix(UnicodeString& result) const {
+UnicodeString& DecimalFormat::getNegativePrefix(UnicodeString& result U_LIFETIME_BOUND) const {
     if (fields == nullptr) {
         result.setToBogus();
         return result;
@@ -902,7 +935,7 @@ void DecimalFormat::setNegativePrefix(const UnicodeString& newValue) {
     touchNoError();
 }
 
-UnicodeString& DecimalFormat::getPositiveSuffix(UnicodeString& result) const {
+UnicodeString& DecimalFormat::getPositiveSuffix(UnicodeString& result U_LIFETIME_BOUND) const {
     if (fields == nullptr) {
         result.setToBogus();
         return result;
@@ -922,7 +955,7 @@ void DecimalFormat::setPositiveSuffix(const UnicodeString& newValue) {
     touchNoError();
 }
 
-UnicodeString& DecimalFormat::getNegativeSuffix(UnicodeString& result) const {
+UnicodeString& DecimalFormat::getNegativeSuffix(UnicodeString& result U_LIFETIME_BOUND) const {
     if (fields == nullptr) {
         result.setToBogus();
         return result;
@@ -1306,7 +1339,7 @@ void DecimalFormat::setFormatFailIfMoreThanMaxDigits(UBool value) {
     touchNoError();
 }
 
-UnicodeString& DecimalFormat::toPattern(UnicodeString& result) const {
+UnicodeString& DecimalFormat::toPattern(UnicodeString& result U_LIFETIME_BOUND) const {
     if (fields == nullptr) {
         // We only get here if an OOM error happened during construction, copy construction, assignment, or modification.
         result.setToBogus();
@@ -1336,7 +1369,7 @@ UnicodeString& DecimalFormat::toPattern(UnicodeString& result) const {
     return result;
 }
 
-UnicodeString& DecimalFormat::toLocalizedPattern(UnicodeString& result) const {
+UnicodeString& DecimalFormat::toLocalizedPattern(UnicodeString& result U_LIFETIME_BOUND) const {
     if (fields == nullptr) {
         // We only get here if an OOM error happened during construction, copy construction, assignment, or modification.
         result.setToBogus();
@@ -1588,7 +1621,8 @@ void DecimalFormat::formatToDecimalQuantity(const Formattable& number, DecimalQu
     output = std::move(obj.quantity);
 }
 
-const number::LocalizedNumberFormatter* DecimalFormat::toNumberFormatter(UErrorCode& status) const {
+const number::LocalizedNumberFormatter*
+DecimalFormat::toNumberFormatter(UErrorCode& status) const U_LIFETIME_BOUND {
     // We sometimes need to return nullptr here (see ICU-20380)
     if (U_FAILURE(status)) { return nullptr; }
     if (fields == nullptr) {
@@ -1664,7 +1698,8 @@ void DecimalFormat::setPropertiesFromPattern(const UnicodeString& pattern, int32
     }
 }
 
-const numparse::impl::NumberParserImpl* DecimalFormat::getParser(UErrorCode& status) const {
+const numparse::impl::NumberParserImpl*
+DecimalFormat::getParser(UErrorCode& status) const U_LIFETIME_BOUND {
     // TODO: Move this into umutex.h? (similar logic also in numrange_fluent.cpp)
     // See ICU-20146
 
@@ -1702,7 +1737,8 @@ const numparse::impl::NumberParserImpl* DecimalFormat::getParser(UErrorCode& sta
     }
 }
 
-const numparse::impl::NumberParserImpl* DecimalFormat::getCurrencyParser(UErrorCode& status) const {
+const numparse::impl::NumberParserImpl*
+DecimalFormat::getCurrencyParser(UErrorCode& status) const U_LIFETIME_BOUND {
     if (U_FAILURE(status)) { return nullptr; }
 
     // First try to get the pre-computed parser

@@ -95,7 +95,7 @@ UPRV_FORMATTED_VALUE_CAPI_NO_IMPLTYPE_AUTO_IMPL(
 
 
 const DecimalQuantity* icu::number::impl::validateUFormattedNumberToDecimalQuantity(
-        const UFormattedNumber* uresult, UErrorCode& status) {
+        const UFormattedNumber* uresult U_LIFETIME_BOUND, UErrorCode& status) {
     const auto* result = UFormattedNumberApiHelper::validate(uresult, status);
     if (U_FAILURE(status)) {
         return nullptr;

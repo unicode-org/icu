@@ -151,10 +151,10 @@ udatpg_setAppendItemFormat(UDateTimePatternGenerator *dtpg,
     ((DateTimePatternGenerator *)dtpg)->setAppendItemFormat(field, valueString);
 }
 
-U_CAPI const char16_t * U_EXPORT2
-udatpg_getAppendItemFormat(const UDateTimePatternGenerator *dtpg,
+U_CAPI const char16_t* U_EXPORT2
+udatpg_getAppendItemFormat(const UDateTimePatternGenerator* dtpg U_LIFETIME_BOUND,
                            UDateTimePatternField field,
-                           int32_t *pLength) {
+                           int32_t* pLength) {
     const UnicodeString &result=((const DateTimePatternGenerator *)dtpg)->getAppendItemFormat(field);
     if(pLength!=nullptr) {
         *pLength=result.length();
@@ -170,10 +170,10 @@ udatpg_setAppendItemName(UDateTimePatternGenerator *dtpg,
     ((DateTimePatternGenerator *)dtpg)->setAppendItemName(field, valueString);
 }
 
-U_CAPI const char16_t * U_EXPORT2
-udatpg_getAppendItemName(const UDateTimePatternGenerator *dtpg,
+U_CAPI const char16_t* U_EXPORT2
+udatpg_getAppendItemName(const UDateTimePatternGenerator* dtpg U_LIFETIME_BOUND,
                          UDateTimePatternField field,
-                         int32_t *pLength) {
+                         int32_t* pLength) {
     const UnicodeString &result=((const DateTimePatternGenerator *)dtpg)->getAppendItemName(field);
     if(pLength!=nullptr) {
         *pLength=result.length();
@@ -207,9 +207,9 @@ udatpg_setDateTimeFormat(const UDateTimePatternGenerator *dtpg,
     ((DateTimePatternGenerator *)dtpg)->setDateTimeFormat(dtFormatString);
 }
 
-U_CAPI const char16_t * U_EXPORT2
-udatpg_getDateTimeFormat(const UDateTimePatternGenerator *dtpg,
-                         int32_t *pLength) {
+U_CAPI const char16_t* U_EXPORT2
+udatpg_getDateTimeFormat(const UDateTimePatternGenerator* dtpg U_LIFETIME_BOUND,
+                         int32_t* pLength) {
     UErrorCode status = U_ZERO_ERROR;
     return udatpg_getDateTimeFormatForStyle(dtpg, UDAT_MEDIUM, pLength, &status);
 }
@@ -231,9 +231,10 @@ udatpg_setDateTimeFormatForStyle(UDateTimePatternGenerator *udtpg,
 }
 
 U_CAPI const char16_t* U_EXPORT2
-udatpg_getDateTimeFormatForStyle(const UDateTimePatternGenerator *udtpg,
-                        UDateFormatStyle style, int32_t *pLength,
-                        UErrorCode *pErrorCode) {
+udatpg_getDateTimeFormatForStyle(const UDateTimePatternGenerator* udtpg U_LIFETIME_BOUND,
+                                 UDateFormatStyle style,
+                                 int32_t* pLength,
+                                 UErrorCode* pErrorCode) {
     static const char16_t emptyString[] = { (char16_t)0 };
     if (U_FAILURE(*pErrorCode)) {
         if (pLength !=nullptr) {
@@ -259,9 +260,9 @@ udatpg_setDecimal(UDateTimePatternGenerator *dtpg,
     ((DateTimePatternGenerator *)dtpg)->setDecimal(decimalString);
 }
 
-U_CAPI const char16_t * U_EXPORT2
-udatpg_getDecimal(const UDateTimePatternGenerator *dtpg,
-                  int32_t *pLength) {
+U_CAPI const char16_t* U_EXPORT2
+udatpg_getDecimal(const UDateTimePatternGenerator* dtpg U_LIFETIME_BOUND,
+                  int32_t* pLength) {
     const UnicodeString &result=((const DateTimePatternGenerator *)dtpg)->getDecimal();
     if(pLength!=nullptr) {
         *pLength=result.length();
@@ -314,10 +315,11 @@ udatpg_openBaseSkeletons(const UDateTimePatternGenerator *dtpg, UErrorCode *pErr
                 pErrorCode);
 }
 
-U_CAPI const char16_t * U_EXPORT2
-udatpg_getPatternForSkeleton(const UDateTimePatternGenerator *dtpg,
-                             const char16_t *skeleton, int32_t skeletonLength,
-                             int32_t *pLength) {
+U_CAPI const char16_t* U_EXPORT2
+udatpg_getPatternForSkeleton(const UDateTimePatternGenerator* dtpg U_LIFETIME_BOUND,
+                             const char16_t* skeleton,
+                             int32_t skeletonLength,
+                             int32_t* pLength) {
     UnicodeString skeletonString(skeletonLength < 0, skeleton, skeletonLength);
     const UnicodeString &result=((const DateTimePatternGenerator *)dtpg)->getPatternForSkeleton(skeletonString);
     if(pLength!=nullptr) {

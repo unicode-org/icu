@@ -2658,7 +2658,7 @@ MeasureUnit::MeasureUnit(MeasureUnitImpl&& impl)
     }
 }
 
-MeasureUnit &MeasureUnit::operator=(const MeasureUnit &other) {
+MeasureUnit& MeasureUnit::operator=(const MeasureUnit& other) U_LIFETIME_BOUND {
     if (this == &other) {
         return *this;
     }
@@ -2679,7 +2679,7 @@ MeasureUnit &MeasureUnit::operator=(const MeasureUnit &other) {
     return *this;
 }
 
-MeasureUnit &MeasureUnit::operator=(MeasureUnit &&other) noexcept {
+MeasureUnit& MeasureUnit::operator=(MeasureUnit&& other) noexcept U_LIFETIME_BOUND {
     if (this == &other) {
         return *this;
     }
@@ -2712,7 +2712,7 @@ const char *MeasureUnit::getType() const {
     return gTypes[fTypeId];
 }
 
-const char *MeasureUnit::getSubtype() const {
+const char* MeasureUnit::getSubtype() const U_LIFETIME_BOUND {
     // We have a type & subtype only if fTypeId is present.
     if (fTypeId == -1) {
         return "";
@@ -2720,7 +2720,7 @@ const char *MeasureUnit::getSubtype() const {
     return getIdentifier();
 }
 
-const char *MeasureUnit::getIdentifier() const {
+const char* MeasureUnit::getIdentifier() const U_LIFETIME_BOUND {
     if (fImpl) {
         return fImpl->identifier.data();
     }

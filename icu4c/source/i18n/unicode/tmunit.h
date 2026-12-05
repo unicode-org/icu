@@ -85,7 +85,7 @@ public:
      * Assignment operator.
      * @stable ICU 4.2
      */
-    TimeUnit& operator=(const TimeUnit& other);
+    TimeUnit& operator=(const TimeUnit& other) U_LIFETIME_BOUND;
 
     /**
      * Returns a unique class ID for this object POLYMORPHICALLY.

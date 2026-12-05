@@ -310,7 +310,7 @@ public:
      * @stable ICU 2.0
      */
     virtual UnicodeString& format(const Formattable& obj,
-                                  UnicodeString& appendTo,
+                                  UnicodeString& appendTo U_LIFETIME_BOUND,
                                   FieldPosition& pos,
                                   UErrorCode& status) const override;
 
@@ -331,7 +331,7 @@ public:
      * @stable ICU 4.4
      */
     virtual UnicodeString& format(const Formattable& obj,
-                                  UnicodeString& appendTo,
+                                  UnicodeString& appendTo U_LIFETIME_BOUND,
                                   FieldPositionIterator* posIter,
                                   UErrorCode& status) const override;
 
@@ -374,8 +374,8 @@ public:
      * @return          Reference to 'appendTo' parameter.
      * @stable ICU 2.0
      */
-    UnicodeString& format(  double number,
-                            UnicodeString& appendTo) const;
+    UnicodeString& format(double number,
+                          UnicodeString& appendTo U_LIFETIME_BOUND) const;
 
     /**
      * Format a long number. These methods call the NumberFormat
@@ -387,8 +387,8 @@ public:
      * @return          Reference to 'appendTo' parameter.
      * @stable ICU 2.0
      */
-    UnicodeString& format(  int32_t number,
-                            UnicodeString& appendTo) const;
+    UnicodeString& format(int32_t number,
+                          UnicodeString& appendTo U_LIFETIME_BOUND) const;
 
     /**
      * Format an int64 number. These methods call the NumberFormat
@@ -400,8 +400,8 @@ public:
      * @return          Reference to 'appendTo' parameter.
      * @stable ICU 2.8
      */
-    UnicodeString& format(  int64_t number,
-                            UnicodeString& appendTo) const;
+    UnicodeString& format(int64_t number,
+                          UnicodeString& appendTo U_LIFETIME_BOUND) const;
 
     /**
      * Format a double number. Concrete subclasses must implement
@@ -416,7 +416,7 @@ public:
      * @stable ICU 2.0
      */
     virtual UnicodeString& format(double number,
-                                  UnicodeString& appendTo,
+                                  UnicodeString& appendTo U_LIFETIME_BOUND,
                                   FieldPosition& pos) const = 0;
     /**
      * Format a double number. By default, the parent function simply
@@ -433,9 +433,9 @@ public:
      * @internal
      */
     virtual UnicodeString& format(double number,
-                                  UnicodeString& appendTo,
+                                  UnicodeString& appendTo U_LIFETIME_BOUND,
                                   FieldPosition& pos,
-                                  UErrorCode &status) const;
+                                  UErrorCode& status) const;
     /**
      * Format a double number. Subclasses must implement
      * this method.
@@ -451,7 +451,7 @@ public:
      * @stable ICU 4.4
      */
     virtual UnicodeString& format(double number,
-                                  UnicodeString& appendTo,
+                                  UnicodeString& appendTo U_LIFETIME_BOUND,
                                   FieldPositionIterator* posIter,
                                   UErrorCode& status) const;
     /**
@@ -467,7 +467,7 @@ public:
      * @stable ICU 2.0
     */
     virtual UnicodeString& format(int32_t number,
-                                  UnicodeString& appendTo,
+                                  UnicodeString& appendTo U_LIFETIME_BOUND,
                                   FieldPosition& pos) const = 0;
 
     /**
@@ -484,9 +484,9 @@ public:
      * @internal
     */
     virtual UnicodeString& format(int32_t number,
-                                  UnicodeString& appendTo,
+                                  UnicodeString& appendTo U_LIFETIME_BOUND,
                                   FieldPosition& pos,
-                                  UErrorCode &status) const;
+                                  UErrorCode& status) const;
 
     /**
      * Format an int32 number. Subclasses must implement
@@ -503,7 +503,7 @@ public:
      * @stable ICU 4.4
      */
     virtual UnicodeString& format(int32_t number,
-                                  UnicodeString& appendTo,
+                                  UnicodeString& appendTo U_LIFETIME_BOUND,
                                   FieldPositionIterator* posIter,
                                   UErrorCode& status) const;
     /**
@@ -520,7 +520,7 @@ public:
      * @stable ICU 2.8
     */
     virtual UnicodeString& format(int64_t number,
-                                  UnicodeString& appendTo,
+                                  UnicodeString& appendTo U_LIFETIME_BOUND,
                                   FieldPosition& pos) const;
 
     /**
@@ -538,7 +538,7 @@ public:
      * @internal
     */
     virtual UnicodeString& format(int64_t number,
-                                  UnicodeString& appendTo,
+                                  UnicodeString& appendTo U_LIFETIME_BOUND,
                                   FieldPosition& pos,
                                   UErrorCode& status) const;
     /**
@@ -556,7 +556,7 @@ public:
      * @stable ICU 4.4
      */
     virtual UnicodeString& format(int64_t number,
-                                  UnicodeString& appendTo,
+                                  UnicodeString& appendTo U_LIFETIME_BOUND,
                                   FieldPositionIterator* posIter,
                                   UErrorCode& status) const;
 
@@ -577,7 +577,7 @@ public:
      * @stable ICU 4.4
      */
     virtual UnicodeString& format(StringPiece number,
-                                  UnicodeString& appendTo,
+                                  UnicodeString& appendTo U_LIFETIME_BOUND,
                                   FieldPositionIterator* posIter,
                                   UErrorCode& status) const;
 
@@ -601,7 +601,7 @@ public:
      * @internal
      */
     virtual UnicodeString& format(const number::impl::DecimalQuantity &number,
-                                  UnicodeString& appendTo,
+                                  UnicodeString& appendTo U_LIFETIME_BOUND,
                                   FieldPositionIterator* posIter,
                                   UErrorCode& status) const;
 
@@ -623,7 +623,7 @@ public:
      * @internal
      */
     virtual UnicodeString& format(const number::impl::DecimalQuantity &number,
-                                  UnicodeString& appendTo,
+                                  UnicodeString& appendTo U_LIFETIME_BOUND,
                                   FieldPosition& pos,
                                   UErrorCode& status) const;
 
@@ -1026,7 +1026,7 @@ public:
      * the currency in use, or a pointer to the empty string.
      * @stable ICU 2.6
      */
-    const char16_t* getCurrency() const;
+    const char16_t* getCurrency() const U_LIFETIME_BOUND;
 
     /**
      * Set a particular UDisplayContext value in the formatter, such as
@@ -1109,7 +1109,7 @@ protected:
      * Assignment operator.
      * @stable ICU 2.0
      */
-    NumberFormat& operator=(const NumberFormat&);
+    NumberFormat& operator=(const NumberFormat&) U_LIFETIME_BOUND;
 
     /**
      * Returns the currency in effect for this formatter.  Subclasses

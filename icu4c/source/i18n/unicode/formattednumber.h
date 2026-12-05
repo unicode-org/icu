@@ -77,7 +77,7 @@ class U_I18N_API FormattedNumber : public UMemory, public FormattedValue {
      * Move assignment: Leaves the source FormattedNumber in an undefined state.
      * @stable ICU 62
      */
-    FormattedNumber& operator=(FormattedNumber&& src) noexcept;
+    FormattedNumber& operator=(FormattedNumber&& src) noexcept U_LIFETIME_BOUND;
 
     // Copybrief: this method is older than the parent method
     /**
@@ -91,7 +91,7 @@ class U_I18N_API FormattedNumber : public UMemory, public FormattedValue {
 
     // Copydoc: this method is new in ICU 64
     /** @copydoc FormattedValue::toTempString() */
-    UnicodeString toTempString(UErrorCode& status) const override;
+    UnicodeString toTempString(UErrorCode& status) const U_LIFETIME_BOUND override;
 
     // Copybrief: this method is older than the parent method
     /**
@@ -101,7 +101,8 @@ class U_I18N_API FormattedNumber : public UMemory, public FormattedValue {
      *
      * @stable ICU 62
      */
-    Appendable &appendTo(Appendable& appendable, UErrorCode& status) const override;
+    Appendable& appendTo(Appendable& appendable U_LIFETIME_BOUND,
+                         UErrorCode& status) const override;
 
     // Copydoc: this method is new in ICU 64
     /** @copydoc FormattedValue::nextPosition() */

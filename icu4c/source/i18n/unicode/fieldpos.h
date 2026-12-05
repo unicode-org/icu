@@ -156,7 +156,7 @@ public:
      * @param copy the object to be copied from.
      * @stable ICU 2.0
      */
-    FieldPosition&      operator=(const FieldPosition& copy);
+    FieldPosition& operator=(const FieldPosition& copy) U_LIFETIME_BOUND;
 
     /** 
      * Equality operator.
@@ -266,7 +266,7 @@ private:
 };
 
 inline FieldPosition&
-FieldPosition::operator=(const FieldPosition& copy)
+FieldPosition::operator=(const FieldPosition& copy) U_LIFETIME_BOUND
 {
     fField         = copy.fField;
     fEndIndex     = copy.fEndIndex;

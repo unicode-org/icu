@@ -246,7 +246,7 @@ public:
      * Assignment operator.
      * @stable ICU 2.0
      */
-    U_I18N_API DecimalFormatSymbols& operator=(const DecimalFormatSymbols&);
+    U_I18N_API DecimalFormatSymbols& operator=(const DecimalFormatSymbols&) U_LIFETIME_BOUND;
 
     /**
      * Destructor.
@@ -339,9 +339,10 @@ public:
       *     locales.
       * @stable ICU 4.8
       */
-    U_I18N_API const UnicodeString& getPatternForCurrencySpacing(UCurrencySpacing type,
-                                                                 UBool beforeCurrency,
-                                                                 UErrorCode& status) const;
+    U_I18N_API const UnicodeString&
+    getPatternForCurrencySpacing(UCurrencySpacing type,
+                                 UBool beforeCurrency,
+                                 UErrorCode& status) const U_LIFETIME_BOUND;
 
     /**
       * Set pattern string for 'CurrencySpacing' that can be applied to
@@ -434,7 +435,8 @@ public:
      * @return the format symbol by the param 'symbol'
      * @internal
      */
-    U_I18N_API inline const UnicodeString& getConstSymbol(ENumberFormatSymbol symbol) const;
+    U_I18N_API inline const UnicodeString&
+    getConstSymbol(ENumberFormatSymbol symbol) const U_LIFETIME_BOUND;
 
 #ifndef U_HIDE_INTERNAL_API
     /**
@@ -452,19 +454,20 @@ public:
      * @return the format symbol for the given digit.
      * @internal This API is currently for ICU use only.
      */
-    U_I18N_API inline const UnicodeString& getConstDigitSymbol(int32_t digit) const;
+    U_I18N_API inline const UnicodeString&
+    getConstDigitSymbol(int32_t digit) const U_LIFETIME_BOUND;
 
     /**
      * Returns that pattern stored in currency info. Internal API for use by NumberFormat API.
      * @internal
      */
-    U_I18N_API inline const char16_t* getCurrencyPattern() const;
+    U_I18N_API inline const char16_t* getCurrencyPattern() const U_LIFETIME_BOUND;
 
     /**
      * Returns the numbering system with which this DecimalFormatSymbols was initialized.
      * @internal
      */
-    U_I18N_API inline const char* getNumberingSystemName() const;
+    U_I18N_API inline const char* getNumberingSystemName() const U_LIFETIME_BOUND;
 #endif  /* U_HIDE_INTERNAL_API */
 
 private:
@@ -532,8 +535,8 @@ DecimalFormatSymbols::getSymbol(ENumberFormatSymbol symbol) const {
 }
 
 // See comments above for this function. Not hidden with #ifdef U_HIDE_INTERNAL_API
-inline const UnicodeString &
-DecimalFormatSymbols::getConstSymbol(ENumberFormatSymbol symbol) const {
+inline const UnicodeString&
+DecimalFormatSymbols::getConstSymbol(ENumberFormatSymbol symbol) const U_LIFETIME_BOUND {
     const UnicodeString *strPtr;
     if(symbol < kFormatSymbolCount) {
         strPtr = &fSymbols[symbol];
@@ -544,7 +547,8 @@ DecimalFormatSymbols::getConstSymbol(ENumberFormatSymbol symbol) const {
 }
 
 #ifndef U_HIDE_INTERNAL_API
-inline const UnicodeString& DecimalFormatSymbols::getConstDigitSymbol(int32_t digit) const {
+inline const UnicodeString&
+DecimalFormatSymbols::getConstDigitSymbol(int32_t digit) const U_LIFETIME_BOUND {
     if (digit < 0 || digit > 9) {
         digit = 0;
     }
@@ -598,11 +602,11 @@ DecimalFormatSymbols::getLocale() const {
 
 #ifndef U_HIDE_INTERNAL_API
 inline const char16_t*
-DecimalFormatSymbols::getCurrencyPattern() const {
+DecimalFormatSymbols::getCurrencyPattern() const U_LIFETIME_BOUND {
     return currPattern;
 }
 inline const char*
-DecimalFormatSymbols::getNumberingSystemName() const {
+DecimalFormatSymbols::getNumberingSystemName() const U_LIFETIME_BOUND {
     return nsName;
 }
 #endif /* U_HIDE_INTERNAL_API */

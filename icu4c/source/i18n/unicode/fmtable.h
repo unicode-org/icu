@@ -173,7 +173,7 @@ public:
      * @param rhs   The Formattable object to copy into this object.
      * @stable ICU 2.0
      */
-    Formattable&    operator=(const Formattable &rhs);
+    Formattable& operator=(const Formattable& rhs) U_LIFETIME_BOUND;
 
     /**
      * Equality comparison.
@@ -381,7 +381,7 @@ public:
      * @return          A reference to 'result'.
      * @stable ICU 2.0
      */
-    UnicodeString&  getString(UnicodeString& result) const
+    UnicodeString& getString(UnicodeString& result U_LIFETIME_BOUND) const
       { result=*fValue.fString; return result; }
 
     /**
@@ -393,7 +393,7 @@ public:
      * @return          A reference to 'result'.
      * @stable ICU 3.0
      */
-    UnicodeString&  getString(UnicodeString& result, UErrorCode& status) const;
+    UnicodeString& getString(UnicodeString& result U_LIFETIME_BOUND, UErrorCode& status) const;
 
     /**
      * Gets a const reference to the string value of this object. If
@@ -402,7 +402,7 @@ public:
      * @return   a const reference to the string value of this object.
      * @stable ICU 2.0
      */
-    inline const UnicodeString& getString() const;
+    inline const UnicodeString& getString() const U_LIFETIME_BOUND;
 
     /**
      * Gets a const reference to the string value of this object.  If
@@ -412,7 +412,7 @@ public:
      * @return   a const reference to the string value of this object.
      * @stable ICU 3.0
      */
-    const UnicodeString& getString(UErrorCode& status) const;
+    const UnicodeString& getString(UErrorCode& status) const U_LIFETIME_BOUND;
 
     /**
      * Gets a reference to the string value of this object. If this
@@ -420,7 +420,7 @@ public:
      * @return   a reference to the string value of this object.
      * @stable ICU 2.0
      */
-    inline UnicodeString& getString();
+    inline UnicodeString& getString() U_LIFETIME_BOUND;
 
     /**
      * Gets a reference to the string value of this object. If the
@@ -430,7 +430,7 @@ public:
      * @return   a reference to the string value of this object.
      * @stable ICU 3.0
      */
-    UnicodeString& getString(UErrorCode& status);
+    UnicodeString& getString(UErrorCode& status) U_LIFETIME_BOUND;
 
     /**
      * Gets the array value and count of this object. If this object
@@ -439,7 +439,7 @@ public:
      * @return         the array value of this object.
      * @stable ICU 2.0
      */
-    const Formattable* getArray(int32_t& count) const
+    const Formattable* getArray(int32_t& count) const U_LIFETIME_BOUND
       { count=fValue.fArrayAndCount.fCount; return fValue.fArrayAndCount.fArray; }
 
     /**
@@ -451,7 +451,7 @@ public:
      * @return         the array value of this object.
      * @stable ICU 3.0
      */
-    const Formattable* getArray(int32_t& count, UErrorCode& status) const;
+    const Formattable* getArray(int32_t& count, UErrorCode& status) const U_LIFETIME_BOUND;
 
     /**
      * Accesses the specified element in the array value of this
@@ -461,7 +461,9 @@ public:
      * @return the accessed element in the array.
      * @stable ICU 2.0
      */
-    Formattable&    operator[](int32_t index) { return fValue.fArrayAndCount.fArray[index]; }
+    Formattable& operator[](int32_t index) U_LIFETIME_BOUND {
+        return fValue.fArrayAndCount.fArray[index];
+    }
 
     /**
      * Returns a pointer to the UObject contained within this
@@ -469,7 +471,7 @@ public:
      * @return a UObject pointer, or nullptr
      * @stable ICU 3.0
      */
-    const UObject*  getObject() const;
+    const UObject* getObject() const U_LIFETIME_BOUND;
 
     /**
      * Returns a numeric string representation of the number contained within this
@@ -489,7 +491,7 @@ public:
      * @return the unformatted string representation of a number.
      * @stable ICU 4.4
      */
-    StringPiece getDecimalNumber(UErrorCode &status);
+    StringPiece getDecimalNumber(UErrorCode& status) U_LIFETIME_BOUND;
 
      /**
      * Sets the double value of this object and changes the type to
@@ -602,7 +604,7 @@ public:
      * UFormattable, and so is only valid while the original argument remains in scope.
      * @stable ICU 52
      */
-    static inline Formattable *fromUFormattable(UFormattable *fmt);
+    static inline Formattable* fromUFormattable(UFormattable* fmt U_LIFETIME_BOUND);
 
     /**
      * Convert the const UFormattable to a const Formattable.  Internally, this is a reinterpret_cast.
@@ -611,7 +613,7 @@ public:
      * UFormattable, and so is only valid while the original argument remains in scope.
      * @stable ICU 52
      */
-    static inline const Formattable *fromUFormattable(const UFormattable *fmt);
+    static inline const Formattable* fromUFormattable(const UFormattable* fmt U_LIFETIME_BOUND);
 
     /**
      * Convert this object pointer to a UFormattable.
@@ -619,7 +621,7 @@ public:
      * and so is only valid while this object remains in scope.
      * @stable ICU 52
      */
-    inline UFormattable *toUFormattable();
+    inline UFormattable* toUFormattable() U_LIFETIME_BOUND;
 
     /**
      * Convert this object pointer to a UFormattable.
@@ -627,7 +629,7 @@ public:
      * and so is only valid while this object remains in scope.
      * @stable ICU 52
      */
-    inline const UFormattable *toUFormattable() const;
+    inline const UFormattable* toUFormattable() const U_LIFETIME_BOUND;
 
 #ifndef U_HIDE_DEPRECATED_API
     /**
@@ -648,7 +650,9 @@ public:
      *        big decimal formatting.
      *  @internal
      */
-    number::impl::DecimalQuantity *getDecimalQuantity() const { return fDecimalQuantity;}
+    number::impl::DecimalQuantity* getDecimalQuantity() const U_LIFETIME_BOUND {
+        return fDecimalQuantity;
+    }
 
     /**
      * Export the value of this Formattable to a DecimalQuantity.
@@ -670,7 +674,7 @@ public:
      * @return pointer to the FixedString - may become invalid if the object is modified
      * @internal
      */
-    FixedString *internalGetFixedString(UErrorCode &status);
+    FixedString* internalGetFixedString(UErrorCode& status) U_LIFETIME_BOUND;
 
 #endif  /* U_HIDE_INTERNAL_API */
 
@@ -686,7 +690,7 @@ private:
      */
     void            init();
 
-    UnicodeString* getBogus() const;
+    UnicodeString* getBogus() const U_LIFETIME_BOUND;
 
     union {
         UObject*        fObject;
@@ -718,11 +722,11 @@ inline UDate Formattable::getDate(UErrorCode& status) const {
     return fValue.fDate;
 }
 
-inline const UnicodeString& Formattable::getString() const {
+inline const UnicodeString& Formattable::getString() const U_LIFETIME_BOUND {
     return *fValue.fString;
 }
 
-inline UnicodeString& Formattable::getString() {
+inline UnicodeString& Formattable::getString() U_LIFETIME_BOUND {
     return *fValue.fString;
 }
 
@@ -732,19 +736,19 @@ inline int32_t Formattable::getLong(UErrorCode* status) const {
 }
 #endif  /* U_HIDE_DEPRECATED_API */
 
-inline UFormattable* Formattable::toUFormattable() {
+inline UFormattable* Formattable::toUFormattable() U_LIFETIME_BOUND {
   return reinterpret_cast<UFormattable*>(this);
 }
 
-inline const UFormattable* Formattable::toUFormattable() const {
+inline const UFormattable* Formattable::toUFormattable() const U_LIFETIME_BOUND {
   return reinterpret_cast<const UFormattable*>(this);
 }
 
-inline Formattable* Formattable::fromUFormattable(UFormattable *fmt) {
+inline Formattable* Formattable::fromUFormattable(UFormattable* fmt U_LIFETIME_BOUND) {
   return reinterpret_cast<Formattable *>(fmt);
 }
 
-inline const Formattable* Formattable::fromUFormattable(const UFormattable *fmt) {
+inline const Formattable* Formattable::fromUFormattable(const UFormattable* fmt U_LIFETIME_BOUND) {
   return reinterpret_cast<const Formattable *>(fmt);
 }
 

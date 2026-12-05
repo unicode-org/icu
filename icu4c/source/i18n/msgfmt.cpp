@@ -370,7 +370,7 @@ UBool MessageFormat::allocateArgTypes(int32_t capacity, UErrorCode& status) {
 // assignment operator
 
 const MessageFormat&
-MessageFormat::operator=(const MessageFormat& that)
+MessageFormat::operator=(const MessageFormat& that) U_LIFETIME_BOUND
 {
     if (this != &that) {
         // Calls the super class for assignment first.
@@ -464,7 +464,7 @@ MessageFormat::setLocale(const Locale& theLocale)
 // Gets the locale of this MessageFormat object.
 
 const Locale&
-MessageFormat::getLocale() const
+MessageFormat::getLocale() const U_LIFETIME_BOUND
 {
     return fLocale;
 }
@@ -523,7 +523,7 @@ MessageFormat::applyPattern(const UnicodeString& pattern,
 // Converts this MessageFormat instance to a pattern.
 
 UnicodeString&
-MessageFormat::toPattern(UnicodeString& appendTo) const {
+MessageFormat::toPattern(UnicodeString& appendTo U_LIFETIME_BOUND) const {
     if ((customFormatArgStarts != nullptr && 0 != uhash_count(customFormatArgStarts)) ||
         0 == msgPattern.countParts()
     ) {
@@ -591,7 +591,7 @@ void MessageFormat::setCustomArgStartFormat(int32_t argStart,
     uhash_iputi(customFormatArgStarts, argStart, 1, &status);
 }
 
-Format* MessageFormat::getCachedFormatter(int32_t argumentNumber) const {
+Format* MessageFormat::getCachedFormatter(int32_t argumentNumber) const U_LIFETIME_BOUND {
     if (cachedFormatters == nullptr) {
         return nullptr;
     }
@@ -756,8 +756,8 @@ MessageFormat::setFormat(int32_t n, const Format& newFormat) {
 // -------------------------------------
 // Get a single format by format name.
 // Do nothing if the variable is not less than the array count.
-Format *
-MessageFormat::getFormat(const UnicodeString& formatName, UErrorCode& status) {
+Format*
+MessageFormat::getFormat(const UnicodeString& formatName, UErrorCode& status) U_LIFETIME_BOUND {
     if (U_FAILURE(status) || cachedFormatters == nullptr) return nullptr;
 
     int32_t argNumber = MessagePattern::validateArgumentName(formatName);
@@ -804,7 +804,7 @@ MessageFormat::setFormat(const UnicodeString& formatName,
 // -------------------------------------
 // Gets the format array.
 const Format**
-MessageFormat::getFormats(int32_t& cnt) const
+MessageFormat::getFormats(int32_t& cnt) const U_LIFETIME_BOUND
 {
     // This old API returns an array (which we hold) of Format*
     // pointers.  The array is valid up to the next call to any
@@ -879,7 +879,7 @@ MessageFormat::getFormatNames(UErrorCode& status) {
 UnicodeString&
 MessageFormat::format(const Formattable* source,
                       int32_t cnt,
-                      UnicodeString& appendTo,
+                      UnicodeString& appendTo U_LIFETIME_BOUND,
                       FieldPosition& ignore,
                       UErrorCode& success) const
 {
@@ -892,11 +892,11 @@ MessageFormat::format(const Formattable* source,
 // copy into the appendTo buffer.
 
 UnicodeString&
-MessageFormat::format(  const UnicodeString& pattern,
-                        const Formattable* arguments,
-                        int32_t cnt,
-                        UnicodeString& appendTo,
-                        UErrorCode& success)
+MessageFormat::format(const UnicodeString& pattern,
+                      const Formattable* arguments,
+                      int32_t cnt,
+                      UnicodeString& appendTo U_LIFETIME_BOUND,
+                      UErrorCode& success)
 {
     MessageFormat temp(pattern, success);
     return temp.format(arguments, nullptr, cnt, appendTo, nullptr, success);
@@ -909,7 +909,7 @@ MessageFormat::format(  const UnicodeString& pattern,
 
 UnicodeString&
 MessageFormat::format(const Formattable& source,
-                      UnicodeString& appendTo,
+                      UnicodeString& appendTo U_LIFETIME_BOUND,
                       FieldPosition& ignore,
                       UErrorCode& success) const
 {
@@ -928,15 +928,17 @@ UnicodeString&
 MessageFormat::format(const UnicodeString* argumentNames,
                       const Formattable* arguments,
                       int32_t count,
-                      UnicodeString& appendTo,
+                      UnicodeString& appendTo U_LIFETIME_BOUND,
                       UErrorCode& success) const {
     return format(arguments, argumentNames, count, appendTo, nullptr, success);
 }
 
 // Does linear search to find the match for an ArgName.
-const Formattable* MessageFormat::getArgFromListByName(const Formattable* arguments,
-                                                       const UnicodeString *argumentNames,
-                                                       int32_t cnt, UnicodeString& name) const {
+const Formattable*
+MessageFormat::getArgFromListByName(const Formattable* arguments U_LIFETIME_BOUND,
+                                    const UnicodeString* argumentNames,
+                                    int32_t cnt,
+                                    UnicodeString& name) const {
     for (int32_t i = 0; i < cnt; ++i) {
         if (0 == argumentNames[i].compare(name)) {
             return arguments + i;
@@ -950,7 +952,7 @@ UnicodeString&
 MessageFormat::format(const Formattable* arguments,
                       const UnicodeString *argumentNames,
                       int32_t cnt,
-                      UnicodeString& appendTo,
+                      UnicodeString& appendTo U_LIFETIME_BOUND,
                       FieldPosition* pos,
                       UErrorCode& status) const {
     if (U_FAILURE(status)) {
@@ -1825,7 +1827,7 @@ MessageFormat::createIntegerFormat(const Locale& locale, UErrorCode& status) con
  *
  * Semantically const but may modify *this.
  */
-const NumberFormat* MessageFormat::getDefaultNumberFormat(UErrorCode& ec) const {
+const NumberFormat* MessageFormat::getDefaultNumberFormat(UErrorCode& ec) const U_LIFETIME_BOUND {
     if (defaultNumberFormat == nullptr) {
         MessageFormat* t = const_cast<MessageFormat*>(this);
         t->defaultNumberFormat = NumberFormat::createInstance(fLocale, ec);
@@ -1846,7 +1848,7 @@ const NumberFormat* MessageFormat::getDefaultNumberFormat(UErrorCode& ec) const 
  *
  * Semantically const but may modify *this.
  */
-const DateFormat* MessageFormat::getDefaultDateFormat(UErrorCode& ec) const {
+const DateFormat* MessageFormat::getDefaultDateFormat(UErrorCode& ec) const U_LIFETIME_BOUND {
     if (defaultDateFormat == nullptr) {
         MessageFormat* t = const_cast<MessageFormat*>(this);
         t->defaultDateFormat = DateFormat::createDateTimeInstance(DateFormat::kShort, DateFormat::kShort, fLocale);
@@ -1881,8 +1883,8 @@ MessageFormat::DummyFormat* MessageFormat::DummyFormat::clone() const {
 }
 
 UnicodeString& MessageFormat::DummyFormat::format(const Formattable&,
-                          UnicodeString& appendTo,
-                          UErrorCode& status) const {
+                                                  UnicodeString& appendTo U_LIFETIME_BOUND,
+                                                  UErrorCode& status) const {
     if (U_SUCCESS(status)) {
         status = U_UNSUPPORTED_ERROR;
     }
@@ -1890,9 +1892,9 @@ UnicodeString& MessageFormat::DummyFormat::format(const Formattable&,
 }
 
 UnicodeString& MessageFormat::DummyFormat::format(const Formattable&,
-                          UnicodeString& appendTo,
-                          FieldPosition&,
-                          UErrorCode& status) const {
+                                                  UnicodeString& appendTo U_LIFETIME_BOUND,
+                                                  FieldPosition&,
+                                                  UErrorCode& status) const {
     if (U_SUCCESS(status)) {
         status = U_UNSUPPORTED_ERROR;
     }
@@ -1900,9 +1902,9 @@ UnicodeString& MessageFormat::DummyFormat::format(const Formattable&,
 }
 
 UnicodeString& MessageFormat::DummyFormat::format(const Formattable&,
-                          UnicodeString& appendTo,
-                          FieldPositionIterator*,
-                          UErrorCode& status) const {
+                                                  UnicodeString& appendTo U_LIFETIME_BOUND,
+                                                  FieldPositionIterator*,
+                                                  UErrorCode& status) const {
     if (U_SUCCESS(status)) {
         status = U_UNSUPPORTED_ERROR;
     }

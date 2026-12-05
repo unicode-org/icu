@@ -96,7 +96,7 @@ public:
      * @param rhs    the DecimalFormat object to be copied.
      * @stable ICU 51
      */
-    CompactDecimalFormat& operator=(const CompactDecimalFormat& rhs);
+    CompactDecimalFormat& operator=(const CompactDecimalFormat& rhs) U_LIFETIME_BOUND;
 
     /**
      * Clone this Format object polymorphically. The caller owns the

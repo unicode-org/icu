@@ -219,7 +219,7 @@ Formattable::Formattable(const Formattable &source)
 // assignment operator
 
 Formattable&
-Formattable::operator=(const Formattable& source)
+Formattable::operator=(const Formattable& source) U_LIFETIME_BOUND
 {
     if (this != &source)
     {
@@ -516,7 +516,7 @@ Formattable::getDouble(UErrorCode& status) const
 }
 
 const UObject*
-Formattable::getObject() const {
+Formattable::getObject() const U_LIFETIME_BOUND {
     return (fType == kObject) ? fValue.fObject : nullptr;
 }
 
@@ -619,7 +619,7 @@ Formattable::adoptObject(UObject* objectToAdopt) {
 
 // -------------------------------------
 UnicodeString& 
-Formattable::getString(UnicodeString& result, UErrorCode& status) const 
+Formattable::getString(UnicodeString& result U_LIFETIME_BOUND, UErrorCode& status) const 
 {
     if (fType != kString) {
         setError(status, U_INVALID_FORMAT_ERROR);
@@ -636,7 +636,7 @@ Formattable::getString(UnicodeString& result, UErrorCode& status) const
 
 // -------------------------------------
 const UnicodeString& 
-Formattable::getString(UErrorCode& status) const 
+Formattable::getString(UErrorCode& status) const U_LIFETIME_BOUND
 {
     if (fType != kString) {
         setError(status, U_INVALID_FORMAT_ERROR);
@@ -651,7 +651,7 @@ Formattable::getString(UErrorCode& status) const
 
 // -------------------------------------
 UnicodeString& 
-Formattable::getString(UErrorCode& status) 
+Formattable::getString(UErrorCode& status) U_LIFETIME_BOUND
 {
     if (fType != kString) {
         setError(status, U_INVALID_FORMAT_ERROR);
@@ -666,7 +666,7 @@ Formattable::getString(UErrorCode& status)
 
 // -------------------------------------
 const Formattable* 
-Formattable::getArray(int32_t& count, UErrorCode& status) const 
+Formattable::getArray(int32_t& count, UErrorCode& status) const U_LIFETIME_BOUND
 {
     if (fType != kArray) {
         setError(status, U_INVALID_FORMAT_ERROR);
@@ -681,14 +681,14 @@ Formattable::getArray(int32_t& count, UErrorCode& status) const
 // Gets the bogus string, ensures mondo bogosity.
 
 UnicodeString*
-Formattable::getBogus() const 
+Formattable::getBogus() const U_LIFETIME_BOUND
 {
     return const_cast<UnicodeString*>(&fBogus); /* cast away const :-( */
 }
 
 
 // --------------------------------------
-StringPiece Formattable::getDecimalNumber(UErrorCode &status) {
+StringPiece Formattable::getDecimalNumber(UErrorCode& status) U_LIFETIME_BOUND {
     if (U_FAILURE(status)) {
         return "";
     }
@@ -704,7 +704,7 @@ StringPiece Formattable::getDecimalNumber(UErrorCode &status) {
     }
 }
 
-FixedString *Formattable::internalGetFixedString(UErrorCode &status) {
+FixedString* Formattable::internalGetFixedString(UErrorCode& status) U_LIFETIME_BOUND {
     if(fDecimalStr == nullptr) {
       if (fDecimalQuantity == nullptr) {
         // No decimal number for the formattable yet.  Which means the value was
@@ -950,8 +950,8 @@ ufmt_getLong(UFormattable *fmt, UErrorCode *status) {
 }
 
 
-U_CAPI const void *U_EXPORT2
-ufmt_getObject(const UFormattable *fmt, UErrorCode *status) {
+U_CAPI const void* U_EXPORT2
+ufmt_getObject(const UFormattable* fmt U_LIFETIME_BOUND, UErrorCode* status) {
   const Formattable *obj = Formattable::fromUFormattable(fmt);
 
   const void *ret = obj->getObject();
@@ -964,7 +964,7 @@ ufmt_getObject(const UFormattable *fmt, UErrorCode *status) {
 }
 
 U_CAPI const char16_t* U_EXPORT2
-ufmt_getUChars(UFormattable *fmt, int32_t *len, UErrorCode *status) {
+ufmt_getUChars(UFormattable* fmt U_LIFETIME_BOUND, int32_t* len, UErrorCode* status) {
   Formattable *obj = Formattable::fromUFormattable(fmt);
 
   // avoid bogosity by checking the type first.
@@ -992,8 +992,8 @@ ufmt_getArrayLength(const UFormattable* fmt, UErrorCode *status) {
   return count;
 }
 
-U_CAPI UFormattable * U_EXPORT2
-ufmt_getArrayItemByIndex(UFormattable* fmt, int32_t n, UErrorCode *status) {
+U_CAPI UFormattable* U_EXPORT2
+ufmt_getArrayItemByIndex(UFormattable* fmt U_LIFETIME_BOUND, int32_t n, UErrorCode* status) {
   Formattable *obj = Formattable::fromUFormattable(fmt);
   int32_t count;
   (void)obj->getArray(count, *status);
@@ -1007,8 +1007,8 @@ ufmt_getArrayItemByIndex(UFormattable* fmt, int32_t n, UErrorCode *status) {
   }
 }
 
-U_CAPI const char * U_EXPORT2
-ufmt_getDecNumChars(UFormattable *fmt, int32_t *len, UErrorCode *status) {
+U_CAPI const char* U_EXPORT2
+ufmt_getDecNumChars(UFormattable* fmt U_LIFETIME_BOUND, int32_t* len, UErrorCode* status) {
   if(U_FAILURE(*status)) {
     return "";
   }

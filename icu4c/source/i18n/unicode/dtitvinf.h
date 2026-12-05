@@ -189,7 +189,7 @@ public:
      * Assignment operator
      * @stable ICU 4.0
      */
-    DateIntervalInfo& operator=(const DateIntervalInfo&);
+    DateIntervalInfo& operator=(const DateIntervalInfo&) U_LIFETIME_BOUND;
 
     /**
      * Clone this object polymorphically.
@@ -275,7 +275,7 @@ public:
      */
     UnicodeString& getIntervalPattern(const UnicodeString& skeleton,
                                       UCalendarDateFields field,
-                                      UnicodeString& result,
+                                      UnicodeString& result U_LIFETIME_BOUND,
                                       UErrorCode& status) const;
 
     /**
@@ -284,7 +284,7 @@ public:
      * @return a reference to 'result'
      * @stable ICU 4.0
      */
-    UnicodeString& getFallbackIntervalPattern(UnicodeString& result) const;
+    UnicodeString& getFallbackIntervalPattern(UnicodeString& result U_LIFETIME_BOUND) const;
 
 
     /**
@@ -418,7 +418,7 @@ private:
      * @return                        best match skeleton
      */
     const UnicodeString* getBestSkeleton(const UnicodeString& skeleton,
-                                         int8_t& bestMatchDistanceInfo) const;
+                                         int8_t& bestMatchDistanceInfo) const U_LIFETIME_BOUND;
 
 
     /**

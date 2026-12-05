@@ -767,7 +767,7 @@ RuleBasedNumberFormat::RuleBasedNumberFormat(const RuleBasedNumberFormat& rhs)
 // --------
 
 RuleBasedNumberFormat&
-RuleBasedNumberFormat::operator=(const RuleBasedNumberFormat& rhs)
+RuleBasedNumberFormat::operator=(const RuleBasedNumberFormat& rhs) U_LIFETIME_BOUND
 {
     if (this == &rhs) {
         return *this;
@@ -976,7 +976,8 @@ RuleBasedNumberFormat::getRuleSetDisplayName(const UnicodeString& ruleSetName, c
 }
 
 NFRuleSet*
-RuleBasedNumberFormat::findRuleSet(const UnicodeString& name, UErrorCode& status) const
+RuleBasedNumberFormat::findRuleSet(const UnicodeString& name,
+                                   UErrorCode& status) const U_LIFETIME_BOUND
 {
     if (U_SUCCESS(status) && fRuleSets) {
         for (NFRuleSet** p = fRuleSets; *p; ++p) {
@@ -991,10 +992,10 @@ RuleBasedNumberFormat::findRuleSet(const UnicodeString& name, UErrorCode& status
 }
 
 UnicodeString&
-RuleBasedNumberFormat::format(const DecimalQuantity &number,
-                     UnicodeString& appendTo,
-                     FieldPosition& pos,
-                     UErrorCode &status) const {
+RuleBasedNumberFormat::format(const DecimalQuantity& number,
+                              UnicodeString& appendTo U_LIFETIME_BOUND,
+                              FieldPosition& pos,
+                              UErrorCode& status) const {
     if (U_FAILURE(status)) {
         return appendTo;
     }
@@ -1030,7 +1031,7 @@ RuleBasedNumberFormat::format(const DecimalQuantity &number,
 
 UnicodeString&
 RuleBasedNumberFormat::format(int32_t number,
-                              UnicodeString& toAppendTo,
+                              UnicodeString& toAppendTo U_LIFETIME_BOUND,
                               FieldPosition& pos) const
 {
     return format(static_cast<int64_t>(number), toAppendTo, pos);
@@ -1039,7 +1040,7 @@ RuleBasedNumberFormat::format(int32_t number,
 
 UnicodeString&
 RuleBasedNumberFormat::format(int64_t number,
-                              UnicodeString& toAppendTo,
+                              UnicodeString& toAppendTo U_LIFETIME_BOUND,
                               FieldPosition& /* pos */) const
 {
     if (defaultRuleSet) {
@@ -1052,7 +1053,7 @@ RuleBasedNumberFormat::format(int64_t number,
 
 UnicodeString&
 RuleBasedNumberFormat::format(double number,
-                              UnicodeString& toAppendTo,
+                              UnicodeString& toAppendTo U_LIFETIME_BOUND,
                               FieldPosition& /* pos */) const
 {
     UErrorCode status = U_ZERO_ERROR;
@@ -1066,7 +1067,7 @@ RuleBasedNumberFormat::format(double number,
 UnicodeString&
 RuleBasedNumberFormat::format(int32_t number,
                               const UnicodeString& ruleSetName,
-                              UnicodeString& toAppendTo,
+                              UnicodeString& toAppendTo U_LIFETIME_BOUND,
                               FieldPosition& pos,
                               UErrorCode& status) const
 {
@@ -1077,7 +1078,7 @@ RuleBasedNumberFormat::format(int32_t number,
 UnicodeString&
 RuleBasedNumberFormat::format(int64_t number,
                               const UnicodeString& ruleSetName,
-                              UnicodeString& toAppendTo,
+                              UnicodeString& toAppendTo U_LIFETIME_BOUND,
                               FieldPosition& /* pos */,
                               UErrorCode& status) const
 {
@@ -1099,7 +1100,7 @@ RuleBasedNumberFormat::format(int64_t number,
 UnicodeString&
 RuleBasedNumberFormat::format(double number,
                               const UnicodeString& ruleSetName,
-                              UnicodeString& toAppendTo,
+                              UnicodeString& toAppendTo U_LIFETIME_BOUND,
                               FieldPosition& /* pos */,
                               UErrorCode& status) const
 {
@@ -1146,7 +1147,10 @@ RuleBasedNumberFormat::format(double number,
  * @return The text that resulted from formatting the number
  */
 UnicodeString&
-RuleBasedNumberFormat::format(int64_t number, NFRuleSet *ruleSet, UnicodeString& toAppendTo, UErrorCode& status) const
+RuleBasedNumberFormat::format(int64_t number,
+                              NFRuleSet* ruleSet,
+                              UnicodeString& toAppendTo U_LIFETIME_BOUND,
+                              UErrorCode& status) const
 {
     // all API format() routines that take a double vector through
     // here.  We have these two identical functions-- one taking a
@@ -1192,7 +1196,7 @@ RuleBasedNumberFormat::format(int64_t number, NFRuleSet *ruleSet, UnicodeString&
 
 UnicodeString&
 RuleBasedNumberFormat::adjustForCapitalizationContext(int32_t startPos,
-                                                      UnicodeString& currentResult,
+                                                      UnicodeString& currentResult U_LIFETIME_BOUND,
                                                       UErrorCode& status) const
 {
 #if !UCONFIG_NO_BREAK_ITERATION
@@ -1745,7 +1749,7 @@ RuleBasedNumberFormat::initializeCollator(UErrorCode &status)
  * is turned off.
 */
 const RuleBasedCollator*
-RuleBasedNumberFormat::getCollator() const
+RuleBasedNumberFormat::getCollator() const U_LIFETIME_BOUND
 {
     // if lenient-parse mode is off, this will be null
     // (see setLenientParseMode())
@@ -1754,7 +1758,7 @@ RuleBasedNumberFormat::getCollator() const
 
 
 DecimalFormatSymbols*
-RuleBasedNumberFormat::initializeDecimalFormatSymbols(UErrorCode &status)
+RuleBasedNumberFormat::initializeDecimalFormatSymbols(UErrorCode& status) U_LIFETIME_BOUND
 {
     // lazy-evaluate the DecimalFormatSymbols object.  This object
     // is shared by all DecimalFormat instances belonging to this
@@ -1773,13 +1777,13 @@ RuleBasedNumberFormat::initializeDecimalFormatSymbols(UErrorCode &status)
  * instances owned by this formatter.
 */
 const DecimalFormatSymbols*
-RuleBasedNumberFormat::getDecimalFormatSymbols() const
+RuleBasedNumberFormat::getDecimalFormatSymbols() const U_LIFETIME_BOUND
 {
     return decimalFormatSymbols;
 }
 
 NFRule*
-RuleBasedNumberFormat::initializeDefaultInfinityRule(UErrorCode &status)
+RuleBasedNumberFormat::initializeDefaultInfinityRule(UErrorCode& status) U_LIFETIME_BOUND
 {
     if (U_FAILURE(status)) {
         return nullptr;
@@ -1796,13 +1800,13 @@ RuleBasedNumberFormat::initializeDefaultInfinityRule(UErrorCode &status)
 }
 
 const NFRule*
-RuleBasedNumberFormat::getDefaultInfinityRule() const
+RuleBasedNumberFormat::getDefaultInfinityRule() const U_LIFETIME_BOUND
 {
     return defaultInfinityRule;
 }
 
 NFRule*
-RuleBasedNumberFormat::initializeDefaultNaNRule(UErrorCode &status)
+RuleBasedNumberFormat::initializeDefaultNaNRule(UErrorCode& status) U_LIFETIME_BOUND
 {
     if (U_FAILURE(status)) {
         return nullptr;
@@ -1819,7 +1823,7 @@ RuleBasedNumberFormat::initializeDefaultNaNRule(UErrorCode &status)
 }
 
 const NFRule*
-RuleBasedNumberFormat::getDefaultNaNRule() const
+RuleBasedNumberFormat::getDefaultNaNRule() const U_LIFETIME_BOUND
 {
     return defaultNaNRule;
 }

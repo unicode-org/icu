@@ -322,8 +322,8 @@ static void freeSharedNumberFormatters(const SharedNumberFormat ** list) {
     uprv_free(list);
 }
 
-const NumberFormat *SimpleDateFormat::getNumberFormatByIndex(
-        UDateFormatField index) const {
+const NumberFormat*
+SimpleDateFormat::getNumberFormatByIndex(UDateFormatField index) const U_LIFETIME_BOUND {
     if (fSharedNumberFormatters == nullptr ||
         fSharedNumberFormatters[index] == nullptr) {
         return fNumberFormat;
@@ -540,7 +540,7 @@ SimpleDateFormat::SimpleDateFormat(const SimpleDateFormat& other)
 
 //----------------------------------------------------------------------
 
-SimpleDateFormat& SimpleDateFormat::operator=(const SimpleDateFormat& other)
+SimpleDateFormat& SimpleDateFormat::operator=(const SimpleDateFormat& other) U_LIFETIME_BOUND
 {
     if (this == &other) {
         return *this;
@@ -938,8 +938,9 @@ void SimpleDateFormat::construct(EStyle timeStyle,
 //----------------------------------------------------------------------
 
 Calendar*
-SimpleDateFormat::initializeCalendar(TimeZone* adoptZone, const Locale& locale, UErrorCode& status)
-{
+SimpleDateFormat::initializeCalendar(TimeZone* adoptZone,
+                                     const Locale& locale,
+                                     UErrorCode& status) U_LIFETIME_BOUND {
     if(!U_FAILURE(status)) {
         fCalendar = Calendar::createInstance(
             adoptZone ? adoptZone : TimeZone::forLocaleOrDefault(locale), locale, status);
@@ -1037,7 +1038,9 @@ void SimpleDateFormat::parseAmbiguousDatesAsAfter(UDate startDate, UErrorCode& s
 //----------------------------------------------------------------------
 
 UnicodeString&
-SimpleDateFormat::format(Calendar& cal, UnicodeString& appendTo, FieldPosition& pos) const
+SimpleDateFormat::format(Calendar& cal,
+                         UnicodeString& appendTo U_LIFETIME_BOUND,
+                         FieldPosition& pos) const
 {
   UErrorCode status = U_ZERO_ERROR;
   FieldPositionOnlyHandler handler(pos);
@@ -1047,8 +1050,10 @@ SimpleDateFormat::format(Calendar& cal, UnicodeString& appendTo, FieldPosition& 
 //----------------------------------------------------------------------
 
 UnicodeString&
-SimpleDateFormat::format(Calendar& cal, UnicodeString& appendTo,
-                         FieldPositionIterator* posIter, UErrorCode& status) const
+SimpleDateFormat::format(Calendar& cal,
+                         UnicodeString& appendTo U_LIFETIME_BOUND,
+                         FieldPositionIterator* posIter,
+                         UErrorCode& status) const
 {
   FieldPositionIteratorHandler handler(posIter, status);
   return _format(cal, appendTo, handler, status);
@@ -1057,8 +1062,10 @@ SimpleDateFormat::format(Calendar& cal, UnicodeString& appendTo,
 //----------------------------------------------------------------------
 
 UnicodeString&
-SimpleDateFormat::_format(Calendar& cal, UnicodeString& appendTo,
-                            FieldPositionHandler& handler, UErrorCode& status) const
+SimpleDateFormat::_format(Calendar& cal,
+                          UnicodeString& appendTo U_LIFETIME_BOUND,
+                          FieldPositionHandler& handler,
+                          UErrorCode& status) const
 {
     if ( U_FAILURE(status) ) {
        return appendTo;
@@ -2184,8 +2191,8 @@ void SimpleDateFormat::adoptNumberFormat(const UnicodeString& fields, NumberForm
     newFormat->deleteIfZeroRefCount();
 }
 
-const NumberFormat *
-SimpleDateFormat::getNumberFormatForField(char16_t field) const {
+const NumberFormat*
+SimpleDateFormat::getNumberFormatForField(char16_t field) const U_LIFETIME_BOUND {
     UDateFormatField index = DateFormatSymbols::getPatternCharIndex(field);
     if (index == UDAT_FIELD_COUNT) {
         return nullptr;
@@ -4117,7 +4124,7 @@ void SimpleDateFormat::translatePattern(const UnicodeString& originalPattern,
 //----------------------------------------------------------------------
 
 UnicodeString&
-SimpleDateFormat::toPattern(UnicodeString& result) const
+SimpleDateFormat::toPattern(UnicodeString& result U_LIFETIME_BOUND) const
 {
     result = fPattern;
     return result;
@@ -4126,7 +4133,7 @@ SimpleDateFormat::toPattern(UnicodeString& result) const
 //----------------------------------------------------------------------
 
 UnicodeString&
-SimpleDateFormat::toLocalizedPattern(UnicodeString& result,
+SimpleDateFormat::toLocalizedPattern(UnicodeString& result U_LIFETIME_BOUND,
                                      UErrorCode& status) const
 {
     translatePattern(fPattern, result,
@@ -4194,7 +4201,7 @@ SimpleDateFormat::applyLocalizedPattern(const UnicodeString& pattern,
 //----------------------------------------------------------------------
 
 const DateFormatSymbols*
-SimpleDateFormat::getDateFormatSymbols() const
+SimpleDateFormat::getDateFormatSymbols() const U_LIFETIME_BOUND
 {
     return fSymbols;
 }
@@ -4218,7 +4225,7 @@ SimpleDateFormat::setDateFormatSymbols(const DateFormatSymbols& newFormatSymbols
 
 //----------------------------------------------------------------------
 const TimeZoneFormat*
-SimpleDateFormat::getTimeZoneFormat() const {
+SimpleDateFormat::getTimeZoneFormat() const U_LIFETIME_BOUND {
     // TimeZoneFormat initialization might fail when out of memory.
     // If we always initialize TimeZoneFormat instance, we can return
     // such status there. For now, this implementation lazily instantiates
@@ -4344,7 +4351,7 @@ SimpleDateFormat::isFieldUnitIgnored(const UnicodeString& pattern,
 //----------------------------------------------------------------------
 
 const Locale&
-SimpleDateFormat::getSmpFmtLocale() const {
+SimpleDateFormat::getSmpFmtLocale() const U_LIFETIME_BOUND {
     return fLocale;
 }
 
@@ -4492,8 +4499,8 @@ SimpleDateFormat::skipUWhiteSpace(const UnicodeString& text, int32_t pos) const 
 //----------------------------------------------------------------------
 
 // Lazy TimeZoneFormat instantiation, semantically const.
-TimeZoneFormat *
-SimpleDateFormat::tzFormat(UErrorCode &status) const {
+TimeZoneFormat*
+SimpleDateFormat::tzFormat(UErrorCode& status) const U_LIFETIME_BOUND {
     Mutex m(&LOCK);
     if (fTimeZoneFormat == nullptr && U_SUCCESS(status)) {
         const_cast<SimpleDateFormat *>(this)->fTimeZoneFormat =

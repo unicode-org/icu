@@ -32,7 +32,7 @@ StringProp::StringProp(const StringProp &other) : StringProp() {
 }
 
 // Copy assignment operator
-StringProp &StringProp::operator=(const StringProp &other) {
+StringProp& StringProp::operator=(const StringProp& other) U_LIFETIME_BOUND {
     if (this == &other) { return *this; }  // self-assignment: no-op
     fLength = 0;
     fError = other.fError;
@@ -67,7 +67,7 @@ StringProp::StringProp(StringProp &&src) noexcept : fValue(src.fValue),
 }
 
 // Move assignment operator
-StringProp &StringProp::operator=(StringProp &&src) noexcept {
+StringProp& StringProp::operator=(StringProp&& src) noexcept U_LIFETIME_BOUND {
     if (this == &src) {
         return *this;
     }

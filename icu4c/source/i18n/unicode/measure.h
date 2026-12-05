@@ -67,7 +67,7 @@ class U_I18N_API Measure: public UObject {
      * Assignment operator
      * @stable ICU 3.0
      */
-    Measure& operator=(const Measure& other);
+    Measure& operator=(const Measure& other) U_LIFETIME_BOUND;
 
     /**
      * Return a polymorphic clone of this object.  The result will
@@ -103,13 +103,13 @@ class U_I18N_API Measure: public UObject {
      * Formattable.
      * @stable ICU 3.0
      */
-    inline const Formattable& getNumber() const;
+    inline const Formattable& getNumber() const U_LIFETIME_BOUND;
 
     /**
      * Return a reference to the unit of this object.
      * @stable ICU 3.0
      */
-    inline const MeasureUnit& getUnit() const;
+    inline const MeasureUnit& getUnit() const U_LIFETIME_BOUND;
 
     /**
      * Return the class ID for this class. This is useful only for comparing to
@@ -157,11 +157,11 @@ class U_I18N_API Measure: public UObject {
     MeasureUnit* unit;
 };
 
-inline const Formattable& Measure::getNumber() const {
+inline const Formattable& Measure::getNumber() const U_LIFETIME_BOUND {
     return number;
 }
 
-inline const MeasureUnit& Measure::getUnit() const {
+inline const MeasureUnit& Measure::getUnit() const U_LIFETIME_BOUND {
     return *unit;
 }
 

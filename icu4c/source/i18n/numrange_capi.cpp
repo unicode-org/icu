@@ -70,7 +70,7 @@ UPRV_FORMATTED_VALUE_CAPI_NO_IMPLTYPE_AUTO_IMPL(
 
 
 const UFormattedNumberRangeData* number::impl::validateUFormattedNumberRange(
-        const UFormattedNumberRange* uresult, UErrorCode& status) {
+        const UFormattedNumberRange* uresult U_LIFETIME_BOUND, UErrorCode& status) {
     const auto* result = UFormattedNumberRangeApiHelper::validate(uresult, status);
     if (U_FAILURE(status)) {
         return nullptr;

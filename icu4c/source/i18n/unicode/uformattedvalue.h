@@ -383,7 +383,7 @@ typedef struct UFormattedValue UFormattedValue;
  */
 U_CAPI const UChar* U_EXPORT2
 ufmtval_getString(
-    const UFormattedValue* ufmtval,
+    const UFormattedValue* ufmtval U_LIFETIME_BOUND,
     int32_t* pLength,
     UErrorCode* ec);
 

@@ -333,7 +333,7 @@ unumrf_formatDecimalRange(
  * @stable ICU 68
  */
 U_CAPI const UFormattedValue* U_EXPORT2
-unumrf_resultAsValue(const UFormattedNumberRange* uresult, UErrorCode* ec);
+unumrf_resultAsValue(const UFormattedNumberRange* uresult U_LIFETIME_BOUND, UErrorCode* ec);
 
 
 /**

@@ -56,7 +56,8 @@ public:
          * @return Builder
          * @stable ICU 72
          */
-        Builder &setGrammaticalCase(UDisplayOptionsGrammaticalCase grammaticalCase) {
+        Builder&
+        setGrammaticalCase(UDisplayOptionsGrammaticalCase grammaticalCase) U_LIFETIME_BOUND {
             this->grammaticalCase = grammaticalCase;
             return *this;
         }
@@ -68,7 +69,7 @@ public:
          * @return Builder
          * @stable ICU 72
          */
-        Builder &setNounClass(UDisplayOptionsNounClass nounClass) {
+        Builder& setNounClass(UDisplayOptionsNounClass nounClass) U_LIFETIME_BOUND {
             this->nounClass = nounClass;
             return *this;
         }
@@ -80,7 +81,7 @@ public:
          * @return Builder
          * @stable ICU 72
          */
-        Builder &setPluralCategory(UDisplayOptionsPluralCategory pluralCategory) {
+        Builder& setPluralCategory(UDisplayOptionsPluralCategory pluralCategory) U_LIFETIME_BOUND {
             this->pluralCategory = pluralCategory;
             return *this;
         }
@@ -92,7 +93,7 @@ public:
          * @return Builder
          * @stable ICU 72
          */
-        Builder &setCapitalization(UDisplayOptionsCapitalization capitalization) {
+        Builder& setCapitalization(UDisplayOptionsCapitalization capitalization) U_LIFETIME_BOUND {
             this->capitalization = capitalization;
             return *this;
         }
@@ -104,7 +105,7 @@ public:
          * @return Builder
          * @stable ICU 72
          */
-        Builder &setNameStyle(UDisplayOptionsNameStyle nameStyle) {
+        Builder& setNameStyle(UDisplayOptionsNameStyle nameStyle) U_LIFETIME_BOUND {
             this->nameStyle = nameStyle;
             return *this;
         }
@@ -116,7 +117,7 @@ public:
          * @return Builder
          * @stable ICU 72
          */
-        Builder &setDisplayLength(UDisplayOptionsDisplayLength displayLength) {
+        Builder& setDisplayLength(UDisplayOptionsDisplayLength displayLength) U_LIFETIME_BOUND {
             this->displayLength = displayLength;
             return *this;
         }
@@ -128,7 +129,8 @@ public:
          * @return Builder
          * @stable ICU 72
          */
-        Builder &setSubstituteHandling(UDisplayOptionsSubstituteHandling substituteHandling) {
+        Builder& setSubstituteHandling(UDisplayOptionsSubstituteHandling substituteHandling)
+            U_LIFETIME_BOUND {
             this->substituteHandling = substituteHandling;
             return *this;
         }

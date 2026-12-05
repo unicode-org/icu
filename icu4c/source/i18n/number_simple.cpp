@@ -152,10 +152,10 @@ SimpleNumberFormatter SimpleNumberFormatter::forLocaleAndGroupingStrategy(
 
 
 SimpleNumberFormatter SimpleNumberFormatter::forLocaleAndSymbolsAndGroupingStrategy(
-        const icu::Locale &locale,
-        const DecimalFormatSymbols &symbols,
+        const icu::Locale& locale,
+        const DecimalFormatSymbols& symbols U_LIFETIME_BOUND,
         UNumberGroupingStrategy groupingStrategy,
-        UErrorCode &status) {
+        UErrorCode& status) {
     SimpleNumberFormatter retval;
     retval.initialize(locale, symbols, groupingStrategy, status);
     return retval;

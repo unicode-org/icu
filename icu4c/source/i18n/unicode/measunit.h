@@ -447,13 +447,13 @@ class U_I18N_API MeasureUnit: public UObject {
      * Copy assignment operator.
      * @stable ICU 3.0
      */
-    MeasureUnit &operator=(const MeasureUnit &other);
+    MeasureUnit& operator=(const MeasureUnit& other) U_LIFETIME_BOUND;
 
     /**
      * Move assignment operator.
      * @stable ICU 67
      */
-    MeasureUnit &operator=(MeasureUnit &&other) noexcept;
+    MeasureUnit& operator=(MeasureUnit&& other) noexcept U_LIFETIME_BOUND;
 
     /**
      * Returns a polymorphic clone of this object.  The result will
@@ -500,7 +500,7 @@ class U_I18N_API MeasureUnit: public UObject {
      *
      * @stable ICU 53
      */
-    const char *getSubtype() const;
+    const char* getSubtype() const U_LIFETIME_BOUND;
 
     /**
      * Get CLDR Unit Identifier for this MeasureUnit, as defined in UTS 35.
@@ -508,7 +508,7 @@ class U_I18N_API MeasureUnit: public UObject {
      * @return The string form of this unit, owned by this MeasureUnit.
      * @stable ICU 67
      */
-    const char* getIdentifier() const;
+    const char* getIdentifier() const U_LIFETIME_BOUND;
 
     /**
      * Compute the complexity of the unit. See UMeasureUnitComplexity for more information.

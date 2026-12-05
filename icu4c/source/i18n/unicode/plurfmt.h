@@ -356,7 +356,7 @@ public:
      * @stable ICU 4.0
      */
     U_I18N_API UnicodeString& format(int32_t number,
-                                     UnicodeString& appendTo,
+                                     UnicodeString& appendTo U_LIFETIME_BOUND,
                                      FieldPosition& pos,
                                      UErrorCode& status) const;
 
@@ -377,7 +377,7 @@ public:
      * @stable ICU 4.0
      */
     U_I18N_API UnicodeString& format(double number,
-                                     UnicodeString& appendTo,
+                                     UnicodeString& appendTo U_LIFETIME_BOUND,
                                      FieldPosition& pos,
                                      UErrorCode& status) const;
 
@@ -417,7 +417,7 @@ public:
        * @param other    the PluralFormat object to copy from.
        * @stable ICU 4.0
        */
-    U_I18N_API PluralFormat& operator=(const PluralFormat& other);
+    U_I18N_API PluralFormat& operator=(const PluralFormat& other) U_LIFETIME_BOUND;
 
     /**
       * Return true if another object is semantically equal to this one.
@@ -459,7 +459,7 @@ public:
      * @stable ICU 4.0
      */
     U_I18N_API UnicodeString& format(const Formattable& obj,
-                                     UnicodeString& appendTo,
+                                     UnicodeString& appendTo U_LIFETIME_BOUND,
                                      FieldPosition& pos,
                                      UErrorCode& status) const override;
 
@@ -471,7 +471,7 @@ public:
      * @return the UnicodeString with inserted pattern.
      * @stable ICU 4.0
      */
-    U_I18N_API UnicodeString& toPattern(UnicodeString& appendTo);
+    U_I18N_API UnicodeString& toPattern(UnicodeString& appendTo U_LIFETIME_BOUND);
 
     /**
      * This method is not yet supported by <code>PluralFormat</code>.
@@ -558,8 +558,9 @@ private:
      */
     void copyObjects(const PluralFormat& other);
 
-    UnicodeString& format(const Formattable& numberObject, double number,
-                          UnicodeString& appendTo,
+    UnicodeString& format(const Formattable& numberObject,
+                          double number,
+                          UnicodeString& appendTo U_LIFETIME_BOUND,
                           FieldPosition& pos,
                           UErrorCode& status) const;
 

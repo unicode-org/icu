@@ -141,7 +141,7 @@ public:
      * @stable ICU 2.0
      */
     U_I18N_API UnicodeString& format(const Formattable& obj,
-                                     UnicodeString& appendTo,
+                                     UnicodeString& appendTo U_LIFETIME_BOUND,
                                      UErrorCode& status) const;
 
     /**
@@ -161,7 +161,7 @@ public:
      * @stable ICU 2.0
      */
     U_I18N_API virtual UnicodeString& format(const Formattable& obj,
-                                             UnicodeString& appendTo,
+                                             UnicodeString& appendTo U_LIFETIME_BOUND,
                                              FieldPosition& pos,
                                              UErrorCode& status) const = 0;
 
@@ -182,7 +182,7 @@ public:
      * @stable ICU 4.4
      */
     U_I18N_API virtual UnicodeString& format(const Formattable& obj,
-                                             UnicodeString& appendTo,
+                                             UnicodeString& appendTo U_LIFETIME_BOUND,
                                              FieldPositionIterator* posIter,
                                              UErrorCode& status) const;
 
@@ -260,7 +260,8 @@ public:
      *  @return the locale
      *  @internal
      */
-    U_I18N_API const char* getLocaleID(ULocDataLocaleType type, UErrorCode& status) const;
+    U_I18N_API const char* getLocaleID(ULocDataLocaleType type,
+                                       UErrorCode& status) const U_LIFETIME_BOUND;
 #endif  /* U_HIDE_INTERNAL_API */
 
  protected:
@@ -282,7 +283,7 @@ protected:
     /**
      * @stable ICU 2.0
      */
-    U_I18N_API Format& operator=(const Format&); // Does nothing; for subclasses
+    U_I18N_API Format& operator=(const Format&) U_LIFETIME_BOUND; // Does nothing; for subclasses
 
     /**
      * Simple function for initializing a UParseError from a UnicodeString.

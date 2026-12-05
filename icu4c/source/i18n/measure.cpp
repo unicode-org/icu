@@ -39,7 +39,7 @@ Measure::Measure(const Measure& other) :
     *this = other;
 }
 
-Measure& Measure::operator=(const Measure& other) {
+Measure& Measure::operator=(const Measure& other) U_LIFETIME_BOUND {
     if (this != &other) {
         delete unit;
         number = other.number;

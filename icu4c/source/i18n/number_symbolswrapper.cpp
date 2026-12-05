@@ -20,7 +20,7 @@ SymbolsWrapper::SymbolsWrapper(SymbolsWrapper &&src) noexcept {
     doMoveFrom(std::move(src));
 }
 
-SymbolsWrapper &SymbolsWrapper::operator=(const SymbolsWrapper &other) {
+SymbolsWrapper& SymbolsWrapper::operator=(const SymbolsWrapper& other) U_LIFETIME_BOUND {
     if (this == &other) {
         return *this;
     }
@@ -29,7 +29,7 @@ SymbolsWrapper &SymbolsWrapper::operator=(const SymbolsWrapper &other) {
     return *this;
 }
 
-SymbolsWrapper &SymbolsWrapper::operator=(SymbolsWrapper &&src) noexcept {
+SymbolsWrapper& SymbolsWrapper::operator=(SymbolsWrapper&& src) noexcept U_LIFETIME_BOUND {
     if (this == &src) {
         return *this;
     }
@@ -118,12 +118,12 @@ bool SymbolsWrapper::isNumberingSystem() const {
     return fType == SYMPTR_NS;
 }
 
-const DecimalFormatSymbols *SymbolsWrapper::getDecimalFormatSymbols() const {
+const DecimalFormatSymbols* SymbolsWrapper::getDecimalFormatSymbols() const U_LIFETIME_BOUND {
     U_ASSERT(fType == SYMPTR_DFS);
     return fPtr.dfs;
 }
 
-const NumberingSystem *SymbolsWrapper::getNumberingSystem() const {
+const NumberingSystem* SymbolsWrapper::getNumberingSystem() const U_LIFETIME_BOUND {
     U_ASSERT(fType == SYMPTR_NS);
     return fPtr.ns;
 }

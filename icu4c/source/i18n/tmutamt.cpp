@@ -39,7 +39,7 @@ TimeUnitAmount::TimeUnitAmount(const TimeUnitAmount& other)
 
 
 TimeUnitAmount& 
-TimeUnitAmount::operator=(const TimeUnitAmount& other) {
+TimeUnitAmount::operator=(const TimeUnitAmount& other) U_LIFETIME_BOUND {
     Measure::operator=(other);
     return *this;
 }
@@ -62,7 +62,7 @@ TimeUnitAmount::~TimeUnitAmount() {
 
 
 const TimeUnit&
-TimeUnitAmount::getTimeUnit() const {
+TimeUnitAmount::getTimeUnit() const U_LIFETIME_BOUND {
     return static_cast<const TimeUnit&>(getUnit());
 }
 

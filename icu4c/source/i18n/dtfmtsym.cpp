@@ -494,7 +494,7 @@ DateFormatSymbols::copyData(const DateFormatSymbols& other) {
 /**
  * Assignment operator.
  */
-DateFormatSymbols& DateFormatSymbols::operator=(const DateFormatSymbols& other)
+DateFormatSymbols& DateFormatSymbols::operator=(const DateFormatSymbols& other) U_LIFETIME_BOUND
 {
     if (this == &other) { return *this; }  // self-assignment: no-op
     dispose();
@@ -704,42 +704,44 @@ DateFormatSymbols::operator==(const DateFormatSymbols& other) const
 //------------------------------------------------------
 
 const UnicodeString*
-DateFormatSymbols::getEras(int32_t &count) const
+DateFormatSymbols::getEras(int32_t& count) const U_LIFETIME_BOUND
 {
     count = fErasCount;
     return fEras;
 }
 
 const UnicodeString*
-DateFormatSymbols::getEraNames(int32_t &count) const
+DateFormatSymbols::getEraNames(int32_t& count) const U_LIFETIME_BOUND
 {
     count = fEraNamesCount;
     return fEraNames;
 }
 
 const UnicodeString*
-DateFormatSymbols::getNarrowEras(int32_t &count) const
+DateFormatSymbols::getNarrowEras(int32_t& count) const U_LIFETIME_BOUND
 {
     count = fNarrowErasCount;
     return fNarrowEras;
 }
 
 const UnicodeString*
-DateFormatSymbols::getMonths(int32_t &count) const
+DateFormatSymbols::getMonths(int32_t& count) const U_LIFETIME_BOUND
 {
     count = fMonthsCount;
     return fMonths;
 }
 
 const UnicodeString*
-DateFormatSymbols::getShortMonths(int32_t &count) const
+DateFormatSymbols::getShortMonths(int32_t &count) const U_LIFETIME_BOUND
 {
     count = fShortMonthsCount;
     return fShortMonths;
 }
 
 const UnicodeString*
-DateFormatSymbols::getMonths(int32_t &count, DtContextType context, DtWidthType width ) const
+DateFormatSymbols::getMonths(int32_t& count,
+                             DtContextType context,
+                             DtWidthType width) const U_LIFETIME_BOUND
 {
     UnicodeString *returnValue = nullptr;
 
@@ -789,21 +791,23 @@ DateFormatSymbols::getMonths(int32_t &count, DtContextType context, DtWidthType 
 }
 
 const UnicodeString*
-DateFormatSymbols::getWeekdays(int32_t &count) const
+DateFormatSymbols::getWeekdays(int32_t& count) const U_LIFETIME_BOUND
 {
     count = fWeekdaysCount;
     return fWeekdays;
 }
 
 const UnicodeString*
-DateFormatSymbols::getShortWeekdays(int32_t &count) const
+DateFormatSymbols::getShortWeekdays(int32_t& count) const U_LIFETIME_BOUND
 {
     count = fShortWeekdaysCount;
     return fShortWeekdays;
 }
 
 const UnicodeString*
-DateFormatSymbols::getWeekdays(int32_t &count, DtContextType context, DtWidthType width) const
+DateFormatSymbols::getWeekdays(int32_t& count,
+                               DtContextType context,
+                               DtWidthType width) const U_LIFETIME_BOUND
 {
     UnicodeString *returnValue = nullptr;
     switch (context) {
@@ -858,7 +862,9 @@ DateFormatSymbols::getWeekdays(int32_t &count, DtContextType context, DtWidthTyp
 }
 
 const UnicodeString*
-DateFormatSymbols::getQuarters(int32_t &count, DtContextType context, DtWidthType width ) const
+DateFormatSymbols::getQuarters(int32_t& count,
+                               DtContextType context,
+                               DtWidthType width) const U_LIFETIME_BOUND
 {
     UnicodeString *returnValue = nullptr;
 
@@ -908,20 +914,22 @@ DateFormatSymbols::getQuarters(int32_t &count, DtContextType context, DtWidthTyp
 }
 
 UnicodeString&
-DateFormatSymbols::getTimeSeparatorString(UnicodeString& result) const
+DateFormatSymbols::getTimeSeparatorString(UnicodeString& result U_LIFETIME_BOUND) const
 {
     // fastCopyFrom() - see assignArray comments
     return result.fastCopyFrom(fTimeSeparator);
 }
 
 const UnicodeString*
-DateFormatSymbols::getAmPmStrings(int32_t &count) const
+DateFormatSymbols::getAmPmStrings(int32_t& count) const U_LIFETIME_BOUND
 {
     return getAmPmStrings(count, FORMAT, ABBREVIATED);
 }
 
 const UnicodeString*
-DateFormatSymbols::getAmPmStrings(int32_t &count, DtContextType /*ignored*/, DtWidthType width) const
+DateFormatSymbols::getAmPmStrings(int32_t& count,
+                                  DtContextType /*ignored*/,
+                                  DtWidthType width) const U_LIFETIME_BOUND
 {
     UnicodeString* const* srcArray;
     int32_t const* srcCount;
@@ -946,7 +954,7 @@ DateFormatSymbols::getAmPmStrings(int32_t &count, DtContextType /*ignored*/, DtW
 }
 
 const UnicodeString*
-DateFormatSymbols::getLeapMonthPatterns(int32_t &count) const
+DateFormatSymbols::getLeapMonthPatterns(int32_t& count) const U_LIFETIME_BOUND
 {
     count = fLeapMonthPatternsCount;
     return fLeapMonthPatterns;
@@ -954,7 +962,8 @@ DateFormatSymbols::getLeapMonthPatterns(int32_t &count) const
 
 const UnicodeString*
 DateFormatSymbols::getYearNames(int32_t& count,
-                                DtContextType /*ignored*/, DtWidthType /*ignored*/) const
+                                DtContextType /*ignored*/,
+                                DtWidthType /*ignored*/) const U_LIFETIME_BOUND
 {
     count = fShortYearNamesCount;
     return fShortYearNames;
@@ -974,7 +983,8 @@ DateFormatSymbols::setYearNames(const UnicodeString* yearNames, int32_t count,
 
 const UnicodeString*
 DateFormatSymbols::getZodiacNames(int32_t& count,
-                                DtContextType /*ignored*/, DtWidthType /*ignored*/) const
+                                  DtContextType /*ignored*/,
+                                  DtWidthType /*ignored*/) const U_LIFETIME_BOUND
 {
     count = fShortZodiacNamesCount;
     return fShortZodiacNames;
@@ -1337,7 +1347,7 @@ DateFormatSymbols::setTimeSeparatorString(const UnicodeString& newTimeSeparator)
 }
 
 const UnicodeString**
-DateFormatSymbols::getZoneStrings(int32_t& rowCount, int32_t& columnCount) const
+DateFormatSymbols::getZoneStrings(int32_t& rowCount, int32_t& columnCount) const U_LIFETIME_BOUND
 {
     const UnicodeString **result = nullptr;
     static UMutex LOCK;
@@ -1520,7 +1530,7 @@ DateFormatSymbols::isNumericPatternChar(char16_t c, int32_t count) {
 //------------------------------------------------------
 
 UnicodeString&
-DateFormatSymbols::getLocalPatternChars(UnicodeString& result) const
+DateFormatSymbols::getLocalPatternChars(UnicodeString& result U_LIFETIME_BOUND) const
 {
     // fastCopyFrom() - see assignArray comments
     return result.fastCopyFrom(fLocalPatternChars);

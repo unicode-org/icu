@@ -849,8 +849,8 @@ RelativeDateTimeFormatter::RelativeDateTimeFormatter(
 #endif // !UCONFIG_NO_BREAK_ITERATION
 }
 
-RelativeDateTimeFormatter& RelativeDateTimeFormatter::operator=(
-        const RelativeDateTimeFormatter& other) {
+RelativeDateTimeFormatter&
+RelativeDateTimeFormatter::operator=(const RelativeDateTimeFormatter& other) U_LIFETIME_BOUND {
     if (this != &other) {
         SharedObject::copyPtr(other.fCache, fCache);
         SharedObject::copyPtr(other.fNumberFormat, fNumberFormat);
@@ -882,7 +882,7 @@ RelativeDateTimeFormatter::~RelativeDateTimeFormatter() {
 #endif // !UCONFIG_NO_BREAK_ITERATION
 }
 
-const NumberFormat& RelativeDateTimeFormatter::getNumberFormat() const {
+const NumberFormat& RelativeDateTimeFormatter::getNumberFormat() const U_LIFETIME_BOUND {
     return **fNumberFormat;
 }
 
@@ -898,12 +898,11 @@ UDateRelativeDateTimeFormatterStyle RelativeDateTimeFormatter::getFormatStyle() 
 // To reduce boilerplate code, we use a helper function that forwards variadic
 // arguments to the formatImpl function.
 
-template<typename F, typename... Args>
-UnicodeString& RelativeDateTimeFormatter::doFormat(
-        F callback,
-        UnicodeString& appendTo,
-        UErrorCode& status,
-        Args... args) const {
+template <typename F, typename... Args>
+UnicodeString& RelativeDateTimeFormatter::doFormat(F callback,
+                                                   UnicodeString& appendTo U_LIFETIME_BOUND,
+                                                   UErrorCode& status,
+                                                   Args... args) const {
     FormattedRelativeDateTimeData output;
     (this->*callback)(std::forward<Args>(args)..., output, status);
     if (U_FAILURE(status)) {
@@ -935,7 +934,7 @@ UnicodeString& RelativeDateTimeFormatter::format(
         double quantity,
         UDateDirection direction,
         UDateRelativeUnit unit,
-        UnicodeString& appendTo,
+        UnicodeString& appendTo U_LIFETIME_BOUND,
         UErrorCode& status) const {
     return doFormat(
         &RelativeDateTimeFormatter::formatImpl,
@@ -1002,7 +1001,7 @@ void RelativeDateTimeFormatter::formatImpl(
 UnicodeString& RelativeDateTimeFormatter::formatNumeric(
         double offset,
         URelativeDateTimeUnit unit,
-        UnicodeString& appendTo,
+        UnicodeString& appendTo U_LIFETIME_BOUND,
         UErrorCode& status) const {
     return doFormat(
         &RelativeDateTimeFormatter::formatNumericImpl,
@@ -1074,7 +1073,7 @@ void RelativeDateTimeFormatter::formatNumericImpl(
 UnicodeString& RelativeDateTimeFormatter::format(
         UDateDirection direction,
         UDateAbsoluteUnit unit,
-        UnicodeString& appendTo,
+        UnicodeString& appendTo U_LIFETIME_BOUND,
         UErrorCode& status) const {
     return doFormat(
         &RelativeDateTimeFormatter::formatAbsoluteImpl,
@@ -1120,7 +1119,7 @@ void RelativeDateTimeFormatter::formatAbsoluteImpl(
 UnicodeString& RelativeDateTimeFormatter::format(
         double offset,
         URelativeDateTimeUnit unit,
-        UnicodeString& appendTo,
+        UnicodeString& appendTo U_LIFETIME_BOUND,
         UErrorCode& status) const {
     return doFormat(
         &RelativeDateTimeFormatter::formatRelativeImpl,
@@ -1207,13 +1206,16 @@ void RelativeDateTimeFormatter::formatRelativeImpl(
 }
 
 UnicodeString& RelativeDateTimeFormatter::combineDateAndTime(
-        const UnicodeString& relativeDateString, const UnicodeString& timeString,
-        UnicodeString& appendTo, UErrorCode& status) const {
+        const UnicodeString& relativeDateString,
+        const UnicodeString& timeString,
+        UnicodeString& appendTo U_LIFETIME_BOUND,
+        UErrorCode& status) const {
     return fCache->getCombinedDateAndTime()->format(
             timeString, relativeDateString, appendTo, status);
 }
 
-UnicodeString& RelativeDateTimeFormatter::adjustForContext(UnicodeString &str) const {
+UnicodeString&
+RelativeDateTimeFormatter::adjustForContext(UnicodeString& str U_LIFETIME_BOUND) const {
 #if !UCONFIG_NO_BREAK_ITERATION
     if (fOptBreakIterator == nullptr
         || str.length() == 0 || !u_islower(str.char32At(0))) {

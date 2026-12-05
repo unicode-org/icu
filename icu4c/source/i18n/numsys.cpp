@@ -241,7 +241,7 @@ UnicodeString NumberingSystem::getDescription() const {
     return desc;
 }
 
-const char * NumberingSystem::getName() const {
+const char* NumberingSystem::getName() const U_LIFETIME_BOUND {
     return name;
 }
 

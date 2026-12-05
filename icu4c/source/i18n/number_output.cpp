@@ -71,7 +71,8 @@ UNumberRangeIdentityResult FormattedNumberRange::getIdentityResult(UErrorCode& s
     return fData->identityResult;
 }
 
-const impl::UFormattedNumberRangeData* FormattedNumberRange::getData(UErrorCode& status) const {
+const impl::UFormattedNumberRangeData*
+FormattedNumberRange::getData(UErrorCode& status) const U_LIFETIME_BOUND {
     UPRV_FORMATTED_VALUE_METHOD_GUARD(nullptr)
     return fData;
 }

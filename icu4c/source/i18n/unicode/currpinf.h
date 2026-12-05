@@ -76,7 +76,7 @@ public:
      *
      * @stable ICU 4.2
      */
-    CurrencyPluralInfo& operator=(const CurrencyPluralInfo& info);
+    CurrencyPluralInfo& operator=(const CurrencyPluralInfo& info) U_LIFETIME_BOUND;
 
 
     /**
@@ -117,7 +117,7 @@ public:
      * @return plural rule
      * @stable ICU 4.2
      */
-    const PluralRules* getPluralRules() const;
+    const PluralRules* getPluralRules() const U_LIFETIME_BOUND;
 
     /**
      * Given a plural count, gets currency plural pattern of this locale, 
@@ -129,7 +129,7 @@ public:
      * @stable ICU 4.2
      */
     UnicodeString& getCurrencyPluralPattern(const UnicodeString& pluralCount,
-                                            UnicodeString& result) const; 
+                                            UnicodeString& result U_LIFETIME_BOUND) const;
 
     /**
      * Get locale 
@@ -137,7 +137,7 @@ public:
      * @return locale
      * @stable ICU 4.2
      */
-    const Locale& getLocale() const;
+    const Locale& getLocale() const U_LIFETIME_BOUND;
 
     /**
      * Set plural rules.
