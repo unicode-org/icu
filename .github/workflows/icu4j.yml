@@ -183,6 +183,7 @@ jobs:
       - name: ICU4J
         run: |
           cd icu4j;
+          java -XX:+PrintFlagsFinal -version
           mvn ${SHARED_MVN_ARGS} verify
       - name: List failures (if any)
         run: |
