@@ -133,6 +133,7 @@ om{
         "meta:British"{
             ld{"Sa’aatii Bonaa Biritish"}
             lg{"Sa’aatii Biritish"}
+            ls{"Sa’aatii Giriinwiich Gidduugaleessaa"}
         }
         "meta:Brunei"{
             ls{"Sa’aatii Bruunee Darusalaam"}
@@ -309,6 +310,7 @@ om{
         "meta:Irish"{
             ld{"Sa’aatii Istaandaardii Aayiriish"}
             lg{"Sa’aatii Aayiriish"}
+            ls{"Sa’aatii Giriinwiich Gidduugaleessaa"}
         }
         "meta:Irkutsk"{
             ld{"Sa’aatii Bonaa Irkutsk"}

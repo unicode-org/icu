@@ -401,6 +401,7 @@ it{
         "meta:British"{
             ld{"Ora legale del Regno Unito"}
             lg{"Ora del Regno Unito"}
+            ls{"Ora del meridiano di Greenwich"}
         }
         "meta:Brunei"{
             ls{"Ora del Brunei Darussalam"}
@@ -591,6 +592,7 @@ it{
         "meta:Irish"{
             ld{"Ora legale dell’Irlanda"}
             lg{"Ora dell’Irlanda"}
+            ls{"Ora del meridiano di Greenwich"}
         }
         "meta:Irkutsk"{
             ld{"Ora legale di Irkutsk"}

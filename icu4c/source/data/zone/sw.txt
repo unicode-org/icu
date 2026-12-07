@@ -173,6 +173,7 @@ sw{
         "meta:British"{
             ld{"Saa za Majira ya Joto za Uingereza"}
             lg{"Saa za Uingereza"}
+            ls{"Saa za Greenwich"}
         }
         "meta:Brunei"{
             ls{"Saa za Brunei Darussalam"}
@@ -354,6 +355,7 @@ sw{
         "meta:Irish"{
             ld{"Saa za Majira ya Joto za Ayalandi"}
             lg{"Saa za Ayalandi"}
+            ls{"Saa za Greenwich"}
         }
         "meta:Irkutsk"{
             ld{"Saa za Majira ya joto za Irkutsk"}

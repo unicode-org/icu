@@ -72,6 +72,7 @@ tyv{
         "meta:British"{
             ld{"Великобритания, чайгы үе"}
             lg{"Британ үе"}
+            ls{"Гринвичтиң ортаа үези"}
         }
         "meta:Europe_Central"{
             ld{"Төп Европаның чайгы үези"}
@@ -89,6 +90,7 @@ tyv{
         "meta:Irish"{
             ld{"Ирландия, стандарт үе"}
             lg{"Ирланд үе"}
+            ls{"Гринвичтиң ортаа үези"}
         }
         regionFormatDaylight{"{0}, чайгы үе"}
         regionFormatStandard{"{0}, стандарт үе"}

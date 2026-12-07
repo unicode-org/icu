@@ -756,6 +756,7 @@ ak{
         "meta:British"{
             ld{"Engresi Awia Berɛ"}
             lg{"Engresi Berɛ"}
+            ls{"Greenwich Mean Berɛ"}
         }
         "meta:Brunei"{
             ls{"Brunei Berɛ"}
@@ -937,6 +938,7 @@ ak{
         "meta:Irish"{
             ld{"Irelandfoɔ Susudua Berɛ"}
             lg{"Irelandfoɔ Berɛ"}
+            ls{"Greenwich Mean Berɛ"}
         }
         "meta:Irkutsk"{
             ld{"Yiikusk Awia Berɛ"}

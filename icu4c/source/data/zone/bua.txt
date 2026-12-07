@@ -3,7 +3,13 @@
 // Generated using tools/cldr/cldr-to-icu/
 bua{
     zoneStrings{
+        "meta:British"{
+            ls{"Гринвичын саг"}
+        }
         "meta:GMT"{
+            ls{"Гринвичын саг"}
+        }
+        "meta:Irish"{
             ls{"Гринвичын саг"}
         }
     }

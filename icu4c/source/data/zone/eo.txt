@@ -1056,6 +1056,7 @@ eo{
         "meta:British"{
             ld{"brita somera tempo"}
             lg{"brita tempo"}
+            ls{"grenviĉa meza tempo"}
         }
         "meta:Brunei"{
             ls{"bruneja tempo"}
@@ -1237,6 +1238,7 @@ eo{
         "meta:Irish"{
             ld{"irlanda norma tempo"}
             lg{"irlanda tempo"}
+            ls{"grenviĉa meza tempo"}
         }
         "meta:Irkutsk"{
             ld{"irkutska somera tempo"}

@@ -188,6 +188,7 @@ fil{
         "meta:British"{
             ld{"British Summer Time"}
             lg{"British Time"}
+            ls{"Greenwich Mean Time"}
         }
         "meta:Brunei"{
             ls{"Oras sa Brunei Darussalam"}
@@ -369,6 +370,7 @@ fil{
         "meta:Irish"{
             ld{"Irish Standard Time"}
             lg{"Irish Time"}
+            ls{"Greenwich Mean Time"}
         }
         "meta:Irkutsk"{
             ld{"Oras sa Tag-init ng Irkutsk"}

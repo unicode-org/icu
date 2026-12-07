@@ -461,6 +461,7 @@ ca{
         "meta:British"{
             ld{"Hora d’estiu del Regne Unit"}
             lg{"Hora del Regne Unit"}
+            ls{"Hora del meridià de Greenwich"}
         }
         "meta:Brunei"{
             ls{"Hora de Brunei Darussalam"}
@@ -652,6 +653,7 @@ ca{
         "meta:Irish"{
             ld{"Hora estàndard d’Irlanda"}
             lg{"Hora d’Irlanda"}
+            ls{"Hora del meridià de Greenwich"}
         }
         "meta:Irkutsk"{
             ld{"Hora d’estiu d’Irkutsk"}

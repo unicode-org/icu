@@ -1309,6 +1309,7 @@ yrl{
         }
         "meta:British"{
             ld{"Hurariyu Kurasí Ara Biritãniku"}
+            ls{"Greenwich Miridiyanu yara Hurariyu"}
         }
         "meta:Brunei"{
             ls{"Burunei Darusaram Hurariyu"}
@@ -1484,6 +1485,7 @@ yrl{
         }
         "meta:Irish"{
             ld{"Hurariyu Retewa Irãdei"}
+            ls{"Greenwich Miridiyanu yara Hurariyu"}
         }
         "meta:Irkutsk"{
             ld{"Irkutisiki Kurasí Ara Hurariyu"}

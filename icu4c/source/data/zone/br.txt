@@ -419,6 +419,7 @@ br{
         "meta:British"{
             ld{"eur hañv Breizh-Veur"}
             lg{"eur Breizh-Veur"}
+            ls{"amzer keitat Greenwich (AKG)"}
         }
         "meta:Brunei"{
             ls{"eur Brunei"}
@@ -600,6 +601,7 @@ br{
         "meta:Irish"{
             ld{"eur cʼhoañv Iwerzhon"}
             lg{"eur Iwerzhon"}
+            ls{"amzer keitat Greenwich (AKG)"}
         }
         "meta:Irkutsk"{
             ld{"eur hañv Irkutsk"}

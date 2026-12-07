@@ -2350,7 +2350,7 @@ static struct   {
  zoneDisplayTestData [] =  {
      //  zone id         locale   summer   format          expected display name
       {"Europe/London",     "en", false, TimeZone::SHORT, "GMT+0"},
-      {"Europe/London",     "en", false, TimeZone::LONG,  "GMT+00:00"},
+      {"Europe/London",     "en", false, TimeZone::LONG,  "Greenwich Mean Time"},
       {"Europe/London",     "en", true,  TimeZone::SHORT, "GMT+1" /*"BST"*/},
       {"Europe/London",     "en", true,  TimeZone::LONG,  "British Summer Time"},
       
@@ -2391,12 +2391,12 @@ static struct   {
       // Repeating the test data for DST.  The test data below trigger the problem reported
       // by Ticket#6644
       {"Europe/London",       "en", false, TimeZone::SHORT, "GMT+0" /*"BST"*/},
-      {"Europe/London",       "en", false, TimeZone::LONG,  "GMT+00:00"},
+      {"Europe/London",       "en", false, TimeZone::LONG,  "Greenwich Mean Time"},
       {"Europe/London",       "en", true, TimeZone::SHORT, "GMT+1" /*"BST"*/},
       {"Europe/London",       "en", true, TimeZone::LONG,  "British Summer Time"},
 
       {"Europe/Dublin",       "en", false, TimeZone::SHORT, "GMT+0" /*"IST"*/},
-      {"Europe/Dublin",       "en", false, TimeZone::LONG,  "GMT+00:00"},
+      {"Europe/Dublin",       "en", false, TimeZone::LONG,  "Greenwich Mean Time"},
       {"Europe/Dublin",       "en", true, TimeZone::SHORT, "GMT+1" /*"IST"*/},
       {"Europe/Dublin",       "en", true, TimeZone::LONG,  "Irish Standard Time"},
 

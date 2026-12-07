@@ -196,6 +196,7 @@ kea{
         }
         "meta:British"{
             ld{"Ora di Veron Britániku"}
+            ls{"Ora Médiu di Greenwich"}
         }
         "meta:Cape_Verde"{
             ld{"Ora di Veron de Kabu Verdi"}
@@ -245,6 +246,7 @@ kea{
         }
         "meta:Irish"{
             ld{"Ora Padron di Irlanda"}
+            ls{"Ora Médiu di Greenwich"}
         }
         "meta:Mexico_Pacific"{
             ld{"Ora di Veron di Pasífiku Mexikanu"}

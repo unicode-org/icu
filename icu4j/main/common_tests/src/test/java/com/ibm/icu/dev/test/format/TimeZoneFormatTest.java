@@ -1229,7 +1229,31 @@ public class TimeZoneFormatTest extends CoreTestFmwk {
                 TimeType.UNKNOWN
             },
             // Regression test for ICU-23278
-            {"en", "Europe/Dublin", dateJan, Style.SPECIFIC_LONG, "GMT+00:00", TimeType.STANDARD}
+            {
+                "en",
+                "Europe/Dublin",
+                dateJan,
+                Style.SPECIFIC_LONG,
+                "Greenwich Mean Time",
+                TimeType.STANDARD
+            },
+            // Regression tests for ICU-23652
+            {
+                "en_GB",
+                "Europe/London",
+                dateJan,
+                Style.SPECIFIC_LONG,
+                "Greenwich Mean Time",
+                TimeType.STANDARD
+            },
+            {
+                "fr",
+                "Europe/London",
+                dateJan,
+                Style.SPECIFIC_LONG,
+                "heure moyenne de Greenwich",
+                TimeType.STANDARD
+            }
         };
 
         for (Object[] testCase : TESTDATA) {

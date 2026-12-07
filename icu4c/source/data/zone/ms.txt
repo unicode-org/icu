@@ -191,6 +191,7 @@ ms{
         "meta:British"{
             ld{"Waktu Musim Panas British"}
             lg{"Waktu British"}
+            ls{"Waktu Min Greenwich"}
         }
         "meta:Brunei"{
             ls{"Waktu Brunei Darussalam"}
@@ -373,6 +374,7 @@ ms{
         "meta:Irish"{
             ld{"Waktu Piawai Ireland"}
             lg{"Waktu Ireland"}
+            ls{"Waktu Min Greenwich"}
         }
         "meta:Irkutsk"{
             ld{"Waktu Musim Panas Irkutsk"}

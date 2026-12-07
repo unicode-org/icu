@@ -150,6 +150,7 @@ ha{
         "meta:British"{
             ld{"Lokacin Bazara na Birtaniya"}
             lg{"Lokacin Birtaniya"}
+            ls{"Lokacin Greenwich a Ingila"}
         }
         "meta:Brunei"{
             ls{"Lokacin Brunei Darussalam"}
@@ -331,6 +332,7 @@ ha{
         "meta:Irish"{
             ld{"Tsayayyen Lokacin Ireland"}
             lg{"Lokacin Ireland"}
+            ls{"Lokacin Greenwich a Ingila"}
         }
         "meta:Irkutsk"{
             ld{"Lokacin Bazara na Irkutsk"}

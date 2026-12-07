@@ -328,11 +328,18 @@ public final class LdmlConverter {
                     RbnfMapper.process(icuData, unresolved, specials);
 
                     CldrData resolved = src.getDataForLocale(id, RESOLVED);
+                    Optional<CldrData> parentResolved =
+                            id.equals("root")
+                                    ? Optional.empty()
+                                    : Optional.of(
+                                            src.getDataForLocale(
+                                                    supplementalData.getParent(id), RESOLVED));
                     Optional<String> defaultCalendar = supplementalData.getDefaultCalendar(id);
                     LocaleMapper.process(
                             icuData,
                             unresolved,
                             resolved,
+                            parentResolved,
                             specials,
                             localeTransformer,
                             defaultCalendar);

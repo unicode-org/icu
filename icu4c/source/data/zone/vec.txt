@@ -798,6 +798,7 @@ vec{
         }
         "meta:British"{
             ld{"Ora d’istà britànega"}
+            ls{"Ora de’l meridian de Greenwich"}
         }
         "meta:Brunei"{
             ls{"Ora de’l Brunéi"}
@@ -973,6 +974,7 @@ vec{
         }
         "meta:Irish"{
             ld{"Ora d’istà irlandeze"}
+            ls{"Ora de’l meridian de Greenwich"}
         }
         "meta:Irkutsk"{
             ld{"Ora d’istà de Irkutsk"}

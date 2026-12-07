@@ -13,7 +13,13 @@ kok_Latn{
         "Etc:Unknown"{
             ec{"Onollkhi Zago"}
         }
+        "meta:British"{
+            ls{"Greenwich Promann Vell"}
+        }
         "meta:GMT"{
+            ls{"Greenwich Promann Vell"}
+        }
+        "meta:Irish"{
             ls{"Greenwich Promann Vell"}
         }
         regionFormat{"{0} Vell"}
