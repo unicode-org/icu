@@ -999,6 +999,7 @@ uz{
         "meta:British"{
             ld{"Britaniya yozgi vaqti"}
             lg{"Britaniya vaqti"}
+            ls{"Grinvich o‘rtacha vaqti"}
         }
         "meta:Brunei"{
             ls{"Bruney-Dorussalom vaqti"}
@@ -1180,6 +1181,7 @@ uz{
         "meta:Irish"{
             ld{"Irlandiya standart vaqti"}
             lg{"Irlandiya vaqti"}
+            ls{"Grinvich o‘rtacha vaqti"}
         }
         "meta:Irkutsk"{
             ld{"Irkutsk yozgi vaqti"}

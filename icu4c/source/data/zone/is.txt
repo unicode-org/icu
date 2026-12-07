@@ -485,6 +485,7 @@ is{
         "meta:British"{
             ld{"Sumartími í Bretlandi"}
             lg{"Tími í Bretlandi"}
+            ls{"Greenwich-staðaltími"}
         }
         "meta:Brunei"{
             ls{"Brúneitími"}
@@ -666,6 +667,7 @@ is{
         "meta:Irish"{
             ld{"Sumartími á Írlandi"}
             lg{"Tími á Írlandi"}
+            ls{"Greenwich-staðaltími"}
         }
         "meta:Irkutsk"{
             ld{"Sumartími í Irkutsk"}

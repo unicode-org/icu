@@ -4,8 +4,10 @@ package org.unicode.icu.tool.cldrtoicu;
 
 import static com.google.common.truth.Truth.assertThat;
 import static org.unicode.cldr.api.CldrData.PathOrder.ARBITRARY;
+import static org.unicode.cldr.api.CldrDataSupplier.CldrResolution.RESOLVED;
 import static org.unicode.cldr.api.CldrDataSupplier.CldrResolution.UNRESOLVED;
 
+import com.google.common.collect.ImmutableList;
 import java.util.HashSet;
 import java.util.Set;
 import org.junit.Test;
@@ -13,6 +15,9 @@ import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
 import org.unicode.cldr.api.CldrData;
 import org.unicode.cldr.api.CldrDataSupplier;
+import org.unicode.cldr.api.CldrDataSupplier.CldrResolution;
+import org.unicode.cldr.api.CldrDataType;
+import org.unicode.cldr.api.CldrDraftStatus;
 import org.unicode.cldr.api.CldrPath;
 import org.unicode.cldr.api.CldrValue;
 import org.unicode.icu.tool.cldrtoicu.testing.FakeDataSupplier;
@@ -134,6 +139,50 @@ public class PseudoLocalesTest {
                         exemplarsPath,
                         "[a å b ƀ c ç d ð e é f ƒ g ĝ h ĥ i î j ĵ k ķ l ļ m ɱ"
                                 + " n ñ o ö p þ q ǫ r ŕ s š t ţ u û v ṽ w ŵ x ẋ y ý z ž]"));
+    }
+
+    @Test
+    public void testAliasedMetazoneNames() {
+        // Simulates the CLDR root alias from British/long to GMT/long (ICU-23652): the resolved
+        // "en" data contains a value which is in neither the unresolved "en" nor "root" data.
+        CldrPath gmt = ldmlPath("dates/timeZoneNames/metazone[@type=\"GMT\"]/long/standard");
+        CldrPath british =
+                ldmlPath("dates/timeZoneNames/metazone[@type=\"British\"]/long/standard");
+        FakeDataSupplier fake = new FakeDataSupplier().addLocaleData("en", value(gmt, "GMT"));
+        CldrDataSupplier src =
+                new CldrDataSupplier() {
+                    @Override
+                    public CldrData getDataForLocale(String localeId, CldrResolution resolution) {
+                        if (localeId.equals("en") && resolution == RESOLVED) {
+                            return CldrDataSupplier.forValues(
+                                    ImmutableList.of(value(gmt, "GMT"), value(british, "GMT")));
+                        }
+                        return fake.getDataForLocale(localeId, resolution);
+                    }
+
+                    @Override
+                    public Set<String> getAvailableLocaleIds() {
+                        return fake.getAvailableLocaleIds();
+                    }
+
+                    @Override
+                    public CldrData getDataForType(CldrDataType type) {
+                        return fake.getDataForType(type);
+                    }
+
+                    @Override
+                    public CldrDataSupplier withDraftStatusAtLeast(CldrDraftStatus status) {
+                        return this;
+                    }
+                };
+
+        CldrDataSupplier pseudo = PseudoLocales.addPseudoLocalesTo(src);
+
+        // The aliased value is pseudo localized just like the explicit one.
+        assertValuesUnordered(
+                pseudo.getDataForLocale("en_XA", UNRESOLVED),
+                value(gmt, "[ĜṀŢ one]"),
+                value(british, "[ĜṀŢ one]"));
     }
 
     public static void assertValuesUnordered(CldrData data, CldrValue... values) {

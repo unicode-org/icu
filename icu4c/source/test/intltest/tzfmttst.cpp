@@ -1142,6 +1142,33 @@ TimeZoneFormatTest::TestFormat() {
             UTZFMT_TIME_TYPE_UNKNOWN
         },
 
+        // ICU-23652: the British and Irish metazones inherit the long names
+        // of the GMT metazone through a CLDR alias.
+        {
+            "en_GB",
+            "Europe/London",
+            dateJan,
+            UTZFMT_STYLE_SPECIFIC_LONG,
+            "Greenwich Mean Time",
+            UTZFMT_TIME_TYPE_STANDARD
+        },
+        {
+            "en",
+            "Europe/Dublin",
+            dateJan,
+            UTZFMT_STYLE_SPECIFIC_LONG,
+            "Greenwich Mean Time",
+            UTZFMT_TIME_TYPE_STANDARD
+        },
+        {
+            "fr",
+            "Europe/London",
+            dateJan,
+            UTZFMT_STYLE_SPECIFIC_LONG,
+            "heure moyenne de Greenwich",
+            UTZFMT_TIME_TYPE_STANDARD
+        },
+
         {nullptr, nullptr, 0.0, UTZFMT_STYLE_GENERIC_LOCATION, nullptr, UTZFMT_TIME_TYPE_UNKNOWN}
     };
 

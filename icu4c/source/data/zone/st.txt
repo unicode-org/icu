@@ -6,7 +6,13 @@ st{
         "Etc:UTC"{
             ls{"Coordinated Universal Time"}
         }
+        "meta:British"{
+            ls{"Greenwich Mean Time"}
+        }
         "meta:GMT"{
+            ls{"Greenwich Mean Time"}
+        }
+        "meta:Irish"{
             ls{"Greenwich Mean Time"}
         }
         regionFormat{"{0} Nako"}

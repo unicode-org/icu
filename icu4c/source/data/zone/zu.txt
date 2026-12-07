@@ -1379,6 +1379,7 @@ zu{
         "meta:British"{
             ld{"Isikhathi sase-British sasehlobo"}
             lg{"Isikhathi sase-British"}
+            ls{"Isikhathi sase-Greenwich Mean"}
         }
         "meta:Brunei"{
             ls{"Isikhathi sase-Brunei Darussalam"}
@@ -1560,6 +1561,7 @@ zu{
         "meta:Irish"{
             ld{"Isikhathi sase-Irish esivamile"}
             lg{"Isikhathi sase-Irish"}
+            ls{"Isikhathi sase-Greenwich Mean"}
         }
         "meta:Irkutsk"{
             ld{"Isikhathi sasehlobo e-Irkutsk"}

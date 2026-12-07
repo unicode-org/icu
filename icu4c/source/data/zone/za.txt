@@ -3,7 +3,13 @@
 // Generated using tools/cldr/cldr-to-icu/
 za{
     zoneStrings{
+        "meta:British"{
+            ls{"Gwzlinzveihci Byauhcunj Sizgenh"}
+        }
         "meta:GMT"{
+            ls{"Gwzlinzveihci Byauhcunj Sizgenh"}
+        }
+        "meta:Irish"{
             ls{"Gwzlinzveihci Byauhcunj Sizgenh"}
         }
         regionFormat{"{0} Sizgenh"}

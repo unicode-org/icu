@@ -192,6 +192,7 @@ sr_Latn_BA{
         }
         "meta:British"{
             ld{"Britanija, ljetnje vrijeme"}
+            ls{"Srednje vrijeme po Griniču"}
         }
         "meta:Brunei"{
             ls{"Brunej Darusalum vrijeme"}
@@ -364,6 +365,7 @@ sr_Latn_BA{
         }
         "meta:Irish"{
             ld{"Irska, standardno vrijeme"}
+            ls{"Srednje vrijeme po Griniču"}
         }
         "meta:Irkutsk"{
             ld{"Irkuck, ljetnje vrijeme"}

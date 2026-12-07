@@ -450,6 +450,7 @@ yo{
         "meta:British"{
             ld{"Àkókò Ẹ̀rùn ilẹ̀ Gẹẹsi"}
             lg{"Àkọ́kọ̀ ilẹ̀ Gẹ̀ẹ́sì"}
+            ls{"Àkókò Greenwich"}
         }
         "meta:Brunei"{
             ls{"Brunei Darussalam Time"}
@@ -631,6 +632,7 @@ yo{
         "meta:Irish"{
             ld{"Àkókò Àfẹnukò orílẹ́-èdè Ireland"}
             lg{"Àkókò orílẹ́-èdè Ireland"}
+            ls{"Àkókò Greenwich"}
         }
         "meta:Irkutsk"{
             ld{"Àkókò Sọmà Íkúsíkì"}

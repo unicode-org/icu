@@ -392,6 +392,7 @@ ro{
         "meta:British"{
             ld{"Ora de vară a Marii Britanii"}
             lg{"Ora Marii Britanii"}
+            ls{"Ora de Greenwich"}
         }
         "meta:Brunei"{
             ls{"Ora din Brunei Darussalam"}
@@ -583,6 +584,7 @@ ro{
         "meta:Irish"{
             ld{"Ora de vară a Irlandei"}
             lg{"Ora Irlandei"}
+            ls{"Ora de Greenwich"}
         }
         "meta:Irkutsk"{
             ld{"Ora de vară din Irkuțk"}

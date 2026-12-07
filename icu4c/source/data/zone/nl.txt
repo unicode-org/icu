@@ -386,6 +386,7 @@ nl{
         "meta:British"{
             ld{"Britse zomertijd"}
             lg{"Britse tijd"}
+            ls{"Greenwich Mean Time"}
         }
         "meta:Brunei"{
             ls{"Bruneise tijd"}
@@ -580,6 +581,7 @@ nl{
         "meta:Irish"{
             ld{"Ierse standaardtijd"}
             lg{"Ierse tijd"}
+            ls{"Greenwich Mean Time"}
         }
         "meta:Irkutsk"{
             ld{"Irkoetsk-zomertijd"}

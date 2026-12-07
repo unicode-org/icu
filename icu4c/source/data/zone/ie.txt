@@ -12,12 +12,18 @@ ie{
         "Pacific:Wake"{
             ec{"Insul Wake"}
         }
+        "meta:British"{
+            ls{"témpore medial de Greenwich"}
+        }
         "meta:Cook"{
             ld{"témpor demíestival del Insules Cook"}
             lg{"témpor del Insules Cook"}
             ls{"témpor standard del Insules Cook"}
         }
         "meta:GMT"{
+            ls{"témpore medial de Greenwich"}
+        }
+        "meta:Irish"{
             ls{"témpore medial de Greenwich"}
         }
         gmtFormat{"TMG{0}"}

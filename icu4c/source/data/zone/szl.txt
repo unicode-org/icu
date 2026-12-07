@@ -3,7 +3,13 @@
 // Generated using tools/cldr/cldr-to-icu/
 szl{
     zoneStrings{
+        "meta:British"{
+            ls{"uniwersalnego czasu"}
+        }
         "meta:GMT"{
+            ls{"uniwersalnego czasu"}
+        }
+        "meta:Irish"{
             ls{"uniwersalnego czasu"}
         }
         regionFormat{"czas: {0}"}

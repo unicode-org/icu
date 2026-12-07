@@ -127,6 +127,9 @@ public final class PseudoLocales {
     }
 
     private static final class PseudoSupplier extends CldrDataSupplier {
+        private static final PathMatcher METAZONE =
+                PathMatcher.of("//ldml/dates/timeZoneNames/metazone[@type=*]");
+
         private final CldrDataSupplier src;
         private final Set<String> srcIds;
         private final CldrData enData;
@@ -141,7 +144,11 @@ public final class PseudoLocales {
             this.enData = src.getDataForLocale("en", RESOLVED);
             // But since we don't want to filter paths which come from the "root" locale (such as
             // aliases) then we need to find the union of "English" paths we expect to filter.
-            this.pathsToProcess = getUnresolvedPaths(src, "en", "en_001");
+            this.pathsToProcess =
+                    ImmutableSet.<CldrPath>builder()
+                            .addAll(getUnresolvedPaths(src, "en", "en_001"))
+                            .addAll(getAliasedMetazonePaths(enData, src))
+                            .build();
             // Just check that we aren't wrapping an already wrapped supplier.
             PseudoType.getLocaleIds()
                     .forEach(
@@ -159,6 +166,27 @@ public final class PseudoLocales {
             for (String id : ids) {
                 src.getDataForLocale(id, UNRESOLVED).accept(ARBITRARY, v -> paths.add(v.getPath()));
             }
+            return paths.build();
+        }
+
+        // Metazone names which "en" obtains via a (locale relative) alias in "root", such as the
+        // long names of the "British" metazone (aliased to those of "GMT"). These must be pseudo
+        // localized like explicit values, since there is no ICU alias mechanism for them and
+        // they are written explicitly into the ICU data (see LocaleMapper).
+        private static ImmutableSet<CldrPath> getAliasedMetazonePaths(
+                CldrData enData, CldrDataSupplier src) {
+            CldrData rootData = src.getDataForLocale("root", RESOLVED);
+            ImmutableSet.Builder<CldrPath> paths = ImmutableSet.builder();
+            enData.accept(
+                    ARBITRARY,
+                    v -> {
+                        if (METAZONE.matchesPrefixOf(v.getPath())) {
+                            CldrValue rootValue = rootData.get(v.getPath());
+                            if (rootValue == null || !rootValue.getValue().equals(v.getValue())) {
+                                paths.add(v.getPath());
+                            }
+                        }
+                    });
             return paths.build();
         }
 

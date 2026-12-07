@@ -138,6 +138,7 @@ wo{
         "meta:British"{
             ld{"Waxtu ete bu Grande Bretagne"}
             lg{"Waxtu Grande Bretagne"}
+            ls{"GMT (waxtu Greenwich)"}
         }
         "meta:Brunei"{
             ls{"Brunei Darussalam"}
@@ -319,6 +320,7 @@ wo{
         "meta:Irish"{
             ld{"Waxtu estàndaaru Irlande"}
             lg{"Waxtu Irlande"}
+            ls{"GMT (waxtu Greenwich)"}
         }
         "meta:Irkutsk"{
             ld{"Waxtu ete bu Irkutsk"}

@@ -435,6 +435,7 @@ af{
         "meta:British"{
             ld{"Britse somertyd"}
             lg{"Britse tyd"}
+            ls{"Greenwich-tyd"}
         }
         "meta:Brunei"{
             ls{"Broenei Darussalam-tyd"}
@@ -616,6 +617,7 @@ af{
         "meta:Irish"{
             ld{"Ierse standaardtyd"}
             lg{"Ierse tyd"}
+            ls{"Greenwich-tyd"}
         }
         "meta:Irkutsk"{
             ld{"Irkoetsk-somertyd"}

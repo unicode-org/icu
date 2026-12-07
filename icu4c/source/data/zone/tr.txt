@@ -491,6 +491,7 @@ tr{
         "meta:British"{
             ld{"İngiltere Yaz Saati"}
             lg{"İngiltere Saati"}
+            ls{"Greenwich Ortalama Saati"}
         }
         "meta:Brunei"{
             ls{"Brunei Darü’s-Selam Saati"}
@@ -675,6 +676,7 @@ tr{
         "meta:Irish"{
             ld{"İrlanda Standart Saati"}
             lg{"İrlanda Saati"}
+            ls{"Greenwich Ortalama Saati"}
         }
         "meta:Irkutsk"{
             ld{"İrkutsk Yaz Saati"}

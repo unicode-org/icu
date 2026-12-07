@@ -3,7 +3,13 @@
 // Generated using tools/cldr/cldr-to-icu/
 prg{
     zoneStrings{
+        "meta:British"{
+            ls{"Greenwich kerdā"}
+        }
         "meta:GMT"{
+            ls{"Greenwich kerdā"}
+        }
+        "meta:Irish"{
             ls{"Greenwich kerdā"}
         }
         regionFormat{"Kerdā: {0}"}

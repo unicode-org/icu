@@ -587,6 +587,7 @@ hu{
         "meta:British"{
             ld{"brit nyári idő"}
             lg{"brit időzóna"}
+            ls{"greenwichi középidő, téli idő"}
         }
         "meta:Brunei"{
             ls{"Brunei Darussalam-i idő"}
@@ -781,6 +782,7 @@ hu{
         "meta:Irish"{
             ld{"ír nyári idő"}
             lg{"ír időzóna"}
+            ls{"greenwichi középidő, téli idő"}
         }
         "meta:Irkutsk"{
             ld{"irkutszki nyári idő"}

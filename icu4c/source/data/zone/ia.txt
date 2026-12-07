@@ -276,6 +276,7 @@ ia{
         "meta:British"{
             ld{"Hora estive britannic"}
             lg{"Hora britannic"}
+            ls{"hora medie de Greenwich"}
         }
         "meta:Brunei"{
             ls{"hora de Brunei"}
@@ -457,6 +458,7 @@ ia{
         "meta:Irish"{
             ld{"Hora estive irlandese"}
             lg{"Hora irlandese"}
+            ls{"hora medie de Greenwich"}
         }
         "meta:Irkutsk"{
             ld{"hora estive de Irkutsk"}

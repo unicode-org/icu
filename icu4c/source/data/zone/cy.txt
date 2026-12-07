@@ -246,6 +246,7 @@ cy{
         "meta:British"{
             ld{"Amser Haf Prydain"}
             lg{"Amser Prydain"}
+            ls{"Amser Safonol Greenwich"}
         }
         "meta:Brunei"{
             ls{"Amser Brunei Darussalam"}
@@ -437,6 +438,7 @@ cy{
         "meta:Irish"{
             ld{"Amser Safonol Iwerddon"}
             lg{"Amser Iwerddon"}
+            ls{"Amser Safonol Greenwich"}
         }
         "meta:Irkutsk"{
             ld{"Amser Haf Irkutsk"}
