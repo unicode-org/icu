@@ -62,11 +62,17 @@ public:
     void setDecimalFormatSymbols(const DecimalFormatSymbols &newSymbols, UErrorCode& status);
 
     const RuleBasedNumberFormat *getOwner() const { return owner; }
+
+    /**
+     * The bits of nonNumericalExecutedRuleMask that correspond to the
+     * x.x and 0.x rules.  Setting them keeps parse() from matching those rules.
+     */
+    static const uint32_t FRACTION_RULE_MASK;
 private:
     const NFRule * findNormalRule(int64_t number) const;
     const NFRule * findDoubleRule(double number) const;
     const NFRule * findFractionRuleSetRule(double number) const;
-    
+
     friend class NFSubstitution;
     friend class NFRule;
 
@@ -76,6 +82,9 @@ private:
     NFRule *nonNumericalRules[6] {  };
     RuleBasedNumberFormat *owner {  };
     NFRuleList fractionRules;
+    // The rules whose range is unbounded and that start with a << substitution that uses
+    // this rule set.  See NFRule::markUnboundedRange().
+    const NFRule *fLeftRecursiveRules[2] {  };
     UBool fIsFractionRuleSet {  };
     UBool fIsPublic {  };
     UBool fIsParseable { true };

@@ -912,14 +912,132 @@ NFRule::shouldRollBack(int64_t number) const
     // To prevent this, we roll back and use the rule at 100 instead.
     // This is the logic that makes this happen: the rule at 101 has
     // a modulus substitution, its base value isn't an even multiple
-    // of 100, and the value we're trying to format _is_ an even
-    // multiple of 100.  This is called the "rollback rule."
-    if (radix != 0 && ((sub1 != nullptr && sub1->isModulusSubstitution()) ||
-                       (sub2 != nullptr && sub2->isModulusSubstitution()))) {
+    // of 100 (that's canRollBack()), and the value we're trying to
+    // format _is_ an even multiple of 100.  This is called the
+    // "rollback rule."
+    return canRollBack() && (number % util64_pow(radix, exponent)) == 0;
+}
+
+/**
+* Returns true if shouldRollBack() can return true for some number.
+*/
+UBool
+NFRule::canRollBack() const
+{
+    if (radix != 0 && hasModulusSubstitution()) {
         int64_t re = util64_pow(radix, exponent);
-        return (number % re) == 0 && (baseValue % re) != 0;
+        return re != 0 && (baseValue % re) != 0;
     }
     return false;
+}
+
+/**
+* Called by the owning rule set on the rule(s) that format every value at or above
+* their base value.  A multiplier substitution in such a rule that uses the owning
+* rule set receives quotients that can themselves need this rule to be formatted, so
+* parsing has to allow for that recursion.
+*
+* When the multiplier substitution is the second substitution, the first one consumes
+* text before it recurses, so the substitution's upper bound is simply lifted.  When
+* the multiplier substitution is at the very beginning of the rule, the recursion would
+* be left recursion; the owning rule set handles that by extending matches with
+* parseTail() instead.  When there's only rule text before the multiplier substitution,
+* nothing is done: lifting the bound there makes parsing take exponential time, because
+* every level of the recursion tries every match of the text after the substitution.
+* @return true if this rule is left recursive and should be extended with parseTail()
+*/
+UBool
+NFRule::markUnboundedRange(const NFRuleSet* owner)
+{
+    UBool leftRecursive = false;
+    if (sub1 != nullptr && sub1->isMultiplierSubstitution() && sub1->usesRuleSet(owner)
+        && sub1->getPos() == 0)
+    {
+        leftRecursive = true;
+    }
+    if (sub2 != nullptr && sub2->isMultiplierSubstitution() && sub2->usesRuleSet(owner)) {
+        sub2->setUnboundedQuotient();
+    }
+    return leftRecursive;
+}
+
+/**
+* For a left recursive rule (see markUnboundedRange()), the text before position
+* "start" has already been parsed as "quotient".  If that text was produced by this
+* rule's multiplier substitution, the rest of this rule follows it.  Try to match the
+* rest of the rule (the text after the multiplier substitution, the other substitution,
+* and any text after it) starting at "start".
+* @return true on a match, in which case "value" is the composed value and "end" is
+* the position in "text" just past the match
+*/
+UBool
+NFRule::parseTail(const UnicodeString& text,
+                  int32_t start,
+                  double quotient,
+                  double upperBound,
+                  uint32_t nonNumericalExecutedRuleMask,
+                  int32_t recursionCount,
+                  double& value,
+                  int32_t& end) const
+{
+    // Formatting only uses this rule for values at or above its base value, so the
+    // quotient it formats is at least baseValue / divisor.  In particular, a number
+    // formatted with this rule never starts with a zero.
+    int64_t divisor = getDivisor();
+    if (divisor <= 0 || quotient < static_cast<double>(baseValue / divisor)) {
+        return false;
+    }
+
+    int32_t sub2Pos = sub2 != nullptr ? sub2->getPos() : ruleText.length();
+    int32_t matched = 0;
+
+    // match the text between the substitutions at the beginning of the remaining
+    // text, finding it the same way doParse() does (which handles plural text)
+    if (sub2Pos > sub1->getPos()) {
+        UnicodeString between(ruleText.tempSubString(sub1->getPos(), sub2Pos - sub1->getPos()));
+        if (findText(text, between, start, &matched) != start || matched == 0) {
+            return false;
+        }
+    }
+
+    double partialResult = sub1->composeRuleValue(quotient, static_cast<double>(baseValue));
+    if (sub2 != nullptr) {
+        ParsePosition pp;
+        partialResult = matchSecondSubstitution(text.tempSubString(start + matched), partialResult, pp,
+                                                nonNumericalExecutedRuleMask, recursionCount, upperBound);
+        if (pp.getIndex() == 0) {
+            return false;
+        }
+        matched += pp.getIndex();
+    }
+    if (matched == 0) {
+        return false;
+    }
+    value = partialResult;
+    end = start + matched;
+    return true;
+}
+
+/**
+* Matches the second substitution and the rule text after it, at the beginning of
+* "text".  Used by doParse() and parseTail() after they've matched everything before
+* the second substitution.
+* @param partialResult The result of parsing everything before the second substitution
+* @param pp Ignored and presumed to be 0 on entry.  If there's a match, on exit this
+* points to the first unmatched character.
+* @return The result of composing partialResult with the second substitution's result
+*/
+double
+NFRule::matchSecondSubstitution(const UnicodeString& text,
+                                double partialResult,
+                                ParsePosition& pp,
+                                uint32_t nonNumericalExecutedRuleMask,
+                                int32_t recursionCount,
+                                double upperBound) const
+{
+    int32_t sub2Pos = sub2 != nullptr ? sub2->getPos() : ruleText.length();
+    return matchToDelimiter(text, 0, partialResult, ruleText.tempSubString(sub2Pos), pp, sub2,
+                            nonNumericalExecutedRuleMask, recursionCount, upperBound);
 }
 
 //-----------------------------------------------------------------------
@@ -1086,9 +1204,7 @@ NFRule::doParse(const UnicodeString& text,
             // partial result with whatever it gets back from its
             // substitution if there's a successful match, giving us
             // a real result
-            temp.setTo(ruleText, sub2Pos, ruleText.length() - sub2Pos);
-            partialResult = matchToDelimiter(workText2, 0, partialResult,
-                temp, pp2, sub2,
+            partialResult = matchSecondSubstitution(workText2, partialResult, pp2,
                 nonNumericalExecutedRuleMask,
                 recursionCount,
                 upperBound);

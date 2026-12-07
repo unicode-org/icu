@@ -459,11 +459,7 @@ abstract class NFSubstitution {
             // propagate back upward, and null substitutions don't affect
             // the result.
             result = composeRuleValue(result, baseValue);
-            if (result == (long) result) {
-                return (long) result;
-            } else {
-                return result;
-            }
+            return NFRule.toNumber(result);
 
             // if the parse was UNsuccessful, return 0
         } else {
@@ -523,6 +519,35 @@ abstract class NFSubstitution {
     public boolean isModulusSubstitution() {
         return false;
     }
+
+    /**
+     * Returns true if this is a multiplier substitution.
+     *
+     * @return true if this object is an instance of MultiplierSubstitution
+     */
+    public boolean isMultiplierSubstitution() {
+        return false;
+    }
+
+    /**
+     * Returns true if this substitution formats and parses with the given rule set.
+     *
+     * @param rs The rule set to compare with
+     * @return true if this substitution uses that rule set
+     */
+    @SuppressWarnings("ReferenceEquality")
+    boolean usesRuleSet(NFRuleSet rs) {
+        return ruleSet != null && ruleSet == rs;
+    }
+
+    /**
+     * Called on a multiplier substitution that refers back to its own rule set from a rule whose
+     * range is unbounded, when the rule's other substitution is always matched before it.
+     * Formatting can recurse through that same rule to produce the quotient, so parsing must not
+     * restrict the quotient to rules below the divisor. Only multiplier substitutions have a
+     * quotient whose upper bound can be lifted, so this does nothing for other substitution types.
+     */
+    void setUnboundedQuotient() {}
 
     public void setDecimalFormatSymbols(DecimalFormatSymbols newSymbols) {
         if (numberFormat != null) {
@@ -645,6 +670,11 @@ class MultiplierSubstitution extends NFSubstitution {
      */
     NFRule owningRule;
 
+    /**
+     * True if parsing may match this rule's own rule for the quotient. See setUnboundedQuotient.
+     */
+    private boolean unboundedQuotient = false;
+
     // -----------------------------------------------------------------------
     // construction
     // -----------------------------------------------------------------------
@@ -763,27 +793,47 @@ class MultiplierSubstitution extends NFSubstitution {
     // -----------------------------------------------------------------------
 
     /**
-     * Returns newRuleValue times the divisor. Ignores oldRuleValue. (The result of matching a <<
-     * substitution supersedes the base value of the rule that contains it.)
+     * Returns newRuleValue times the divisor. (The result of matching a << substitution supersedes
+     * the base value of the rule that contains it.) When the owning rule also has a modulus
+     * substitution, the remainder of oldRuleValue is kept. When the modulus substitution comes
+     * first in the rule text (e.g. "&gt;&gt;&lt;&lt;"), oldRuleValue already holds the remainder
+     * that was parsed. When this substitution comes first, the remainder of oldRuleValue is
+     * replaced by ModulusSubstitution.composeRuleValue() afterwards.
      *
      * @param newRuleValue The result of matching the substitution
-     * @param oldRuleValue The base value of the rule containing the substitution
-     * @return newRuleValue * divisor
+     * @param oldRuleValue The base value of the rule containing the substitution, or the partial
+     *     result of parsing the substitutions before this one
+     * @return newRuleValue * divisor, plus the remainder of oldRuleValue if the owning rule has a
+     *     modulus substitution
      */
     @Override
     public double composeRuleValue(double newRuleValue, double oldRuleValue) {
+        if (owningRule.hasModulusSubstitution()) {
+            return newRuleValue * divisor + oldRuleValue % divisor;
+        }
         return newRuleValue * divisor;
     }
 
     /**
-     * Sets the upper bound down to the rule's divisor.
+     * Sets the upper bound down to the rule's divisor, unless parsing may match this rule's own
+     * rule for the quotient (see setUnboundedQuotient).
      *
-     * @param oldUpperBound Ignored.
-     * @return The rule's divisor.
+     * @param oldUpperBound The current upper bound
+     * @return The rule's divisor, or oldUpperBound if the quotient is unbounded.
      */
     @Override
     public double calcUpperBound(double oldUpperBound) {
-        return divisor;
+        return unboundedQuotient ? oldUpperBound : divisor;
+    }
+
+    @Override
+    public boolean isMultiplierSubstitution() {
+        return true;
+    }
+
+    @Override
+    void setUnboundedQuotient() {
+        unboundedQuotient = true;
     }
 
     // -----------------------------------------------------------------------
@@ -988,7 +1038,8 @@ class ModulusSubstitution extends NFSubstitution {
 
     /**
      * If this is a &gt;&gt;&gt; substitution, match only against ruleToUse. Otherwise, use the
-     * superclass function.
+     * superclass function. Either way, the remainder that's matched has to be smaller than the
+     * divisor.
      *
      * @param text The string to parse
      * @param parsePosition Ignored on entry, updated on exit to point to the first unmatched
@@ -1004,23 +1055,24 @@ class ModulusSubstitution extends NFSubstitution {
             boolean lenientParse,
             int nonNumericalExecutedRuleMask,
             int recursionCount) {
-        // if this isn't a >>> substitution, we can just use the
-        // inherited parse() routine to do the parsing
+        // Parse the remainder by itself first (composing it with a base value of 0 leaves it
+        // unchanged), because formatting only ever produces a remainder smaller than the
+        // divisor.  A larger value means this text isn't the remainder, so don't let it
+        // change the value of the rest of the rule.
+        Number remainder;
         if (ruleToUse == null) {
-            return super.doParse(
-                    text,
-                    parsePosition,
-                    baseValue,
-                    upperBound,
-                    lenientParse,
-                    nonNumericalExecutedRuleMask,
-                    recursionCount);
-
+            remainder =
+                    super.doParse(
+                            text,
+                            parsePosition,
+                            0,
+                            upperBound,
+                            lenientParse,
+                            nonNumericalExecutedRuleMask,
+                            recursionCount);
         } else {
-            // but if it IS a >>> substitution, we have to do it here: we
-            // use the specific rule's doParse() method, and then we have to
-            // do some of the other work of NFRuleSet.parse()
-            Number tempResult =
+            // a >>> substitution uses the specific rule's doParse() method
+            remainder =
                     ruleToUse.doParse(
                             text,
                             parsePosition,
@@ -1028,20 +1080,16 @@ class ModulusSubstitution extends NFSubstitution {
                             upperBound,
                             nonNumericalExecutedRuleMask,
                             recursionCount + 1);
-
-            if (parsePosition.getIndex() != 0) {
-                double result = tempResult.doubleValue();
-
-                result = composeRuleValue(result, baseValue);
-                if (result == (long) result) {
-                    return (long) result;
-                } else {
-                    return result;
-                }
-            } else {
-                return tempResult;
-            }
         }
+
+        if (parsePosition.getIndex() == 0) {
+            return remainder;
+        }
+        if (remainder.doubleValue() >= divisor) {
+            parsePosition.setIndex(0);
+            return NFRule.ZERO;
+        }
+        return NFRule.toNumber(composeRuleValue(remainder.doubleValue(), baseValue));
     }
 
     /**
@@ -1167,6 +1215,31 @@ class IntegralPartSubstitution extends NFSubstitution {
     @Override
     public double calcUpperBound(double oldUpperBound) {
         return Double.MAX_VALUE;
+    }
+
+    /**
+     * The integral part is formatted with floor() of the number, so the rules that format numbers
+     * with a fractional part can't have produced it. Don't let them match it either. Otherwise,
+     * when a fraction is spelled out digit by digit, text like "three" could be taken as 0.3
+     * instead of 3.
+     */
+    @Override
+    public Number doParse(
+            String text,
+            ParsePosition parsePosition,
+            double baseValue,
+            double upperBound,
+            boolean lenientParse,
+            int nonNumericalExecutedRuleMask,
+            int recursionCount) {
+        return super.doParse(
+                text,
+                parsePosition,
+                baseValue,
+                upperBound,
+                lenientParse,
+                nonNumericalExecutedRuleMask | NFRuleSet.FRACTION_RULE_MASK,
+                recursionCount);
     }
 
     // -----------------------------------------------------------------------
@@ -1667,9 +1740,16 @@ class NumeratorSubstitution extends NFSubstitution {
         // but we have to turn lenient parsing off-- if we leave it on,
         // it SERIOUSLY messes up the algorithm
 
+        // The numerator is formatted as an integer, so the rules that format numbers
+        // with a fractional part can't have produced it.  Don't let them match it.
+        // Otherwise, when a fraction is spelled out digit by digit, the numerator in
+        // text like "five tenths" could be taken as 0.5 instead of 5.
+        nonNumericalExecutedRuleMask |= NFRuleSet.FRACTION_RULE_MASK;
+
         // if withZeros is true, we need to count the zeros
         // and use that to adjust the parse result
         int zeroCount = 0;
+        int zeroLength = 0;
         if (withZeros && ruleSet != null) {
             String workText = text;
             ParsePosition workPos = new ParsePosition(1);
@@ -1701,6 +1781,7 @@ class NumeratorSubstitution extends NFSubstitution {
             }
 
             text = text.substring(parsePosition.getIndex()); // arrgh!
+            zeroLength = parsePosition.getIndex();
             parsePosition.setIndex(0);
         }
 
@@ -1714,11 +1795,12 @@ class NumeratorSubstitution extends NFSubstitution {
                         false,
                         nonNumericalExecutedRuleMask,
                         recursionCount);
+        if (parsePosition.getIndex() != 0) {
+            // the text matched includes the zeros that were parsed off
+            parsePosition.setIndex(parsePosition.getIndex() + zeroLength);
+        }
 
         if (withZeros && result != null) {
-            // any base value will do in this case.  is there a way to
-            // force this to not bother trying all the base values?
-
             // compute the 'effective' base and prescale the value down
             long n = result.longValue();
             long d = 1;
@@ -1739,6 +1821,15 @@ class NumeratorSubstitution extends NFSubstitution {
                 --zeroCount;
             }
             // d is now our true denominator
+            if (ruleSet != null && parsePosition.getIndex() != 0 && d != denominator) {
+                // Formatting pads the numerator with zeros until it has as many digits as
+                // the denominator has zeros, so this rule couldn't have produced this text.
+                // Without this check, a rule for a long fraction that spells out its digits
+                // one at a time would also match a single digit, so "five" by itself would
+                // be parsed as 0.5 instead of 5.
+                parsePosition.setIndex(0);
+                return 0;
+            }
             result = (double) n / (double) d;
         }
 

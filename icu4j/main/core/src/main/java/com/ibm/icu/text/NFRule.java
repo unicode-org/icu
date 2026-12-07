@@ -863,14 +863,171 @@ final class NFRule {
         // To prevent this, we roll back and use the rule at 100 instead.
         // This is the logic that makes this happen: the rule at 101 has
         // a modulus substitution, its base value isn't an even multiple
-        // of 100, and the value we're trying to format _is_ an even
-        // multiple of 100.  This is called the "rollback rule."
-        if ((sub1 != null && sub1.isModulusSubstitution())
-                || (sub2 != null && sub2.isModulusSubstitution())) {
+        // of 100 (that's canRollBack()), and the value we're trying to
+        // format _is_ an even multiple of 100.  This is called the
+        // "rollback rule."
+        return canRollBack() && (number % power(radix, exponent)) == 0;
+    }
+
+    /**
+     * Returns true if shouldRollBack() can return true for some number.
+     *
+     * @return true if the rule set can use the rule that precedes this one in its list instead of
+     *     this one
+     */
+    boolean canRollBack() {
+        if (hasModulusSubstitution()) {
             long divisor = power(radix, exponent);
-            return (number % divisor) == 0 && (baseValue % divisor) != 0;
+            return divisor != 0 && (baseValue % divisor) != 0;
         }
         return false;
+    }
+
+    /**
+     * Called by the owning rule set on the rule(s) that format every value at or above their base
+     * value. A multiplier substitution in such a rule that uses the owning rule set receives
+     * quotients that can themselves need this rule to be formatted, so parsing has to allow for
+     * that recursion.
+     *
+     * <p>When the multiplier substitution is the second substitution, the first one consumes text
+     * before it recurses, so the substitution's upper bound is simply lifted. When the multiplier
+     * substitution is at the very beginning of the rule, the recursion would be left recursion; the
+     * owning rule set handles that by extending matches with parseTail() instead. When there's only
+     * rule text before the multiplier substitution, nothing is done: lifting the bound there makes
+     * parsing take exponential time, because every level of the recursion tries every match of the
+     * text after the substitution.
+     *
+     * @param owner The rule set that owns this rule
+     * @return true if this rule is left recursive and should be extended with parseTail()
+     */
+    boolean markUnboundedRange(NFRuleSet owner) {
+        boolean leftRecursive = false;
+        if (sub1 != null
+                && sub1.isMultiplierSubstitution()
+                && sub1.usesRuleSet(owner)
+                && sub1.getPos() == 0) {
+            leftRecursive = true;
+        }
+        if (sub2 != null && sub2.isMultiplierSubstitution() && sub2.usesRuleSet(owner)) {
+            sub2.setUnboundedQuotient();
+        }
+        return leftRecursive;
+    }
+
+    /**
+     * For a left recursive rule (see markUnboundedRange()), the text before position "start" has
+     * already been parsed as "quotient". If that text was produced by this rule's multiplier
+     * substitution, the rest of this rule follows it. Try to match the rest of the rule (the text
+     * after the multiplier substitution, the other substitution, and any text after it) starting at
+     * "start".
+     *
+     * @param text The string being parsed
+     * @param start The position in "text" where the rest of this rule would begin
+     * @param quotient The value of the text before "start"
+     * @param upperBound The upper bound of the rule set's parse
+     * @param parsePosition Ignored and presumed to be 0 on entry. If there's a match, on exit this
+     *     is the position in "text" just past the match.
+     * @return If there's a match, this is the composed value. The result will be an instance of
+     *     Long if the result is an integer and Double otherwise. If nothing matched, this is
+     *     Long.valueOf(0) and parsePosition is left unchanged.
+     */
+    Number parseTail(
+            String text,
+            int start,
+            double quotient,
+            double upperBound,
+            int nonNumericalExecutedRuleMask,
+            int recursionCount,
+            ParsePosition parsePosition) {
+        // Formatting only uses this rule for values at or above its base value, so the
+        // quotient it formats is at least baseValue / divisor.  In particular, a number
+        // formatted with this rule never starts with a zero.
+        long divisor = getDivisor();
+        if (divisor <= 0 || quotient < baseValue / divisor) {
+            return ZERO;
+        }
+
+        int sub2Pos = sub2 != null ? sub2.getPos() : ruleText.length();
+        int matched = 0;
+
+        // match the text between the substitutions at the beginning of the remaining
+        // text, finding it the same way doParse() does (which handles plural text)
+        if (sub2Pos > sub1.getPos()) {
+            String between = ruleText.substring(sub1.getPos(), sub2Pos);
+            int[] found = findText(text, between, rulePatternFormat, start);
+            if (found[0] != start || found[1] == 0) {
+                return ZERO;
+            }
+            matched = found[1];
+        }
+
+        double partialResult = sub1.composeRuleValue(quotient, baseValue);
+        if (sub2 != null) {
+            ParsePosition pp = new ParsePosition(0);
+            partialResult =
+                    matchSecondSubstitution(
+                            text.substring(start + matched),
+                            partialResult,
+                            pp,
+                            upperBound,
+                            nonNumericalExecutedRuleMask,
+                            recursionCount);
+            if (pp.getIndex() == 0) {
+                return ZERO;
+            }
+            matched += pp.getIndex();
+        }
+        if (matched == 0) {
+            return ZERO;
+        }
+        parsePosition.setIndex(start + matched);
+        return toNumber(partialResult);
+    }
+
+    /**
+     * Matches the second substitution and the rule text after it, at the beginning of "text". Used
+     * by doParse() and parseTail() after they've matched everything before the second substitution.
+     *
+     * @param text The text to match
+     * @param partialResult The result of parsing everything before the second substitution
+     * @param pp Ignored and presumed to be 0 on entry. If there's a match, on exit this points to
+     *     the first unmatched character.
+     * @return The result of composing partialResult with the second substitution's result
+     */
+    private double matchSecondSubstitution(
+            String text,
+            double partialResult,
+            ParsePosition pp,
+            double upperBound,
+            int nonNumericalExecutedRuleMask,
+            int recursionCount) {
+        int sub2Pos = sub2 != null ? sub2.getPos() : ruleText.length();
+        return matchToDelimiter(
+                        text,
+                        0,
+                        partialResult,
+                        ruleText.substring(sub2Pos),
+                        rulePatternFormat,
+                        pp,
+                        sub2,
+                        upperBound,
+                        nonNumericalExecutedRuleMask,
+                        recursionCount)
+                .doubleValue();
+    }
+
+    /**
+     * Returns the value as a Long if it's an integer, or as a Double otherwise.
+     *
+     * @param value The value
+     * @return The value as a Long or a Double
+     */
+    static Number toNumber(double value) {
+        if (value == (long) value) {
+            return (long) value;
+        } else {
+            return value;
+        }
     }
 
     // -----------------------------------------------------------------------
@@ -997,18 +1154,13 @@ final class NFRule {
                 // substitution if there's a successful match, giving us
                 // a real result
                 partialResult =
-                        matchToDelimiter(
-                                        workText2,
-                                        0,
-                                        partialResult,
-                                        ruleText.substring(sub2Pos),
-                                        rulePatternFormat,
-                                        pp2,
-                                        sub2,
-                                        upperBound,
-                                        nonNumericalExecutedRuleMask,
-                                        recursionCount)
-                                .doubleValue();
+                        matchSecondSubstitution(
+                                workText2,
+                                partialResult,
+                                pp2,
+                                upperBound,
+                                nonNumericalExecutedRuleMask,
+                                recursionCount);
 
                 // if we got a successful match on this second
                 // matchToDelimiter() call, update the high-water mark
@@ -1058,11 +1210,7 @@ final class NFRule {
         }
 
         // return the result as a Long if possible, or as a Double
-        if (result == (long) result) {
-            return (long) result;
-        } else {
-            return result;
-        }
+        return toNumber(result);
     }
 
     /**
