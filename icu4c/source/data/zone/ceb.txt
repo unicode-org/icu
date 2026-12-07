@@ -141,6 +141,7 @@ ceb{
         "meta:British"{
             ld{"Oras sa Ting-init sa Britanya"}
             lg{"Oras sa Britanya"}
+            ls{"Oras sa Greenwich Mean"}
         }
         "meta:Brunei"{
             ls{"Oras sa Brunei Darussalam"}
@@ -322,6 +323,7 @@ ceb{
         "meta:Irish"{
             ld{"Standard nga Oras sa Ireland"}
             lg{"Oras sa Ireland"}
+            ls{"Oras sa Greenwich Mean"}
         }
         "meta:Irkutsk"{
             ld{"Irkutsk Summer Time"}

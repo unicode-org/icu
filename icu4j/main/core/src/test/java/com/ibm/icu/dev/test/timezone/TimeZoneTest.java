@@ -2050,7 +2050,7 @@ public class TimeZoneTest extends CoreTestFmwk {
         final Object[][] zoneDisplayTestData = {
             //  zone id             locale  summer          format      expected display name
             {"Europe/London", "en", Boolean.FALSE, TZSHORT, "GMT+0"},
-            {"Europe/London", "en", Boolean.FALSE, TZLONG, "GMT+00:00"},
+            {"Europe/London", "en", Boolean.FALSE, TZLONG, "Greenwich Mean Time"},
             {"Europe/London", "en", Boolean.TRUE, TZSHORT, "GMT+1" /*"BST"*/},
             {"Europe/London", "en", Boolean.TRUE, TZLONG, "British Summer Time"},
             {"America/Anchorage", "en", Boolean.FALSE, TZSHORT, "AKST"},

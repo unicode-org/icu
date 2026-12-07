@@ -287,6 +287,7 @@ ksh{
         "meta:British"{
             ld{"Jrußbretannije sing Summerzick"}
             lg{"Jrußbretannije sing Zick"}
+            ls{"Greenwich sing Standat-Zick"}
         }
         "meta:Cape_Verde"{
             ld{"Kapvärdejaansche Sommerzigg"}
@@ -326,6 +327,7 @@ ksh{
         "meta:Irish"{
             ld{"Irland sing Summerzick"}
             lg{"Irland sing Zick"}
+            ls{"Greenwich sing Standat-Zick"}
         }
         "meta:Mauritius"{
             ld{"Summerzigg vun Mauritius"}

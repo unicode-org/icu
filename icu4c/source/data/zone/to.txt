@@ -432,6 +432,7 @@ to{
         "meta:British"{
             ld{"houa fakapilitānia taimi liliu"}
             lg{"houa fakapilitānia"}
+            ls{"houa fakakiliniuisi mālie"}
         }
         "meta:Brunei"{
             ls{"houa fakapulunei"}
@@ -616,6 +617,7 @@ to{
         "meta:Irish"{
             ld{"houa fakaʻaealani taimi totonu"}
             lg{"houa fakaʻaealani"}
+            ls{"houa fakakiliniuisi mālie"}
         }
         "meta:Irkutsk"{
             ld{"houa fakalūsia-ʻīkutisiki taimi liliu"}

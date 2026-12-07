@@ -457,6 +457,7 @@ gd{
         "meta:British"{
             ld{"Tìde samhraidh Bhreatainn"}
             lg{"Ùine Bhreatainn"}
+            ls{"Greenwich Mean Time"}
         }
         "meta:Brunei"{
             ls{"Àm Bhrùnaigh Dàr as-Salàm"}
@@ -651,6 +652,7 @@ gd{
         "meta:Irish"{
             ld{"Bun-àm na h-Èireann"}
             lg{"Àm na h-Èireann"}
+            ls{"Greenwich Mean Time"}
         }
         "meta:Irkutsk"{
             ld{"Tìde Samhraidh Irkutsk"}

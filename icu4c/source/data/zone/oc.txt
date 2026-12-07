@@ -3,7 +3,13 @@
 // Generated using tools/cldr/cldr-to-icu/
 oc{
     zoneStrings{
+        "meta:British"{
+            ls{"ora al meridian de Greenwich"}
+        }
         "meta:GMT"{
+            ls{"ora al meridian de Greenwich"}
+        }
+        "meta:Irish"{
             ls{"ora al meridian de Greenwich"}
         }
         gmtFormat{"UTC{0}"}

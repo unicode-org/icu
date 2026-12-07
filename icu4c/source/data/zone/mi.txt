@@ -462,6 +462,7 @@ mi{
         "meta:British"{
             ld{"Wā Raumati Piritana"}
             lg{"Wā Piritana"}
+            ls{"Wā Toharite Kiriwīti"}
         }
         "meta:Brunei"{
             ls{"Wā Poronai Darussalam"}
@@ -643,6 +644,7 @@ mi{
         "meta:Irish"{
             ld{"Wā Arowhānui Airana"}
             lg{"Wā Airana"}
+            ls{"Wā Toharite Kiriwīti"}
         }
         "meta:Irkutsk"{
             ld{"Wā Irkutsk Raumati"}

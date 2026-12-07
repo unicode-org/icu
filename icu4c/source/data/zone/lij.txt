@@ -40,6 +40,7 @@ lij{
         "meta:British"{
             ld{"oa de stæ britannica"}
             lg{"oa britannica"}
+            ls{"oa do meridian de Greenwich"}
         }
         "meta:Brunei"{
             ls{"oa do Brunei"}
@@ -89,6 +90,7 @@ lij{
         "meta:Irish"{
             ld{"oa de stæ d’Irlanda"}
             lg{"oa d’Irlanda"}
+            ls{"oa do meridian de Greenwich"}
         }
         "meta:Japan"{
             ld{"oa de stæ do Giapon"}

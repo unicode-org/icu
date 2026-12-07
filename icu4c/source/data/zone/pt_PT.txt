@@ -404,6 +404,7 @@ pt_PT{
         "meta:British"{
             ld{"Hora de verão britânica"}
             lg{"Hora britânica"}
+            ls{"Hora de Greenwich"}
         }
         "meta:Brunei"{
             ls{"Hora do Brunei"}
@@ -594,6 +595,7 @@ pt_PT{
         "meta:Irish"{
             ld{"Hora de verão da Irlanda"}
             lg{"Hora da Irlanda"}
+            ls{"Hora de Greenwich"}
         }
         "meta:Irkutsk"{
             ld{"Hora de verão de Irkutsk"}

@@ -347,6 +347,7 @@ no{
         "meta:British"{
             ld{"sommertid for Storbritannia"}
             lg{"tidssone for Storbritannia"}
+            ls{"Greenwich middeltid"}
         }
         "meta:Brunei"{
             ls{"tidssone for Brunei"}
@@ -541,6 +542,7 @@ no{
         "meta:Irish"{
             ld{"normaltid for Irland"}
             lg{"tidssone for Irland"}
+            ls{"Greenwich middeltid"}
         }
         "meta:Irkutsk"{
             ld{"sommertid for Irkutsk"}

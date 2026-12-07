@@ -270,6 +270,7 @@ jv{
         "meta:British"{
             ld{"Wektu Ketiga Inggris"}
             lg{"Wektu Inggris"}
+            ls{"Wektu Rerata Greenwich"}
         }
         "meta:Brunei"{
             ls{"Wektu Brunei"}
@@ -451,6 +452,7 @@ jv{
         "meta:Irish"{
             ld{"Wektu Standar Irlandia"}
             lg{"Wektu Irlandia"}
+            ls{"Wektu Rerata Greenwich"}
         }
         "meta:Irkutsk"{
             ld{"Wektu Ketiga Irkutsk"}

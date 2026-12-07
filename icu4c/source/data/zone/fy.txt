@@ -408,6 +408,7 @@ fy{
         "meta:British"{
             ld{"Britse simmertiid"}
             lg{"Britse tiid"}
+            ls{"Greenwich Mean Time"}
         }
         "meta:Brunei"{
             ls{"Bruneise tiid"}
@@ -590,6 +591,7 @@ fy{
         "meta:Irish"{
             ld{"Ierse simmertiid"}
             lg{"Ierse tiid"}
+            ls{"Greenwich Mean Time"}
         }
         "meta:Irkutsk"{
             ld{"Irkoetsk-simmertiid"}

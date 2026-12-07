@@ -6,7 +6,13 @@ raj{
         "Etc:UTC"{
             ls{"Coordinated Universal Time"}
         }
+        "meta:British"{
+            ls{"ग्रीन विच मीन टाइम"}
+        }
         "meta:GMT"{
+            ls{"ग्रीन विच मीन टाइम"}
+        }
+        "meta:Irish"{
             ls{"ग्रीन विच मीन टाइम"}
         }
     }

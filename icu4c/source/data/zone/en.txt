@@ -260,6 +260,7 @@ en{
         "meta:British"{
             ld{"British Summer Time"}
             lg{"British Time"}
+            ls{"Greenwich Mean Time"}
         }
         "meta:Brunei"{
             ls{"Brunei Time"}
@@ -449,6 +450,7 @@ en{
         "meta:Irish"{
             ld{"Irish Standard Time"}
             lg{"Irish Time"}
+            ls{"Greenwich Mean Time"}
         }
         "meta:Irkutsk"{
             ld{"Irkutsk Summer Time"}

@@ -1398,6 +1398,7 @@ yue_Hans{
         "meta:British"{
             ld{"英国夏令时间"}
             lg{"英国时间"}
+            ls{"格林威治标准时间"}
         }
         "meta:Brunei"{
             ls{"汶莱时间"}
@@ -1582,6 +1583,7 @@ yue_Hans{
         "meta:Irish"{
             ld{"爱尔兰标准时间"}
             lg{"爱尔兰时间"}
+            ls{"格林威治标准时间"}
         }
         "meta:Irkutsk"{
             ld{"伊尔库次克夏令时间"}

@@ -1064,6 +1064,7 @@ tk{
         "meta:British"{
             ld{"Beýik Britaniýa tomusky wagty"}
             lg{"Beýik Britaniýa wagty"}
+            ls{"Grinwiç ortaça wagty"}
         }
         "meta:Brunei"{
             ls{"Bruneý-Darussalam wagty"}
@@ -1245,6 +1246,7 @@ tk{
         "meta:Irish"{
             ld{"Irlandiýa standart wagty"}
             lg{"Irlandiýa wagty"}
+            ls{"Grinwiç ortaça wagty"}
         }
         "meta:Irkutsk"{
             ld{"Irkutsk tomusky wagty"}

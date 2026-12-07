@@ -444,6 +444,7 @@ scn{
         }
         "meta:British"{
             ld{"Ura ligali Britànnica"}
+            ls{"Ura Minzana di Greenwich"}
         }
         "meta:Brunei"{
             ls{"Ura dû Brunei"}
@@ -624,6 +625,7 @@ scn{
         }
         "meta:Irish"{
             ld{"Ura sulari Irlannisi"}
+            ls{"Ura Minzana di Greenwich"}
         }
         "meta:Irkutsk"{
             ld{"Ura ligali di Irtkutsk"}

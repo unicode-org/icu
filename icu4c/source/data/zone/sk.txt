@@ -536,6 +536,7 @@ sk{
         "meta:British"{
             ld{"britský letný čas"}
             lg{"britský čas"}
+            ls{"greenwichský čas"}
         }
         "meta:Brunei"{
             ls{"brunejský čas"}
@@ -723,6 +724,7 @@ sk{
         "meta:Irish"{
             ld{"írsky štandardný čas"}
             lg{"írsky čas"}
+            ls{"greenwichský čas"}
         }
         "meta:Irkutsk"{
             ld{"irkutský letný čas"}

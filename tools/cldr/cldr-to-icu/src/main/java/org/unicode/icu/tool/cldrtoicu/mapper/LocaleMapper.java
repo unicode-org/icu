@@ -12,6 +12,8 @@ import java.util.Optional;
 import java.util.Set;
 import org.unicode.cldr.api.CldrData;
 import org.unicode.cldr.api.CldrDataType;
+import org.unicode.cldr.api.CldrValue;
+import org.unicode.cldr.api.PathMatcher;
 import org.unicode.icu.tool.cldrtoicu.IcuData;
 import org.unicode.icu.tool.cldrtoicu.PathValueTransformer;
 import org.unicode.icu.tool.cldrtoicu.PathValueTransformer.Result;
@@ -28,6 +30,21 @@ import org.unicode.icu.tool.cldrtoicu.RbValue;
 public final class LocaleMapper extends AbstractPathValueMapper {
     // The default calendar (only set is different from inherited parent value).
     private static final RbPath RB_CALENDAR = RbPath.of("calendar", "default");
+
+    // Paths for which CLDR data can be inherited via (locale relative) aliases, but for which
+    // there is no equivalent ICU alias mechanism. For these paths, any value obtained via an alias
+    // must be written explicitly into the ICU data.
+    //
+    // For example, root.xml has:
+    //   <metazone type="British">
+    //     <long>
+    //       <alias source="locale" path="../../metazone[@type='GMT']/long"/>
+    //     </long>
+    //   </metazone>
+    // so the long standard name for "British" in "en" is the long standard name of "GMT" in "en",
+    // but the ICU time zone names code does not support aliases in "zoneStrings" (ICU-23652).
+    private static final PathMatcher MATERIALIZED_ALIAS_PATHS =
+            PathMatcher.of("//ldml/dates/timeZoneNames/metazone[@type=*]");
 
     /**
      * Processes data from the given supplier to generate general locale data for the given locale.
@@ -46,24 +63,59 @@ public final class LocaleMapper extends AbstractPathValueMapper {
             Optional<CldrData> icuSpecialData,
             PathValueTransformer transformer,
             Optional<String> defaultCalendar) {
+        process(
+                icuData,
+                unresolved,
+                resolved,
+                Optional.empty(),
+                icuSpecialData,
+                transformer,
+                defaultCalendar);
+    }
 
-        new LocaleMapper(unresolved, resolved, icuSpecialData, transformer).addIcuData(icuData);
+    /**
+     * Processes data from the given supplier to generate general locale data for the given locale.
+     *
+     * @param icuData the ICU data to be filled in.
+     * @param unresolved the unresolved CLDR source data (to determine which paths to add).
+     * @param resolved the resolved CLDR source data (from which the actual data is processed).
+     * @param parentResolved the resolved CLDR source data of the parent locale (empty for root).
+     *     This is used to determine which values, obtained via CLDR aliases that cannot be
+     *     represented in ICU data, must be written explicitly.
+     * @param icuSpecialData additional ICU data (in the "icu:" namespace)
+     * @param transformer the transformer to match and transform each CLDR path/value pair.
+     * @param defaultCalendar the default calendar (obtained separately from supplemental data).
+     */
+    public static void process(
+            IcuData icuData,
+            CldrData unresolved,
+            CldrData resolved,
+            Optional<CldrData> parentResolved,
+            Optional<CldrData> icuSpecialData,
+            PathValueTransformer transformer,
+            Optional<String> defaultCalendar) {
+
+        new LocaleMapper(unresolved, resolved, parentResolved, icuSpecialData, transformer)
+                .addIcuData(icuData);
         doDateTimeHack(icuData);
         expandWholeCalendarAliases(icuData, unresolved);
         defaultCalendar.ifPresent(c -> icuData.add(RB_CALENDAR, c));
     }
 
     private final CldrData unresolved;
+    private final Optional<CldrData> parentResolved;
     private final Optional<CldrData> icuSpecialData;
 
     private LocaleMapper(
             CldrData unresolved,
             CldrData resolved,
+            Optional<CldrData> parentResolved,
             Optional<CldrData> icuSpecialData,
             PathValueTransformer transformer) {
 
         super(resolved, transformer);
         this.unresolved = checkNotNull(unresolved);
+        this.parentResolved = checkNotNull(parentResolved);
         this.icuSpecialData = checkNotNull(icuSpecialData);
     }
 
@@ -77,7 +129,32 @@ public final class LocaleMapper extends AbstractPathValueMapper {
         Set<RbPath> validRbPaths = new HashSet<>();
         unresolved.accept(
                 DTD, v -> transformValue(v).forEach(r -> collectResultPath(r, validRbPaths)));
+        // Values which are not present in the unresolved data, but whose resolved value differs
+        // from the resolved value of the parent locale, must have been obtained via a CLDR alias.
+        // ICU inheritance would not produce the same value, so (for paths without an ICU alias
+        // equivalent) they must be added explicitly.
+        //
+        // This is not done for root (which has no parent), since the resolved root data also
+        // contains "code fallback" values, which must not be added.
+        parentResolved.ifPresent(parent -> collectAliasedPaths(parent, validRbPaths));
         return validRbPaths;
+    }
+
+    private void collectAliasedPaths(CldrData parent, Set<RbPath> validRbPaths) {
+        getCldrData()
+                .accept(
+                        DTD,
+                        v -> {
+                            if (MATERIALIZED_ALIAS_PATHS.matchesPrefixOf(v.getPath())
+                                    && !hasSameValue(v, parent.get(v.getPath()))) {
+                                transformValue(v)
+                                        .forEach(r -> collectResultPath(r, validRbPaths));
+                            }
+                        });
+    }
+
+    private static boolean hasSameValue(CldrValue value, CldrValue parentValue) {
+        return parentValue != null && parentValue.getValue().equals(value.getValue());
     }
 
     private static void collectResultPath(Result result, Set<RbPath> validRbPaths) {

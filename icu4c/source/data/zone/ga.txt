@@ -611,6 +611,7 @@ ga{
         "meta:British"{
             ld{"Am Samhraidh na Breataine"}
             lg{"Am na Breataine"}
+            ls{"Meán-Am Greenwich"}
         }
         "meta:Brunei"{
             ls{"Am Bhrúiné Darasalám"}
@@ -805,6 +806,7 @@ ga{
         "meta:Irish"{
             ld{"Am Caighdéanach na hÉireann"}
             lg{"Am na hÉireann"}
+            ls{"Meán-Am Greenwich"}
         }
         "meta:Irkutsk"{
             ld{"Am Samhraidh Irkutsk"}

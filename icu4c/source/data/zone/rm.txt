@@ -378,6 +378,7 @@ rm{
         "meta:British"{
             ld{"temp da stad da la Gronda Britannia"}
             lg{"temp da la Gronda Britannia"}
+            ls{"temp dal meridian da Greenwich"}
         }
         "meta:Brunei"{
             ls{"temp dal Brunei"}
@@ -559,6 +560,7 @@ rm{
         "meta:Irish"{
             ld{"temp normal da l’Irlanda"}
             lg{"temp da l’Irlanda"}
+            ls{"temp dal meridian da Greenwich"}
         }
         "meta:Irkutsk"{
             ld{"temp da stad dad Irkutsk"}

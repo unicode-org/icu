@@ -6,7 +6,13 @@ rw{
         "Etc:UTC"{
             ls{"Coordinated Universal Time"}
         }
+        "meta:British"{
+            ls{"Greenwich Mean Time Plus Two"}
+        }
         "meta:GMT"{
+            ls{"Greenwich Mean Time Plus Two"}
+        }
+        "meta:Irish"{
             ls{"Greenwich Mean Time Plus Two"}
         }
     }
