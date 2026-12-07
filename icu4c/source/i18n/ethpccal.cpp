@@ -16,6 +16,7 @@
 #include "ethpccal.h"
 #include "cecal.h"
 #include <float.h>
+#include "safe32.h"
 
 U_NAMESPACE_BEGIN
 
@@ -71,12 +72,9 @@ EthiopicCalendar::handleGetExtendedYear(UErrorCode& status)
     if (internalGet(UCAL_ERA, AMETE_MIHRET) == AMETE_MIHRET) {
         return internalGet(UCAL_YEAR, 1); // Default to year 1
     }
-    int32_t year = internalGet(UCAL_YEAR, 1);
-    if (uprv_add32_overflow(year, -AMETE_MIHRET_DELTA, &year)) {
-        status = U_ILLEGAL_ARGUMENT_ERROR;
-        return 0;
-    }
-    return year;
+    auto year = Int32(internalGet(UCAL_YEAR, 1), status) - AMETE_MIHRET_DELTA;
+    return year.get();
+    // 0 if .notOk()
 }
 
 IMPL_SYSTEM_DEFAULT_CENTURY(EthiopicCalendar, "@calendar=ethiopic")

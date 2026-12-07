@@ -23,6 +23,7 @@
 #include "gregoimp.h"
 #include "unicode/gregocal.h"
 #include "umutex.h"
+#include "safe32.h"
 #include <float.h>
 
 U_NAMESPACE_BEGIN
@@ -73,17 +74,11 @@ int32_t TaiwanCalendar::handleGetExtendedYear(UErrorCode& status)
     int32_t year = internalGet(UCAL_YEAR, 1);
     switch (era) {
         case MINGUO:
-            if (uprv_add32_overflow(year, kTaiwanEraStart, &year)) {
-                status = U_ILLEGAL_ARGUMENT_ERROR;
-                return 0;
-            }
-            return year;
+            return (Int32(year, status) + kTaiwanEraStart).get();
+            // 0 if .notOk()
         case BEFORE_MINGUO:
-            if (uprv_add32_overflow(1 + kTaiwanEraStart, -year, &year)) {
-                status = U_ILLEGAL_ARGUMENT_ERROR;
-                return 0;
-            }
-            return year;
+            return (Int32(1 + kTaiwanEraStart, status) - year).get();
+            // 0 if .notOk()
         default:
             status = U_ILLEGAL_ARGUMENT_ERROR;
             return 0;

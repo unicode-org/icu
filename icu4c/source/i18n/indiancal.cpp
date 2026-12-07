@@ -17,6 +17,7 @@
 #include <float.h>
 #include "gregoimp.h" // Math
 #include "uhash.h"
+#include "safe32.h"
 
 // Debugging
 #ifdef U_DEBUG_INDIANCAL
@@ -201,8 +202,9 @@ int64_t IndianCalendar::handleComputeMonthStart(int32_t eyear, int32_t month, UB
 
     // If the month is out of range, adjust it into range, and adjust the extended year accordingly
    if (month < 0 || month > 11) {
-      if (uprv_add32_overflow(eyear, ClockMath::floorDivide(month, 12, &month), &eyear)) {
-          status = U_ILLEGAL_ARGUMENT_ERROR;
+      if (auto ey = Int32(eyear, status) + ClockMath::floorDivide(month, 12, &month); ey.ok()) {
+          eyear = ey.get();
+      } else {
           return 0;
       }
    }

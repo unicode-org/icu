@@ -14,6 +14,7 @@
 #include "cecal.h"
 #include "gregoimp.h"   //Math
 #include "cstring.h"
+#include "safe32.h"
 
 U_NAMESPACE_BEGIN
 
@@ -107,8 +108,9 @@ void jdToCE(int32_t julianDay, int32_t jdEpochOffset, int32_t& year, int32_t& mo
     int32_t c4; // number of 4 year cycle (1461 days)
     int32_t r4; // remainder of 4 year cycle, always positive
 
-    if (uprv_add32_overflow(julianDay, -jdEpochOffset, &julianDay)) {
-        status = U_ILLEGAL_ARGUMENT_ERROR;
+    if (auto jd = Int32(julianDay, status) - jdEpochOffset; jd.ok()) {
+        julianDay = jd.get();
+    } else {
         return;
     }
     c4 = ClockMath::floorDivide(julianDay, 1461, &r4);

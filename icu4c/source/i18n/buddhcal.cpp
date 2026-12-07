@@ -22,6 +22,7 @@
 #include "unicode/gregocal.h"
 #include "umutex.h"
 #include <float.h>
+#include "safe32.h"
 
 U_NAMESPACE_BEGIN
 
@@ -69,11 +70,8 @@ int32_t BuddhistCalendar::handleGetExtendedYear(UErrorCode& status)
     }
     // extended year is a gregorian year, where 1 = 1AD,  0 = 1BC, -1 = 2BC, etc
     int32_t year = internalGet(UCAL_YEAR, kGregorianEpoch - kBuddhistEraStart);
-    if (uprv_add32_overflow(year, kBuddhistEraStart, &year)) {
-        status = U_ILLEGAL_ARGUMENT_ERROR;
-        return 0;
-    }
-    return year;
+    return (Int32(year, status) + kBuddhistEraStart).get();
+    // 0 if .notOk()
 }
 
 void BuddhistCalendar::handleComputeFields(int32_t julianDay, UErrorCode& status)

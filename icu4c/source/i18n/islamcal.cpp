@@ -461,15 +461,17 @@ int64_t IslamicCalendar::handleComputeMonthStart(int32_t eyear, int32_t month,
     // This may be called by Calendar::handleComputeJulianDay with months out of the range
     // 0..11. Need to handle that here since monthStart requires months in the range 0.11.
     if (month > 11) {
-        if (uprv_add32_overflow(eyear, (month / 12), &eyear)) {
-            status = U_ILLEGAL_ARGUMENT_ERROR;
+        if (auto ey = Int32(eyear, status) + (month / 12); ey.ok()) {
+            eyear = ey.get();
+        } else {
             return 0;
         }
         month %= 12;
     } else if (month < 0) {
         month++;
-        if (uprv_add32_overflow(eyear, (month / 12) - 1, &eyear)) {
-            status = U_ILLEGAL_ARGUMENT_ERROR;
+        if (auto ey = Int32(eyear, status) + ((month / 12) - 1); ey.ok()) {
+            eyear = ey.get();
+        } else {
             return 0;
         }
         month = (month % 12) + 11;
@@ -943,17 +945,10 @@ void IslamicUmalquraCalendar::handleComputeFields(int32_t julianDay, UErrorCode 
 
     int32_t dayOfMonth = monthStart(year, month, status);
     int32_t dayOfYear = monthStart(year, 0, status);
-    if (U_FAILURE(status)) {
-        return;
-    }
-    if (uprv_mul32_overflow(dayOfMonth, -1, &dayOfMonth) ||
-        uprv_add32_overflow(dayOfMonth, days, &dayOfMonth) ||
-        uprv_add32_overflow(dayOfMonth, 1, &dayOfMonth) ||
-        // Now figure out the day of the year.
-        uprv_mul32_overflow(dayOfYear, -1, &dayOfYear) ||
-        uprv_add32_overflow(dayOfYear, days, &dayOfYear) ||
-        uprv_add32_overflow(dayOfYear, 1, &dayOfYear)) {
-        status = U_ILLEGAL_ARGUMENT_ERROR;
+    auto dom = Int32(dayOfMonth, status) * (-1) + days + 1;
+    // Now figure out the day of the year.
+    auto doy = Int32(dayOfYear, status) * (-1) + days + 1;
+    if (doy.notOk()) {
         return;
     }
 
@@ -962,8 +957,8 @@ void IslamicUmalquraCalendar::handleComputeFields(int32_t julianDay, UErrorCode 
     internalSet(UCAL_EXTENDED_YEAR, year);
     internalSet(UCAL_MONTH, month);
     internalSet(UCAL_ORDINAL_MONTH, month);
-    internalSet(UCAL_DAY_OF_MONTH, dayOfMonth);
-    internalSet(UCAL_DAY_OF_YEAR, dayOfYear);
+    internalSet(UCAL_DAY_OF_MONTH, dom.get());
+    internalSet(UCAL_DAY_OF_YEAR, doy.get());
 }
 /*****************************************************************************
  * IslamicRGSACalendar
