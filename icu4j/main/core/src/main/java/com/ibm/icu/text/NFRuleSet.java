@@ -57,6 +57,19 @@ final class NFRuleSet {
     /** NaN */
     static final int NAN_RULE_INDEX = 5;
 
+    /**
+     * The bits of nonNumericalExecutedRuleMask that correspond to the x.x and 0.x rules. Setting
+     * them keeps parse() from matching those rules.
+     */
+    static final int FRACTION_RULE_MASK =
+            (1 << IMPROPER_FRACTION_RULE_INDEX) | (1 << PROPER_FRACTION_RULE_INDEX);
+
+    /**
+     * The rules whose range is unbounded and that start with a &lt;&lt; substitution that uses this
+     * rule set. See NFRule.markUnboundedRange().
+     */
+    private final NFRule[] leftRecursiveRules = new NFRule[2];
+
     /** The RuleBasedNumberFormat that owns this rule */
     final RuleBasedNumberFormat owner;
 
@@ -150,6 +163,7 @@ final class NFRuleSet {
         // (the number of elements in the description list isn't necessarily
         // the number of rules-- some descriptions may expend into two rules)
         List<NFRule> tempRules = new ArrayList<>();
+        leftRecursiveRules[0] = leftRecursiveRules[1] = null;
 
         // we keep track of the rule before the one we're currently working
         // on solely to support >>> substitutions
@@ -215,6 +229,19 @@ final class NFRuleSet {
         // fixed-length array
         rules = new NFRule[tempRules.size()];
         tempRules.toArray(rules);
+
+        // The last rule formats every value at or above its base value, and when it can
+        // roll back, so does the rule before it.  A << substitution in those rules can
+        // therefore be given a quotient that needs those same rules to be formatted.
+        int numLeftRecursive = 0;
+        for (int i = rules.length - 1; i >= 0 && i >= rules.length - 2; i--) {
+            if (i == rules.length - 2 && !rules[rules.length - 1].canRollBack()) {
+                break;
+            }
+            if (rules[i].markUnboundedRange(this)) {
+                leftRecursiveRules[numLeftRecursive++] = rules[i];
+            }
+        }
     }
 
     /**
@@ -611,40 +638,64 @@ final class NFRuleSet {
         // all the precision we need, and we can do all of the rest
         // of the math using integer arithmetic
         long leastCommonMultiple = rules[0].getBaseValue();
-        for (int i = 1; i < rules.length; i++) {
+        for (int i = 1; i < rules.length && leastCommonMultiple != 0; i++) {
             leastCommonMultiple = lcm(leastCommonMultiple, rules[i].getBaseValue());
         }
-        long numerator = Math.round(number * leastCommonMultiple);
 
-        // for each rule, do the following...
-        long tempDifference;
-        long difference = Long.MAX_VALUE;
         int winner = 0;
-        for (int i = 0; i < rules.length; i++) {
-            // "numerator" is the numerator of the fraction is the
-            // denominator is the LCD.  The numerator if the rule's
-            // base value is the denominator is "numerator" times the
-            // base value divided by the LCD.  Here we check to see if
-            // that's an integer, and if not, how close it is to being
-            // an integer.
-            tempDifference = numerator * rules[i].getBaseValue() % leastCommonMultiple;
+        if (leastCommonMultiple != 0) {
+            long numerator = Math.round(number * leastCommonMultiple);
 
-            // normalize the result of the above calculation: we want
-            // the numerator's distance from the CLOSEST multiple
-            // of the LCD
-            if (leastCommonMultiple - tempDifference < tempDifference) {
-                tempDifference = leastCommonMultiple - tempDifference;
+            // for each rule, do the following...
+            long tempDifference;
+            long difference = Long.MAX_VALUE;
+            for (int i = 0; i < rules.length; i++) {
+                // "numerator" is the numerator of the fraction is the
+                // denominator is the LCD.  The numerator if the rule's
+                // base value is the denominator is "numerator" times the
+                // base value divided by the LCD.  Here we check to see if
+                // that's an integer, and if not, how close it is to being
+                // an integer.
+                // The base value divides the LCD, so numerator * baseValue % LCD
+                // equals baseValue * (numerator % (LCD / baseValue)), which can't
+                // overflow the way the product of numerator and baseValue can.
+                long ruleBaseValue = rules[i].getBaseValue();
+                tempDifference =
+                        ruleBaseValue * (numerator % (leastCommonMultiple / ruleBaseValue));
+
+                // normalize the result of the above calculation: we want
+                // the numerator's distance from the CLOSEST multiple
+                // of the LCD
+                if (leastCommonMultiple - tempDifference < tempDifference) {
+                    tempDifference = leastCommonMultiple - tempDifference;
+                }
+
+                // if this is as close as we've come, keep track of how close
+                // that is, and the line number of the rule that did it.  If
+                // we've scored a direct hit, we don't have to look at any more
+                // rules
+                if (tempDifference < difference) {
+                    difference = tempDifference;
+                    winner = i;
+                    if (difference == 0) {
+                        break;
+                    }
+                }
             }
-
-            // if this is as close as we've come, keep track of how close
-            // that is, and the line number of the rule that did it.  If
-            // we've scored a direct hit, we don't have to look at any more
-            // rules
-            if (tempDifference < difference) {
-                difference = tempDifference;
-                winner = i;
-                if (difference == 0) {
-                    break;
+        } else {
+            // The LCD doesn't fit in a long (or a base value is 0), so measure
+            // the same thing in floating point instead: how far number * baseValue
+            // is from the closest integer.
+            double difference = Double.MAX_VALUE;
+            for (int i = 0; i < rules.length; i++) {
+                double product = number * rules[i].getBaseValue();
+                double tempDifference = Math.abs(product - Math.floor(product + 0.5));
+                if (tempDifference < difference) {
+                    difference = tempDifference;
+                    winner = i;
+                    if (difference == 0) {
+                        break;
+                    }
                 }
             }
         }
@@ -667,7 +718,7 @@ final class NFRuleSet {
         return rules[winner];
     }
 
-    /** Calculates the least common multiple of x and y. */
+    /** Calculates the least common multiple of x and y. Returns 0 if it doesn't fit in a long. */
     private static long lcm(long x, long y) {
         // binary gcd algorithm from Knuth, "The Art of Computer Programming,"
         // vol. 2, 1st ed., pp. 298-299
@@ -702,7 +753,11 @@ final class NFRuleSet {
         long gcd = x1 << p2;
 
         // x * y == gcd(x, y) * lcm(x, y)
-        return x / gcd * y;
+        long quotient = x / gcd;
+        if (y != 0 && quotient > Long.MAX_VALUE / y) {
+            return 0;
+        }
+        return quotient * y;
     }
 
     // -----------------------------------------------------------------------
@@ -790,7 +845,15 @@ final class NFRuleSet {
         // base values are higher than the upper bound (again, this helps
         // limit ambiguity by making sure the rules that match a rule's
         // are less significant than the rule containing the substitutions)/
-        for (int i = rules.length - 1; i >= 0 && highWaterMark.getIndex() < text.length(); i--) {
+        // Find the longest match of the regular rules separately from the longest match
+        // of the rules above, so that it can be extended below before the two are compared.
+        int normalHighWaterMark = 0;
+        Number normalResult = NFRule.ZERO;
+        for (int i = rules.length - 1;
+                i >= 0
+                        && highWaterMark.getIndex() < text.length()
+                        && normalHighWaterMark < text.length();
+                i--) {
             if (!isFractionRuleSet && rules[i].getBaseValue() >= upperBound) {
                 continue;
             }
@@ -803,14 +866,61 @@ final class NFRuleSet {
                             upperBound,
                             nonNumericalExecutedRuleMask,
                             recursionCount + 1);
-            if (parsePosition.getIndex() > highWaterMark.getIndex()) {
-                result = tempResult;
-                highWaterMark.setIndex(parsePosition.getIndex());
+            if (parsePosition.getIndex() > normalHighWaterMark) {
+                normalResult = tempResult;
+                normalHighWaterMark = parsePosition.getIndex();
             }
             if (parsePosition.getErrorIndex() > highWaterMark.getErrorIndex()) {
                 highWaterMark.setErrorIndex(parsePosition.getErrorIndex());
             }
             parsePosition.setIndex(0);
+        }
+
+        // If this rule set has left recursive rules (see NFRule.markUnboundedRange()),
+        // the text matched so far may only be the quotient of a larger value, with the
+        // rest of one of those rules following it.  Keep extending the match for as long
+        // as that's possible, just as formatting keeps recursing through those rules.
+        // Formatting recurses once for each extension and stops at RECURSION_LIMIT, so
+        // it can't produce more extensions than that either.
+        for (int depth = recursionCount;
+                depth < RECURSION_LIMIT
+                        && normalHighWaterMark > 0
+                        && !isFractionRuleSet
+                        && normalHighWaterMark < text.length();
+                depth++) {
+            double quotient = normalResult.doubleValue();
+            int bestEnd = normalHighWaterMark;
+            Number bestValue = null;
+            for (NFRule rule : leftRecursiveRules) {
+                if (rule != null && rule.getBaseValue() < upperBound) {
+                    ParsePosition end = new ParsePosition(0);
+                    Number value =
+                            rule.parseTail(
+                                    text,
+                                    normalHighWaterMark,
+                                    quotient,
+                                    upperBound,
+                                    nonNumericalExecutedRuleMask,
+                                    recursionCount + 1,
+                                    end);
+                    // The extended value has to stay below the upper bound, like any value
+                    // that a substitution matches (a >> substitution can't match its divisor).
+                    if (end.getIndex() > bestEnd && value.doubleValue() < upperBound) {
+                        bestEnd = end.getIndex();
+                        bestValue = value;
+                    }
+                }
+            }
+            if (bestValue == null) {
+                break;
+            }
+            normalHighWaterMark = bestEnd;
+            normalResult = bestValue;
+        }
+
+        if (normalHighWaterMark > highWaterMark.getIndex()) {
+            highWaterMark.setIndex(normalHighWaterMark);
+            result = normalResult;
         }
 
         // finally, update the parse position we were passed to point to the

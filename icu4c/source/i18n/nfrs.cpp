@@ -47,35 +47,12 @@ enum {
 
 U_NAMESPACE_BEGIN
 
-#if 0
-// euclid's algorithm works with doubles
-// note, doubles only get us up to one quadrillion or so, which
-// isn't as much range as we get with longs.  We probably still
-// want either 64-bit math, or BigInteger.
+const uint32_t NFRuleSet::FRACTION_RULE_MASK =
+    (1 << IMPROPER_FRACTION_RULE_INDEX) | (1 << PROPER_FRACTION_RULE_INDEX);
 
-static int64_t
-util_lcm(int64_t x, int64_t y)
-{
-    x.abs();
-    y.abs();
-
-    if (x == 0 || y == 0) {
-        return 0;
-    } else {
-        do {
-            if (x < y) {
-                int64_t t = x; x = y; y = t;
-            }
-            x -= y * (x/y);
-        } while (x != 0);
-
-        return y;
-    }
-}
-
-#else
 /**
  * Calculates the least common multiple of x and y.
+ * Returns 0 if it doesn't fit in an int64_t.
  */
 static int64_t
 util_lcm(int64_t x, int64_t y)
@@ -114,9 +91,12 @@ util_lcm(int64_t x, int64_t y)
     int64_t gcd = x1 << p2;
 
     // x * y == gcd(x, y) * lcm(x, y)
-    return x / gcd * y;
+    int64_t quotient = x / gcd;
+    if (y != 0 && quotient > INT64_MAX / y) {
+        return 0;
+    }
+    return quotient * y;
 }
-#endif
 
 static const char16_t gPercent = 0x0025;
 static const char16_t gColon = 0x003a;
@@ -206,6 +186,7 @@ NFRuleSet::parseRules(UnicodeString& description, UErrorCode& status)
 
     // ensure we are starting with an empty rule list
     rules.deleteAll();
+    fLeftRecursiveRules[0] = fLeftRecursiveRules[1] = nullptr;
 
     // dlf - the original code kept a separate description array for no reason,
     // so I got rid of it.  The loop was too complex so I simplified it.
@@ -263,6 +244,20 @@ NFRuleSet::parseRules(UnicodeString& description, UErrorCode& status)
         }
         if (!fIsFractionRuleSet) {
             ++defaultBaseValue;
+        }
+    }
+
+    // The last rule formats every value at or above its base value, and when it can
+    // roll back, so does the rule before it.  A << substitution in those rules can
+    // therefore be given a quotient that needs those same rules to be formatted.
+    int32_t numRules = rules.size();
+    int32_t numLeftRecursive = 0;
+    for (int32_t i = numRules - 1; i >= 0 && i >= numRules - 2; i--) {
+        if (i == numRules - 2 && !rules[numRules - 1]->canRollBack()) {
+            break;
+        }
+        if (rules[i]->markUnboundedRange(this)) {
+            fLeftRecursiveRules[numLeftRecursive++] = rules[i];
         }
     }
 }
@@ -601,43 +596,62 @@ NFRuleSet::findFractionRuleSetRule(double number) const
     if (leastCommonMultiple == 0) {
         return nullptr;
     }
-    int64_t numerator;
-    {
-        for (uint32_t i = 1; i < rules.size(); ++i) {
-            leastCommonMultiple = util_lcm(leastCommonMultiple, rules[i]->getBaseValue());
-        }
-        numerator = util64_fromDouble(number * static_cast<double>(leastCommonMultiple) + 0.5);
+    for (uint32_t i = 1; i < rules.size() && leastCommonMultiple != 0; ++i) {
+        leastCommonMultiple = util_lcm(leastCommonMultiple, rules[i]->getBaseValue());
     }
-    // for each rule, do the following...
-    int64_t tempDifference;
-    int64_t difference = util64_fromDouble(uprv_maxMantissa());
+
     int32_t winner = 0;
-    for (uint32_t i = 0; i < rules.size(); ++i) {
-        // "numerator" is the numerator of the fraction if the
-        // denominator is the LCD.  The numerator if the rule's
-        // base value is the denominator is "numerator" times the
-        // base value divided bythe LCD.  Here we check to see if
-        // that's an integer, and if not, how close it is to being
-        // an integer.
-        tempDifference = numerator * rules[i]->getBaseValue() % leastCommonMultiple;
+    if (leastCommonMultiple != 0) {
+        int64_t numerator = util64_fromDouble(number * static_cast<double>(leastCommonMultiple) + 0.5);
+        // for each rule, do the following...
+        int64_t tempDifference;
+        int64_t difference = util64_fromDouble(uprv_maxMantissa());
+        for (uint32_t i = 0; i < rules.size(); ++i) {
+            // "numerator" is the numerator of the fraction if the
+            // denominator is the LCD.  The numerator if the rule's
+            // base value is the denominator is "numerator" times the
+            // base value divided bythe LCD.  Here we check to see if
+            // that's an integer, and if not, how close it is to being
+            // an integer.
+            // The base value divides the LCD, so numerator * baseValue % LCD
+            // equals baseValue * (numerator % (LCD / baseValue)), which can't
+            // overflow the way the product of numerator and baseValue can.
+            int64_t ruleBaseValue = rules[i]->getBaseValue();
+            tempDifference = ruleBaseValue * (numerator % (leastCommonMultiple / ruleBaseValue));
 
+            // normalize the result of the above calculation: we want
+            // the numerator's distance from the CLOSEST multiple
+            // of the LCD
+            if (leastCommonMultiple - tempDifference < tempDifference) {
+                tempDifference = leastCommonMultiple - tempDifference;
+            }
 
-        // normalize the result of the above calculation: we want
-        // the numerator's distance from the CLOSEST multiple
-        // of the LCD
-        if (leastCommonMultiple - tempDifference < tempDifference) {
-            tempDifference = leastCommonMultiple - tempDifference;
+            // if this is as close as we've come, keep track of how close
+            // that is, and the line number of the rule that did it.  If
+            // we've scored a direct hit, we don't have to look at any more
+            // rules
+            if (tempDifference < difference) {
+                difference = tempDifference;
+                winner = i;
+                if (difference == 0) {
+                    break;
+                }
+            }
         }
-
-        // if this is as close as we've come, keep track of how close
-        // that is, and the line number of the rule that did it.  If
-        // we've scored a direct hit, we don't have to look at any more
-        // rules
-        if (tempDifference < difference) {
-            difference = tempDifference;
-            winner = i;
-            if (difference == 0) {
-                break;
+    } else {
+        // The LCD doesn't fit in an int64_t (or a base value is 0), so measure
+        // the same thing in floating point instead: how far number * baseValue
+        // is from the closest integer.
+        double difference = uprv_maxMantissa();
+        for (uint32_t i = 0; i < rules.size(); ++i) {
+            double product = number * static_cast<double>(rules[i]->getBaseValue());
+            double tempDifference = uprv_fabs(product - uprv_floor(product + 0.5));
+            if (tempDifference < difference) {
+                difference = tempDifference;
+                winner = i;
+                if (difference == 0) {
+                    break;
+                }
             }
         }
     }
@@ -758,27 +772,69 @@ NFRuleSet::parse(const UnicodeString& text, ParsePosition& pos, double upperBoun
     // limit ambiguity by making sure the rules that match a rule's
     // are less significant than the rule containing the substitutions)/
     {
-        int64_t ub = util64_fromDouble(upperBound);
 #ifdef RBNF_DEBUG
-        {
-            char ubstr[64];
-            util64_toa(ub, ubstr, 64);
-            char ubstrhex[64];
-            util64_toa(ub, ubstrhex, 64, 16);
-            fprintf(stderr, "ub: %g, i64: %s (%s)\n", upperBound, ubstr, ubstrhex);
-        }
+        fprintf(stderr, "ub: %g\n", upperBound);
 #endif
-        for (int32_t i = rules.size(); --i >= 0 && highWaterMark.getIndex() < text.length();) {
-            if ((!fIsFractionRuleSet) && (rules[i]->getBaseValue() >= ub)) {
+        // (Base values are compared with the upper bound as doubles, so that an upper
+        // bound beyond the range of int64_t, like DBL_MAX, excludes nothing.)
+        // Find the longest match of the regular rules separately from the longest match
+        // of the rules above, so that it can be extended below before the two are compared.
+        ParsePosition normalHighWaterMark;
+        Formattable normalResult;
+        for (int32_t i = rules.size();
+             --i >= 0 && highWaterMark.getIndex() < text.length() && normalHighWaterMark.getIndex() < text.length();)
+        {
+            if ((!fIsFractionRuleSet) && (static_cast<double>(rules[i]->getBaseValue()) >= upperBound)) {
                 continue;
             }
             Formattable tempResult;
             UBool success = rules[i]->doParse(text, workingPos, fIsFractionRuleSet, upperBound, nonNumericalExecutedRuleMask, recursionCount + 1, tempResult);
-            if (success && workingPos.getIndex() > highWaterMark.getIndex()) {
-                result = tempResult;
-                highWaterMark = workingPos;
+            if (success && workingPos.getIndex() > normalHighWaterMark.getIndex()) {
+                normalResult = tempResult;
+                normalHighWaterMark = workingPos;
             }
             workingPos = pos;
+        }
+
+        // If this rule set has left recursive rules (see NFRule::markUnboundedRange()),
+        // the text matched so far may only be the quotient of a larger value, with the
+        // rest of one of those rules following it.  Keep extending the match for as long
+        // as that's possible, just as formatting keeps recursing through those rules.
+        // Formatting recurses once for each extension and stops at RECURSION_LIMIT, so
+        // it can't produce more extensions than that either.
+        for (int32_t depth = recursionCount;
+             depth < RECURSION_LIMIT && normalHighWaterMark.getIndex() > 0 && !fIsFractionRuleSet
+                 && normalHighWaterMark.getIndex() < text.length();
+             depth++)
+        {
+            UErrorCode status = U_ZERO_ERROR;
+            double quotient = normalResult.getDouble(status);
+            int32_t bestEnd = normalHighWaterMark.getIndex();
+            double bestValue = 0;
+            for (const NFRule* rule : fLeftRecursiveRules) {
+                double value;
+                int32_t end;
+                // The extended value has to stay below the upper bound, like any value
+                // that a substitution matches (a >> substitution can't match its divisor).
+                if (rule != nullptr && static_cast<double>(rule->getBaseValue()) < upperBound
+                    && rule->parseTail(text, normalHighWaterMark.getIndex(), quotient, upperBound,
+                                       nonNumericalExecutedRuleMask, recursionCount + 1, value, end)
+                    && end > bestEnd && value < upperBound)
+                {
+                    bestEnd = end;
+                    bestValue = value;
+                }
+            }
+            if (bestEnd == normalHighWaterMark.getIndex()) {
+                break;
+            }
+            normalHighWaterMark.setIndex(bestEnd);
+            normalResult.setDouble(bestValue);
+        }
+
+        if (normalHighWaterMark.getIndex() > highWaterMark.getIndex()) {
+            highWaterMark = normalHighWaterMark;
+            result = normalResult;
         }
     }
 #ifdef RBNF_DEBUG

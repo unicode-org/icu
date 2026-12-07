@@ -244,7 +244,25 @@ public:
      * @return true if this object is an instance of ModulusSubstitution
      */
     virtual UBool isModulusSubstitution() const;
-    
+
+    /**
+     * Returns true if this is a multiplier substitution.
+     */
+    virtual UBool isMultiplierSubstitution() const;
+
+    /**
+     * Returns true if this substitution formats and parses with the given rule set.
+     */
+    UBool usesRuleSet(const NFRuleSet* rs) const { return ruleSet != nullptr && ruleSet == rs; }
+
+    /**
+     * Called on a multiplier substitution that refers back to its own rule set from
+     * a rule whose range is unbounded, when the rule's other substitution is always
+     * matched before it.  Formatting can recurse through that same rule to produce
+     * the quotient, so parsing must not restrict the quotient to rules below the divisor.
+     */
+    virtual void setUnboundedQuotient();
+
 private:
     NFSubstitution(const NFSubstitution &other) = delete; // forbid copying of this class
     NFSubstitution &operator=(const NFSubstitution &other) = delete; // forbid copying of this class

@@ -35,6 +35,7 @@
 #include "uresimp.h"
 #include "nfrs.h"
 #include "number_decimalquantity.h"
+#include <float.h>
 #include <string_view>
 
 // debugging
@@ -63,10 +64,6 @@ static const char16_t gSemiPercent[] =
 {
     0x3B, 0x25, 0
 }; /* ";%" */
-
-#define kSomeNumberOfBitsDiv2 22
-#define kHalfMaxDouble (double)(1 << kSomeNumberOfBitsDiv2)
-#define kMaxDouble (kHalfMaxDouble * kHalfMaxDouble)
 
 U_NAMESPACE_BEGIN
 
@@ -1240,7 +1237,7 @@ RuleBasedNumberFormat::parse(const UnicodeString& text,
             ParsePosition working_pp(0);
             Formattable working_result;
 
-            rp->parse(workingText, working_pp, kMaxDouble, 0, 0, working_result);
+            rp->parse(workingText, working_pp, DBL_MAX, 0, 0, working_result);
             if (working_pp.getIndex() > high_pp.getIndex()) {
                 high_pp = working_pp;
                 high_result = working_result;
