@@ -33,6 +33,25 @@ typedef enum Bounds32 {
  * 32-bit integer with bounds checking.
  * When the value is outside the supported range,
  * it is set to 0, and a failure error code is set.
+ *
+ * As usual in ICU UErrorCode handling, if the input already has U_FAILURE() (.notOk()),
+ * then all subsequent code short-circuits.
+ * Any operation on a bounds-checked integer that starts with .ok() and then yields
+ * a failure will reflect that with .notOk() on the result object;
+ * and with U_FAILURE() of an external UErrorCode, if one is used.
+ *
+ * Numeric operators return bounds-checked integer objects with the same
+ * kind of UErrorCode as the bounds-checked input.
+ * When using an external UErrorCode, both the input and result objects
+ * use that same UErrorCode.
+ * When using an internal UErrorCode in the input, then the result object also uses
+ * an internal one.
+ *
+ * When using an external UErrorCode, checking .ok() and .notOk()
+ * is equivalent to checking the shared UErrorCode for U_SUCCESS() and U_FAILURE().
+ *
+ * When using multiple bounds-checked integers with the same external UErrorCode,
+ * then checking any one of them after all of the calculations is sufficient.
  */
 template<Bounds32 bounds>
 class Safe32 {
@@ -63,6 +82,18 @@ public:
 
     bool ok() const { return U_SUCCESS(errorCode_); }
     bool notOk() const { return U_FAILURE(errorCode_); }
+
+    Safe32 &operator++() {
+        if (ok()) {
+            if (value_ != INT32_MAX) {
+                ++value_;
+            } else {
+                value_ = 0;
+                errorCode_ = U_ILLEGAL_ARGUMENT_ERROR;
+            }
+        }
+        return *this;
+    }
 
 private:
     // Internal constructor for returning a result object;

@@ -19,6 +19,7 @@
 #include "uresimp.h"
 #include "cstring.h"
 #include "uassert.h"
+#include "safe32.h"
 
 U_NAMESPACE_BEGIN
 
@@ -124,8 +125,9 @@ void Grego::dayToFields(int32_t day, int32_t& year, int8_t& month,
     if (U_FAILURE(status)) return;
 
     // Convert from 1970 CE epoch to 1 CE epoch (Gregorian calendar)
-    if (uprv_add32_overflow(day, JULIAN_1970_CE - JULIAN_1_CE, &day)) {
-        status = U_ILLEGAL_ARGUMENT_ERROR;
+    if (auto d = Int32(day, status) + (JULIAN_1970_CE - JULIAN_1_CE); d.ok()) {
+        day = d.get();
+    } else {
         return;
     }
 
@@ -152,8 +154,9 @@ int32_t Grego::dayToYear(int32_t day, UErrorCode& status) {
 int32_t Grego::dayToYear(int32_t day, int16_t& doy, UErrorCode& status) {
     if (U_FAILURE(status)) return 0;
     // Convert from 1970 CE epoch to 1 CE epoch (Gregorian calendar)
-    if (uprv_add32_overflow(day, JULIAN_1970_CE - JULIAN_1_CE, &day)) {
-        status = U_ILLEGAL_ARGUMENT_ERROR;
+    if (auto d = Int32(day, status) + (JULIAN_1970_CE - JULIAN_1_CE); d.ok()) {
+        day = d.get();
+    } else {
         return 0;
     }
 
