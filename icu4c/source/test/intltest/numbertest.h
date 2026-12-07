@@ -106,6 +106,7 @@ class NumberFormatterApiTest : public IntlTestWithFieldPosition {
     void formatArbitraryConstant();
     void TestPortionFormat();
     void testIssue22378();
+    void test23557_WriteNumberFailure();
 
     void runIndexedTest(int32_t index, UBool exec, const char*& name, char* par = nullptr) override;
 
@@ -342,6 +343,7 @@ class NumberRangeFormatterTest : public IntlTestWithFieldPosition {
     void test22288_DifferentStartEndSettings();
     void test23110_PercentApproximately();
     void test23539_LargeRangeError();
+    void test23557_SingleValueAndApproximatelyError();
 
     void runIndexedTest(int32_t index, UBool exec, const char*& name, char* par = nullptr) override;
 
@@ -389,6 +391,7 @@ class SimpleNumberFormatterTest : public IntlTestWithFieldPosition {
     void testSign();
     void testCopyMove();
     void testCAPI();
+    void test23557_LargeMagnitudeError();
 
     void runIndexedTest(int32_t index, UBool exec, const char*& name, char* par = nullptr) override;
 };

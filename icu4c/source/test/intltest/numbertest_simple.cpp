@@ -23,6 +23,7 @@ void SimpleNumberFormatterTest::runIndexedTest(int32_t index, UBool exec, const 
         TESTCASE_AUTO(testSign);
         TESTCASE_AUTO(testCopyMove);
         TESTCASE_AUTO(testCAPI);
+        TESTCASE_AUTO(test23557_LargeMagnitudeError);
     TESTCASE_AUTO_END;
 }
 
@@ -370,6 +371,24 @@ void SimpleNumberFormatterTest::testCAPI() {
         assertEquals("",
             u"55",
             ufmtval_getString(unumf_resultAsValue(uresult.getAlias(), status), nullptr, status));
+    }
+}
+
+void SimpleNumberFormatterTest::test23557_LargeMagnitudeError() {
+    IcuTestErrorCode status(*this, "test23557_LargeMagnitudeError");
+
+    SimpleNumberFormatter snf = SimpleNumberFormatter::forLocale("zh", status);
+    {
+        SimpleNumber sn = SimpleNumber::forInt64(-1, status);
+        sn.multiplyByPowerOfTen(-1000000, status);
+        snf.format(std::move(sn), status);
+        status.expectErrorAndReset(U_ILLEGAL_ARGUMENT_ERROR);
+    }
+    {
+        SimpleNumber sn = SimpleNumber::forInt64(-1, status);
+        sn.multiplyByPowerOfTen(1000000, status);
+        snf.format(std::move(sn), status);
+        status.expectErrorAndReset(U_ILLEGAL_ARGUMENT_ERROR);
     }
 }
 
