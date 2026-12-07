@@ -156,6 +156,7 @@ xh{
         "meta:British"{
             ld{"British Summer Time"}
             lg{"Ixesha laseBritane"}
+            ls{"Greenwich Mean Time"}
         }
         "meta:Brunei"{
             ls{"Brunei Darussalam Time"}
@@ -337,6 +338,7 @@ xh{
         "meta:Irish"{
             ld{"Irish Standard Time"}
             lg{"Ixesha lase-Ireland"}
+            ls{"Greenwich Mean Time"}
         }
         "meta:Irkutsk"{
             ld{"Irkutsk Summer Time"}

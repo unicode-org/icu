@@ -446,6 +446,7 @@ hr{
         "meta:British"{
             ld{"britansko ljetno vrijeme"}
             lg{"britansko vrijeme"}
+            ls{"univerzalno vrijeme"}
         }
         "meta:Brunei"{
             ls{"vrijeme za Brunej Darussalam"}
@@ -640,6 +641,7 @@ hr{
         "meta:Irish"{
             ld{"irsko standardno vrijeme"}
             lg{"irsko vrijeme"}
+            ls{"univerzalno vrijeme"}
         }
         "meta:Irkutsk"{
             ld{"irkutsko ljetno vrijeme"}

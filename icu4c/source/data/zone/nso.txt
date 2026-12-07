@@ -6,7 +6,13 @@ nso{
         "Etc:UTC"{
             ls{"Nako ya Legohle yeo e Rulagantšwego"}
         }
+        "meta:British"{
+            ls{"Nako Palogare ya Greenwich"}
+        }
         "meta:GMT"{
+            ls{"Nako Palogare ya Greenwich"}
+        }
+        "meta:Irish"{
             ls{"Nako Palogare ya Greenwich"}
         }
         regionFormat{"Nako ya {0}"}

@@ -1363,6 +1363,7 @@ kgp{
         }
         "meta:British"{
             ld{"Óra Mritỹnĩku Rỹ Kã"}
+            ls{"Óra Mirinjỹnũ Grinũvisi tá"}
         }
         "meta:Brunei"{
             ls{"Óra Mrunẽj Narusarỹ tá"}
@@ -1538,6 +1539,7 @@ kgp{
         }
         "meta:Irish"{
             ld{"Óra Pã Irỹna"}
+            ls{"Óra Mirinjỹnũ Grinũvisi tá"}
         }
         "meta:Irkutsk"{
             ld{"Rỹ Kã óra Irkutinhki tá"}

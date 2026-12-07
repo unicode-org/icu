@@ -1010,6 +1010,7 @@ sq{
         "meta:British"{
             ld{"Ora verore e Britanisë"}
             lg{"Ora e Britanisë"}
+            ls{"Ora e Grinuiçit"}
         }
         "meta:Brunei"{
             ls{"Ora e Brunei-Durasalamit"}
@@ -1194,6 +1195,7 @@ sq{
         "meta:Irish"{
             ld{"Ora strandarde e Irlandës"}
             lg{"Ora e Irlandës"}
+            ls{"Ora e Grinuiçit"}
         }
         "meta:Irkutsk"{
             ld{"Ora verore e Irkutskut"}

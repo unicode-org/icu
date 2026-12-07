@@ -215,6 +215,7 @@ vi{
         "meta:British"{
             ld{"Giờ mùa hè Vương quốc Anh"}
             lg{"Giờ Vương quốc Anh"}
+            ls{"Giờ Trung bình Greenwich"}
         }
         "meta:Brunei"{
             ls{"Giờ Brunei Darussalam"}
@@ -399,6 +400,7 @@ vi{
         "meta:Irish"{
             ld{"Giờ chuẩn Ireland"}
             lg{"Giờ Ireland"}
+            ls{"Giờ Trung bình Greenwich"}
         }
         "meta:Irkutsk"{
             ld{"Giờ mùa hè Irkutsk"}

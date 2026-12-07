@@ -509,6 +509,7 @@ bs{
         "meta:British"{
             ld{"Britansko ljetno vrijeme"}
             lg{"Britansko vrijeme"}
+            ls{"Griničko vrijeme"}
         }
         "meta:Brunei"{
             ls{"Brunejsko vrijeme"}
@@ -700,6 +701,7 @@ bs{
         "meta:Irish"{
             ld{"Irsko standardno vrijeme"}
             lg{"Irsko vrijeme"}
+            ls{"Griničko vrijeme"}
         }
         "meta:Irkutsk"{
             ld{"Irkutsko ljetno vrijeme"}

@@ -521,6 +521,7 @@ sl{
         "meta:British"{
             ld{"Britanski poletni čas"}
             lg{"Britanski čas"}
+            ls{"Greenwiški srednji čas"}
         }
         "meta:Brunei"{
             ls{"Brunejski čas"}
@@ -702,6 +703,7 @@ sl{
         "meta:Irish"{
             ld{"Irski standardni čas"}
             lg{"Irski čas"}
+            ls{"Greenwiški srednji čas"}
         }
         "meta:Irkutsk"{
             ld{"Irkutski poletni čas"}

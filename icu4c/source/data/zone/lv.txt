@@ -1244,6 +1244,7 @@ lv{
         "meta:British"{
             ld{"Lielbritānijas vasaras laiks"}
             lg{"Lielbritānijas laiks"}
+            ls{"Griničas laiks"}
         }
         "meta:Brunei"{
             ls{"Brunejas Darusalamas laiks"}
@@ -1434,6 +1435,7 @@ lv{
         "meta:Irish"{
             ld{"Īrijas ziemas laiks"}
             lg{"Īrijas laiks"}
+            ls{"Griničas laiks"}
         }
         "meta:Irkutsk"{
             ld{"Irkutskas vasaras laiks"}

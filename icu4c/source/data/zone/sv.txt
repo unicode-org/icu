@@ -368,6 +368,7 @@ sv{
         "meta:British"{
             ld{"brittisk sommartid"}
             lg{"brittisk tid"}
+            ls{"Greenwichtid"}
         }
         "meta:Brunei"{
             ls{"Bruneitid"}
@@ -562,6 +563,7 @@ sv{
         "meta:Irish"{
             ld{"irländsk normaltid"}
             lg{"irländsk tid"}
+            ls{"Greenwichtid"}
         }
         "meta:Irkutsk"{
             ld{"Irkutsk, sommartid"}

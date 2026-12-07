@@ -404,6 +404,7 @@ de{
         "meta:British"{
             ld{"Britische Sommerzeit"}
             lg{"Britische Zeit"}
+            ls{"Mittlere Greenwich-Zeit"}
         }
         "meta:Brunei"{
             ls{"Brunei-Darussalam-Zeit"}
@@ -597,6 +598,7 @@ de{
         "meta:Irish"{
             ld{"Irische Sommerzeit"}
             lg{"Irische Zeit"}
+            ls{"Mittlere Greenwich-Zeit"}
         }
         "meta:Irkutsk"{
             ld{"Irkutsker Sommerzeit"}

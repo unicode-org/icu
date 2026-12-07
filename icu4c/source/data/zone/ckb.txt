@@ -3,7 +3,13 @@
 // Generated using tools/cldr/cldr-to-icu/
 ckb{
     zoneStrings{
+        "meta:British"{
+            ls{"کاتی گرینیچ"}
+        }
         "meta:GMT"{
+            ls{"کاتی گرینیچ"}
+        }
+        "meta:Irish"{
             ls{"کاتی گرینیچ"}
         }
         gmtFormat{"گرینیچ {0}"}

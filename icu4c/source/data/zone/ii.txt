@@ -6,7 +6,13 @@ ii{
         "Etc:Unknown"{
             ec{"ꅉꀋꐚꌠ"}
         }
+        "meta:British"{
+            ls{"ꋧꃅꎕꏦꄮꈉ"}
+        }
         "meta:GMT"{
+            ls{"ꋧꃅꎕꏦꄮꈉ"}
+        }
+        "meta:Irish"{
             ls{"ꋧꃅꎕꏦꄮꈉ"}
         }
         fallbackFormat{"{1}（{0}）"}

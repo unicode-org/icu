@@ -1338,6 +1338,7 @@ pcm{
         "meta:British"{
             ld{"Brítísh Họ́t Sízin Taim"}
             lg{"Brítísh Taim"}
+            ls{"Grínwích Mín Taim"}
         }
         "meta:Brunei"{
             ls{"Brunẹi Darúsalam Taim"}
@@ -1519,6 +1520,7 @@ pcm{
         "meta:Irish"{
             ld{"Aírísh Fíksd Taim"}
             lg{"Aírísh Taim"}
+            ls{"Grínwích Mín Taim"}
         }
         "meta:Irkutsk"{
             ld{"Irkútsk Họ́t Sízin Taim"}

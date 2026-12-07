@@ -99,6 +99,9 @@ mt{
         "Pacific:Honolulu"{
             ec{"Honolulu"}
         }
+        "meta:British"{
+            ls{"Greenwich Mean Time"}
+        }
         "meta:Europe_Central"{
             ld{"Ħin Ċentrali Ewropew tas-Sajf"}
             lg{"Ħin Ċentrali Ewropew"}
@@ -120,6 +123,9 @@ mt{
         "meta:GMT"{
             ls{"Greenwich Mean Time"}
             ss{"GMT"}
+        }
+        "meta:Irish"{
+            ls{"Greenwich Mean Time"}
         }
         regionFormat{"Ħin ta’ {0}"}
         regionFormatStandard{"{0} Ħin Standard"}

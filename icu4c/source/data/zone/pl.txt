@@ -656,6 +656,7 @@ pl{
         "meta:British"{
             ld{"brytyjski czas letni"}
             lg{"czas Wielka Brytania"}
+            ls{"czas uniwersalny"}
         }
         "meta:Brunei"{
             ls{"czas Brunei"}
@@ -846,6 +847,7 @@ pl{
         "meta:Irish"{
             ld{"Irlandia (czas letni)"}
             lg{"czas irlandzki"}
+            ls{"czas uniwersalny"}
         }
         "meta:Irkutsk"{
             ld{"Irkuck (czas letni)"}

@@ -425,6 +425,7 @@ et{
         "meta:British"{
             ld{"Briti suveaeg"}
             lg{"Briti aeg"}
+            ls{"Greenwichi aeg"}
         }
         "meta:Brunei"{
             ls{"Brunei aeg"}
@@ -609,6 +610,7 @@ et{
         "meta:Irish"{
             ld{"Iiri suveaeg"}
             lg{"Iiri aeg"}
+            ls{"Greenwichi aeg"}
         }
         "meta:Irkutsk"{
             ld{"Irkutski suveaeg"}

@@ -138,6 +138,7 @@ ig{
         "meta:British"{
             ld{"Oge Okpomọkụ Britain"}
             lg{"Oge Britain"}
+            ls{"Oge Mpaghara Greenwich Etịtị"}
         }
         "meta:Brunei"{
             ls{"Oge Brunei Darussalam"}
@@ -319,6 +320,7 @@ ig{
         "meta:Irish"{
             ld{"Oge Okpomọkụ Ireland"}
             lg{"Oge Ireland"}
+            ls{"Oge Mpaghara Greenwich Etịtị"}
         }
         "meta:Irkutsk"{
             ld{"Oge Okpomọkụ Irkutsk"}

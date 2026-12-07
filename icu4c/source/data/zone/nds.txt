@@ -3,7 +3,13 @@
 // Generated using tools/cldr/cldr-to-icu/
 nds{
     zoneStrings{
+        "meta:British"{
+            ls{"Gröönwisch-Welttiet"}
+        }
         "meta:GMT"{
+            ls{"Gröönwisch-Welttiet"}
+        }
+        "meta:Irish"{
             ls{"Gröönwisch-Welttiet"}
         }
         gmtFormat{"UTC{0}"}

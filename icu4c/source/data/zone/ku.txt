@@ -551,6 +551,7 @@ ku{
         }
         "meta:British"{
             ld{"Saeta Havînê ya Brîtanyayê"}
+            ls{"Saeta Navînî ya Greenwichê"}
         }
         "meta:Brunei"{
             ls{"Saeta Brûneyê"}
@@ -734,6 +735,7 @@ ku{
         }
         "meta:Irish"{
             ld{"Saeta Îrlandayê ya Standard"}
+            ls{"Saeta Navînî ya Greenwichê"}
         }
         "meta:Irkutsk"{
             ld{"Saeta Havînê ya Irkutskê"}

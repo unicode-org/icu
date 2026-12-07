@@ -10,11 +10,13 @@ import static org.unicode.cldr.api.CldrValue.parseValue;
 import static org.unicode.icu.tool.cldrtoicu.testing.AssertUtils.assertThrows;
 import static org.unicode.icu.tool.cldrtoicu.testing.IcuDataSubjectFactory.assertThat;
 
+import com.google.common.collect.ImmutableList;
 import java.util.Arrays;
 import java.util.Optional;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
+import org.unicode.cldr.api.CldrDataSupplier;
 import org.unicode.cldr.api.CldrValue;
 import org.unicode.icu.tool.cldrtoicu.IcuData;
 import org.unicode.icu.tool.cldrtoicu.PathValueTransformer.Result;
@@ -269,6 +271,59 @@ public class LocaleMapperTest {
 
         assertThat(icuData).getPaths().hasSize(1);
         assertThat(icuData).hasValuesFor("/calendar/foo/availableFormats/bar", "Parent");
+    }
+
+    @Test
+    public void testAliasedMetazoneValuesAreMaterialized() {
+        // Simulates the CLDR root alias from British/long to GMT/long (ICU-23652). The resolved
+        // data contains values obtained via the alias, which are not in the unresolved data.
+        CldrValue gmt = ldml("dates/timeZoneNames/metazone[@type=\"GMT\"]/long/standard", "GMT-xx");
+        CldrValue britishStd =
+                ldml("dates/timeZoneNames/metazone[@type=\"British\"]/long/standard", "GMT-xx");
+        CldrValue britishDst =
+                ldml("dates/timeZoneNames/metazone[@type=\"British\"]/long/daylight", "BST-xx");
+        transformer.addResults(gmt, simpleResult("/zoneStrings/\"meta:GMT\"/ls", "GMT-xx"));
+        transformer.addResults(
+                britishStd, simpleResult("/zoneStrings/\"meta:British\"/ls", "GMT-xx"));
+        transformer.addResults(
+                britishDst, simpleResult("/zoneStrings/\"meta:British\"/ld", "BST-xx"));
+
+        IcuData icuData = new IcuData("xx", true);
+        LocaleMapper.process(
+                icuData,
+                CldrDataSupplier.forValues(ImmutableList.of(gmt, britishDst)),
+                CldrDataSupplier.forValues(ImmutableList.of(gmt, britishStd, britishDst)),
+                Optional.of(CldrDataSupplier.forValues(ImmutableList.of())),
+                empty(),
+                transformer,
+                empty());
+
+        assertThat(icuData).getPaths().hasSize(3);
+        assertThat(icuData).hasValuesFor("/zoneStrings/\"meta:GMT\"/ls", "GMT-xx");
+        assertThat(icuData).hasValuesFor("/zoneStrings/\"meta:British\"/ls", "GMT-xx");
+        assertThat(icuData).hasValuesFor("/zoneStrings/\"meta:British\"/ld", "BST-xx");
+    }
+
+    @Test
+    public void testAliasedMetazoneValuesSameAsParentAreNotMaterialized() {
+        // As above, but the parent locale already has the same resolved value (so it is inherited
+        // in ICU data and need not be repeated).
+        CldrValue britishStd =
+                ldml("dates/timeZoneNames/metazone[@type=\"British\"]/long/standard", "GMT-xx");
+        transformer.addResults(
+                britishStd, simpleResult("/zoneStrings/\"meta:British\"/ls", "GMT-xx"));
+
+        IcuData icuData = new IcuData("xx_YY", true);
+        LocaleMapper.process(
+                icuData,
+                CldrDataSupplier.forValues(ImmutableList.of()),
+                CldrDataSupplier.forValues(ImmutableList.of(britishStd)),
+                Optional.of(CldrDataSupplier.forValues(ImmutableList.of(britishStd))),
+                empty(),
+                transformer,
+                empty());
+
+        assertThat(icuData).getPaths().isEmpty();
     }
 
     @Test

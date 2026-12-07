@@ -6,7 +6,13 @@ tn{
         "Etc:UTC"{
             ls{"Selekanyetsa Nakotsatsi sa Lefatshe Lotlhe"}
         }
+        "meta:British"{
+            ls{"Palogare ya nako ya ngwaga le ngwaga ya Greenwich"}
+        }
         "meta:GMT"{
+            ls{"Palogare ya nako ya ngwaga le ngwaga ya Greenwich"}
+        }
+        "meta:Irish"{
             ls{"Palogare ya nako ya ngwaga le ngwaga ya Greenwich"}
         }
     }

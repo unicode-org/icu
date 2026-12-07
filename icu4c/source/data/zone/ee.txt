@@ -158,6 +158,7 @@ ee{
         "meta:British"{
             ld{"British dzomeŋɔli gaƒoƒo me"}
             lg{"Britain gaƒoƒo"}
+            ls{"Greenwich gaƒoƒo"}
         }
         "meta:Brunei"{
             ls{"Brunei Darussalam gaƒoƒo me"}
@@ -331,6 +332,7 @@ ee{
         "meta:Irish"{
             ld{"Ireland nutome gaƒoƒo me"}
             lg{"Ireland gaƒoƒo"}
+            ls{"Greenwich gaƒoƒo"}
         }
         "meta:Irkutsk"{
             ld{"Irkutsk dzomeŋɔli gaƒoƒo me"}

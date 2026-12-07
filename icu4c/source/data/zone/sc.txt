@@ -408,6 +408,7 @@ sc{
         "meta:British"{
             ld{"Ora istiale britànnica"}
             lg{"Ora britànnica"}
+            ls{"Ora de su meridianu de Greenwich"}
         }
         "meta:Brunei"{
             ls{"Ora de su Brunei"}
@@ -593,6 +594,7 @@ sc{
         "meta:Irish"{
             ld{"Ora istandard irlandesa"}
             lg{"Ora irlandesa"}
+            ls{"Ora de su meridianu de Greenwich"}
         }
         "meta:Irkutsk"{
             ld{"Ora legale de Irkutsk"}

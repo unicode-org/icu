@@ -3,7 +3,13 @@
 // Generated using tools/cldr/cldr-to-icu/
 vmw{
     zoneStrings{
+        "meta:British"{
+            ls{"okathi oolikana wa Greenwich"}
+        }
         "meta:GMT"{
+            ls{"okathi oolikana wa Greenwich"}
+        }
+        "meta:Irish"{
             ls{"okathi oolikana wa Greenwich"}
         }
         hourFormat{"+H:mm;-H:mm"}

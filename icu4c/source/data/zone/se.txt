@@ -15,6 +15,9 @@ se{
         "Etc:Unknown"{
             ec{"dovdameahttun áigeavádat"}
         }
+        "meta:British"{
+            ls{"Greenwich gaskka áigi"}
+        }
         "meta:Europe_Central"{
             ld{"gaska-Eurohpá geassiáigi"}
             lg{"gaska-Eurohpá áigi"}
@@ -42,6 +45,9 @@ se{
         "meta:GMT"{
             ls{"Greenwich gaskka áigi"}
             ss{"GMT"}
+        }
+        "meta:Irish"{
+            ls{"Greenwich gaskka áigi"}
         }
         "meta:Moscow"{
             ld{"Moskva-geassiáigi"}

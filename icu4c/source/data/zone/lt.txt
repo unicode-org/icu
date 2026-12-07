@@ -1298,6 +1298,7 @@ lt{
         "meta:British"{
             ld{"Britanijos vasaros laikas"}
             lg{"Britų laikas"}
+            ls{"Grinvičo laikas"}
         }
         "meta:Brunei"{
             ls{"Brunėjaus Darusalamo laikas"}
@@ -1482,6 +1483,7 @@ lt{
         "meta:Irish"{
             ld{"Airijos vasaros laikas"}
             lg{"Airijos laikas"}
+            ls{"Grinvičo laikas"}
         }
         "meta:Irkutsk"{
             ld{"Irkutsko vasaros laikas"}
