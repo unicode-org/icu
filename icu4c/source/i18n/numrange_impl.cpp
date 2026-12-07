@@ -259,6 +259,8 @@ void NumberRangeFormatterImpl::formatApproximately (UFormattedNumberRangeData& d
         MicroProps microsAppx;
         fApproximatelyFormatter.preProcess(quantity, microsAppx, status);
         int32_t length = NumberFormatterImpl::writeNumber(microsAppx.simple, quantity, data.getStringRef(), 0, status);
+        // Do not apply modifiers (which may not check U_FAILURE(status)) on an empty builder.
+        if (U_FAILURE(status)) { return; }
         length += microsAppx.modInner->apply(data.getStringRef(), 0, length, status);
         length += microsAppx.modMiddle->apply(data.getStringRef(), 0, length, status);
         microsAppx.modOuter->apply(data.getStringRef(), 0, length, status);
