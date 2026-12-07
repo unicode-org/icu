@@ -61,7 +61,7 @@ SegmentsTest::~SegmentsTest() {
 void SegmentsTest::testHelloWorld() {
     IcuTestErrorCode errorCode(*this, "testHelloWorld");
 
-    icu::segmenter::RuleBasedSegmenterBuilder builder;
+    icu::segmenter::RuleBasedSegmenterBuilder<std::u16string_view> builder;
     builder.setRules(u"[A-Za-züä]+;");
     auto segmenter = builder.build(errorCode);
 
@@ -77,7 +77,7 @@ void SegmentsTest::testHelloWorld() {
 void SegmentsTest::testEmptyRules() {
     IcuTestErrorCode errorCode(*this, "testEmptyRules");
 
-    icu::segmenter::RuleBasedSegmenterBuilder builder;
+    icu::segmenter::RuleBasedSegmenterBuilder<std::u16string_view> builder;
     icu::segmenter::RuleBasedSegmenter rbSegmenter = builder.build(errorCode);
 
     assertEquals("RuleBasedSegmenter needs non-empty rules", U_BRK_RULE_SYNTAX, errorCode.reset());
@@ -86,7 +86,7 @@ void SegmentsTest::testEmptyRules() {
 void SegmentsTest::testMoveConstructor() {
     IcuTestErrorCode errorCode(*this, "testMoveConstructor");
 
-    icu::segmenter::RuleBasedSegmenterBuilder builder;
+    icu::segmenter::RuleBasedSegmenterBuilder<std::u16string_view> builder;
     builder.setRules(u"[A-Za-züä]+;");
     auto segmenter1 = builder.build(errorCode);
     errorCode.errIfFailureAndReset();
@@ -110,7 +110,7 @@ void SegmentsTest::testMoveConstructor() {
 void SegmentsTest::testMoveAssignment() {
     IcuTestErrorCode errorCode(*this, "testMoveAssignment");
 
-    icu::segmenter::RuleBasedSegmenterBuilder builder1;
+    icu::segmenter::RuleBasedSegmenterBuilder<std::u16string_view> builder1;
     builder1.setRules(u"[A-Za-züä]+;");
     auto segmenter1 = builder1.build(errorCode);
     errorCode.errIfFailureAndReset();
@@ -121,7 +121,7 @@ void SegmentsTest::testMoveAssignment() {
     assertFalse("Index 2  is not a boundary", segments1->isBoundary(2));
     assertTrue( "Index 12 is a boundary",     segments1->isBoundary(12));
 
-    icu::segmenter::RuleBasedSegmenterBuilder builder2;
+    icu::segmenter::RuleBasedSegmenterBuilder<std::u16string_view> builder2;
     builder2.setRules(u"[a-z]+;");
     auto segmenter2 = builder2.build(errorCode);
     errorCode.errIfFailureAndReset();

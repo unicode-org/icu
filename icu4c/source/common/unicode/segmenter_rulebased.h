@@ -25,6 +25,7 @@ U_NAMESPACE_BEGIN
 
 namespace segmenter {
 
+template <typename T>
 class U_COMMON_API_CLASS RuleBasedSegmenterBuilder;
 
 // ---------------------------------------------
@@ -41,6 +42,7 @@ public:
     std::unique_ptr<Segments> segment(std::u16string_view s, UErrorCode & /*errorCode*/) override;
 
 private:
+    template <typename T>
     friend class RuleBasedSegmenterBuilder;
 
     RuleBasedSegmenter();
@@ -53,20 +55,59 @@ private:
 
 // ---------------------------------------------
 
+template <typename T>
 class U_COMMON_API_CLASS RuleBasedSegmenterBuilder : public UObject {
 public:
-    RuleBasedSegmenterBuilder();
+    RuleBasedSegmenterBuilder() :
+            rules_(u""),
+            errorCode_(U_ZERO_ERROR) {
+    }
 
-    virtual ~RuleBasedSegmenterBuilder();
+    ~RuleBasedSegmenterBuilder()
+    {}
 
-    RuleBasedSegmenterBuilder& setRules(std::u16string_view rules);
+    RuleBasedSegmenterBuilder& setRules(T rules) {
+        rules_ = rules;
 
-    RuleBasedSegmenter build(UErrorCode& errorCode);
+        return *this;
+    }
+
+    RuleBasedSegmenter build(UErrorCode& errorCode) {
+        if (U_FAILURE(errorCode)) {
+            return makeEmptySegmenter();
+        }
+        if (U_FAILURE(errorCode_)) {
+            errorCode = errorCode_;
+            return makeEmptySegmenter();
+        }
+        if (rules_.empty()) {
+            errorCode = U_BRK_RULE_SYNTAX;
+            return makeEmptySegmenter();
+        }
+
+        UParseError parseError;
+
+        UnicodeString rulesUniStr(rules_);
+
+        auto breakIter = std::make_unique<RuleBasedBreakIterator>(rulesUniStr, parseError, errorCode_);
+
+        if (U_FAILURE(errorCode_)) {
+            errorCode = errorCode_;
+            return makeEmptySegmenter();
+        }
+
+        RuleBasedSegmenter rbSegmenter(std::move(breakIter));
+
+        return rbSegmenter;
+    }
 
 private:
-    std::u16string_view rules_;
+    T rules_;
 
-    RuleBasedSegmenter makeEmptySegmenter();
+    RuleBasedSegmenter makeEmptySegmenter() {
+        icu::segmenter::RuleBasedSegmenter empty;
+        return empty;
+    }
 
     UErrorCode errorCode_;
 };
