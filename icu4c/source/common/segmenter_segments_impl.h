@@ -57,7 +57,7 @@ public:
         int32_t limit;
         int32_t ruleStatus;
 
-        if (i < 0 || i >= source_.length()) {
+        if (i < 0 || i >= static_cast<int32_t>(source_.length())) {
             errorCode = U_INDEX_OUTOFBOUNDS_ERROR;
             return Segment::emptySegment();
         }
@@ -107,6 +107,7 @@ private:
     template<typename U>
     friend class RuleBasedSegmenter;
     
+    template<typename V>
     friend class LocalizedSegmenter;
 
     SegmentsImpl() = default;

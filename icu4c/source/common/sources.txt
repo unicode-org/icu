@@ -71,7 +71,6 @@ restrace.cpp
 ruleiter.cpp
 schriter.cpp
 segmenter.cpp
-segmenter_localized.cpp
 serv.cpp
 servlk.cpp
 servlkf.cpp

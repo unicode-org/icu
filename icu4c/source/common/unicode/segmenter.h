@@ -108,6 +108,8 @@ private:
 
 class Segments {
 public:
+    virtual ~Segments() = default;
+    
     virtual bool isBoundary(int32_t i) = 0;
 
     virtual Segment segmentAt(int32_t i, UErrorCode &errorCode) = 0;

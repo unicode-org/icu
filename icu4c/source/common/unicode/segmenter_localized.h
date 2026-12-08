@@ -18,7 +18,9 @@
 #include "unicode/brkiter.h"
 #include "unicode/locid.h"
 #include "unicode/parseerr.h"
+// #include "unicode/rbbi.h"
 #include "unicode/segmenter.h"
+#include "segmenter_segments_impl.h"
 
 #ifndef U_HIDE_DRAFT_API
 
@@ -30,6 +32,7 @@ namespace segmenter {
 // forward declarations
 // ---------------------------------------------
 
+template <typename T>
 class U_COMMON_API_CLASS LocalizedSegmenterBuilder;
 
 // ---------------------------------------------
@@ -51,24 +54,58 @@ enum SegmentationType {
 // LocalizedSegmenter
 // ---------------------------------------------
 
+template <typename T>
 class U_COMMON_API_CLASS LocalizedSegmenter : public Segmenter {
 
 public:
-    ~LocalizedSegmenter() override;
+    ~LocalizedSegmenter() override {       
+        breakIterPrototype_ = nullptr;
+    }
 
-    LocalizedSegmenter(LocalizedSegmenter&& other) noexcept;
+    LocalizedSegmenter(LocalizedSegmenter&& other) noexcept :
+            breakIterPrototype_(std::move(other.breakIterPrototype_)) {
+    }
 
-    LocalizedSegmenter& operator=(LocalizedSegmenter&& other) noexcept;
+    LocalizedSegmenter& operator=(LocalizedSegmenter&& other) noexcept {
+        if (this != &other) {
+            breakIterPrototype_ = std::move(other.breakIterPrototype_);
+        }
 
-    std::unique_ptr<Segments> segment(std::u16string_view s, UErrorCode & /*errorCode*/) override;
+        return *this;
+    }
+
+    std::unique_ptr<Segments> segment(T s, UErrorCode & /*errorCode*/) override {
+        SegmentsImpl<T> segments((*breakIterPrototype_), s);
+        std::unique_ptr<SegmentsImpl<T>> segmentsPtr = std::make_unique<SegmentsImpl<T>>(std::move(segments));
+        return segmentsPtr;
+    }
 
 private:
-    friend class LocalizedSegmenterBuilder;
+    
+    friend class LocalizedSegmenterBuilder<T>;
 
-    LocalizedSegmenter();
+    LocalizedSegmenter() {
+        breakIterPrototype_ = nullptr;
+    }
 
     // move constructor to allow builder to build from a configured BreakIterator instance
-    LocalizedSegmenter(Locale locale, SegmentationType segmentationType, UErrorCode &errorCode);
+    LocalizedSegmenter(Locale locale, SegmentationType segmentationType, UErrorCode &errorCode) {
+        switch (segmentationType) {
+            case SegmentationType::LINE:
+                breakIterPrototype_.reset(BreakIterator::createLineInstance(locale, errorCode));
+                break;
+            case SegmentationType::SENTENCE:
+                breakIterPrototype_.reset(BreakIterator::createSentenceInstance(locale, errorCode));
+                break;
+            case SegmentationType::WORD:
+                breakIterPrototype_.reset(BreakIterator::createWordInstance(locale, errorCode));
+                break;
+            case SegmentationType::GRAPHEME_CLUSTER:
+            case SegmentationType::UNKNOWN:
+                breakIterPrototype_.reset(BreakIterator::createCharacterInstance(locale, errorCode));
+                break;
+        }
+    }
 
     std::unique_ptr<BreakIterator> breakIterPrototype_;
 };
@@ -77,24 +114,62 @@ private:
 // LocalizedSegmenterBuilder
 // ---------------------------------------------
 
+template<typename T>
 class U_COMMON_API_CLASS LocalizedSegmenterBuilder : public UObject {
 public:
-    LocalizedSegmenterBuilder();
+    ~LocalizedSegmenterBuilder()
+    {}
 
-    virtual ~LocalizedSegmenterBuilder();
+    LocalizedSegmenterBuilder() :
+            locale_(Locale::getRoot()),
+            segmentationType_(SegmentationType::UNKNOWN),
+            errorCode_(U_ZERO_ERROR) {
+    }
 
-    LocalizedSegmenterBuilder& setLocale(Locale locale);
+    LocalizedSegmenterBuilder& setLocale(Locale locale) {
+        locale_ = locale;
 
-    LocalizedSegmenterBuilder& setSegmentationType(SegmentationType segmentationType);
+        return *this;
+    }
 
-    LocalizedSegmenter build(UErrorCode& errorCode);
+    LocalizedSegmenterBuilder& setSegmentationType(SegmentationType segmentationType) {
+        segmentationType_ = segmentationType;
+
+        return *this;
+    }
+
+    LocalizedSegmenter<T> build(UErrorCode& errorCode) {
+        if (U_FAILURE(errorCode)) {
+            return makeEmptySegmenter();
+        }
+        if (U_FAILURE(errorCode_)) {
+            errorCode = errorCode_;
+            return makeEmptySegmenter();
+        }
+        if (segmentationType_ == SegmentationType::UNKNOWN) {
+            errorCode = U_ILLEGAL_ARGUMENT_ERROR;
+            return makeEmptySegmenter();
+        }
+
+        LocalizedSegmenter<T> segmenter(locale_, segmentationType_, errorCode_);
+
+        if (U_FAILURE(errorCode_)) {
+            errorCode = errorCode_;
+            return makeEmptySegmenter();
+        }
+
+        return segmenter;
+    }
 
 private:
     Locale locale_;
 
     SegmentationType segmentationType_;
 
-    LocalizedSegmenter makeEmptySegmenter();
+    LocalizedSegmenter<T> makeEmptySegmenter() {
+        icu::segmenter::LocalizedSegmenter<T> empty;
+        return empty;
+    }
 
     UErrorCode errorCode_;
 };
