@@ -72,7 +72,6 @@ ruleiter.cpp
 schriter.cpp
 segmenter.cpp
 segmenter_localized.cpp
-segmenter_rulebased.cpp
 serv.cpp
 servlk.cpp
 servlkf.cpp

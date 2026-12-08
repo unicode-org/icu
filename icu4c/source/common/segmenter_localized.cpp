@@ -60,8 +60,8 @@ LocalizedSegmenter::~LocalizedSegmenter() {
 }
 
 std::unique_ptr<Segments> LocalizedSegmenter::segment(std::u16string_view s, UErrorCode & /*errorCode*/) {
-    SegmentsImpl segments((*breakIterPrototype_), s);
-    std::unique_ptr<SegmentsImpl> segmentsPtr = std::make_unique<SegmentsImpl>(std::move(segments));
+    SegmentsImpl<std::u16string_view> segments((*breakIterPrototype_), s);
+    std::unique_ptr<SegmentsImpl<std::u16string_view>> segmentsPtr = std::make_unique<SegmentsImpl<std::u16string_view>>(std::move(segments));
     return segmentsPtr;
 }
 

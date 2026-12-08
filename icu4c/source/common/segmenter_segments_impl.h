@@ -44,6 +44,7 @@ U_NAMESPACE_BEGIN
 
 namespace segmenter {
 
+template<typename T>
 class SegmentsImpl : public Segments {
 public:
     bool isBoundary(int32_t i) override {
@@ -103,18 +104,25 @@ public:
 
 private:
 
+    template<typename U>
     friend class RuleBasedSegmenter;
+    
     friend class LocalizedSegmenter;
 
     SegmentsImpl() = default;
 
-    SegmentsImpl(const BreakIterator & breakIter, std::u16string_view source) :
-            source_(UnicodeString::readOnlyAlias(source)),
-            breakIterPrototype_(std::unique_ptr<BreakIterator>(breakIter.clone())) {
-        breakIterPrototype_->setText(source_);
+    SegmentsImpl(const BreakIterator & breakIter, T source) :
+            source_(source) {
+
+        // TODO: check type and use appropriate method for UTF-8 vs. UTF-16
+        // construction of UnicodeString
+        UnicodeString tmpSource(UnicodeString::readOnlyAlias(source));
+
+        breakIterPrototype_ = std::unique_ptr<BreakIterator>(breakIter.clone());
+        breakIterPrototype_->setText(tmpSource);
     }
 
-    UnicodeString source_;
+    T source_;
     std::unique_ptr<BreakIterator> breakIterPrototype_;
 
 };

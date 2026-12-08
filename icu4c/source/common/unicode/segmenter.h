@@ -42,6 +42,8 @@ U_NAMESPACE_BEGIN
 namespace segmenter {
 
 class SegmentIterator;
+
+template<typename T>
 class SegmentsImpl;
 
 // ---------------------------------------------

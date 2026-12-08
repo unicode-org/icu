@@ -18,6 +18,7 @@
 #include "unicode/brkiter.h"
 #include "unicode/parseerr.h"
 #include "unicode/segmenter.h"
+#include "segmenter_segments_impl.h"
 
 #ifndef U_HIDE_DRAFT_API
 
@@ -30,25 +31,43 @@ class U_COMMON_API_CLASS RuleBasedSegmenterBuilder;
 
 // ---------------------------------------------
 
+template <typename T>
 class U_COMMON_API_CLASS RuleBasedSegmenter : public Segmenter {
 
 public:
-    ~RuleBasedSegmenter() override;
+    ~RuleBasedSegmenter() override {
+            breakIterPrototype_ = nullptr;
+    }
 
-    RuleBasedSegmenter(RuleBasedSegmenter&& other) noexcept;
+    RuleBasedSegmenter(RuleBasedSegmenter&& other) noexcept :
+            breakIterPrototype_(std::move(other.breakIterPrototype_)) {
+    }
 
-    RuleBasedSegmenter& operator=(RuleBasedSegmenter&& other) noexcept;
+    RuleBasedSegmenter& operator=(RuleBasedSegmenter&& other) noexcept {
+        if (this != &other) {
+            breakIterPrototype_ = std::move(other.breakIterPrototype_);
+        }
 
-    std::unique_ptr<Segments> segment(std::u16string_view s, UErrorCode & /*errorCode*/) override;
+        return *this;
+    }
+
+    std::unique_ptr<Segments> segment(T s, UErrorCode & /*errorCode*/) override {
+        SegmentsImpl<T> segments((*breakIterPrototype_), s);
+        std::unique_ptr<SegmentsImpl<T>> segmentsPtr = std::make_unique<SegmentsImpl<T>>(std::move(segments));
+        return segmentsPtr;
+    }
 
 private:
-    template <typename T>
-    friend class RuleBasedSegmenterBuilder;
+    friend class RuleBasedSegmenterBuilder<T>;
 
-    RuleBasedSegmenter();
+    RuleBasedSegmenter() :
+            breakIterPrototype_(nullptr) {
+    }
 
     // move constructor to allow builder to build from a configured BreakIterator instance
-    RuleBasedSegmenter(std::unique_ptr<BreakIterator> && other) noexcept;
+    RuleBasedSegmenter(std::unique_ptr<BreakIterator> && other) noexcept :
+            breakIterPrototype_(std::move(other)) {
+    }
 
     std::unique_ptr<BreakIterator> breakIterPrototype_;
 };
@@ -72,7 +91,7 @@ public:
         return *this;
     }
 
-    RuleBasedSegmenter build(UErrorCode& errorCode) {
+    RuleBasedSegmenter<T> build(UErrorCode& errorCode) {
         if (U_FAILURE(errorCode)) {
             return makeEmptySegmenter();
         }
@@ -96,7 +115,7 @@ public:
             return makeEmptySegmenter();
         }
 
-        RuleBasedSegmenter rbSegmenter(std::move(breakIter));
+        RuleBasedSegmenter<T> rbSegmenter(std::move(breakIter));
 
         return rbSegmenter;
     }
@@ -104,8 +123,8 @@ public:
 private:
     T rules_;
 
-    RuleBasedSegmenter makeEmptySegmenter() {
-        icu::segmenter::RuleBasedSegmenter empty;
+    RuleBasedSegmenter<T> makeEmptySegmenter() {
+        icu::segmenter::RuleBasedSegmenter<T> empty;
         return empty;
     }
 

@@ -78,7 +78,7 @@ void SegmentsTest::testEmptyRules() {
     IcuTestErrorCode errorCode(*this, "testEmptyRules");
 
     icu::segmenter::RuleBasedSegmenterBuilder<std::u16string_view> builder;
-    icu::segmenter::RuleBasedSegmenter rbSegmenter = builder.build(errorCode);
+    icu::segmenter::RuleBasedSegmenter<std::u16string_view> rbSegmenter = builder.build(errorCode);
 
     assertEquals("RuleBasedSegmenter needs non-empty rules", U_BRK_RULE_SYNTAX, errorCode.reset());
 }
