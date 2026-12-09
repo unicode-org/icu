@@ -142,6 +142,7 @@ void DateFormatTest::runIndexedTest( int32_t index, UBool exec, const char* &nam
     TESTCASE_AUTO(TestBogusLocale);
     TESTCASE_AUTO(TestLongLocale);
     TESTCASE_AUTO(TestChineseCalendar23043);
+    TESTCASE_AUTO(TestChineseCalendar23655);
     TESTCASE_AUTO(TestAmPmLengths23114);
 
     TESTCASE_AUTO(TestDayPeriodFallback);
@@ -6025,6 +6026,95 @@ void DateFormatTest::TestChineseCalendar23043() {
   UnicodeString appendTo;
   sdf.format(d, appendTo, nullptr, status);
   status.expectErrorAndReset(U_ILLEGAL_ARGUMENT_ERROR);
+}
+
+void DateFormatTest::TestChineseCalendar23655() {
+    IcuTestErrorCode status(*this, "TestChineseCalendar23655");
+    // Dates where winterSolstice() crosses December 1 and skips a year, causing
+    // computeMonthInfo() to span ~2 tropical years and produce UCAL_MONTH == 12
+    // (1-based month 13), UCAL_ORDINAL_MONTH > 12, or UCAL_DAY_OF_YEAR out of [1, 385].
+    const struct {
+        const char* localeTag;
+        int32_t year;
+        int32_t month; // 0-based Gregorian month
+        int32_t day;
+    } cases[] = {
+        // Exact reproducer (Date.UTC(70392, 11, 20) == 2159220326400000.0)
+        {"en-u-ca-chinese", 70392, UCAL_DECEMBER, 20},
+        {"en-u-ca-dangi",   70392, UCAL_DECEMBER, 20},
+        // Earlier double-gap years producing UCAL_MONTH == 12
+        {"en-u-ca-chinese", 69352, UCAL_DECEMBER, 20},
+        {"en-u-ca-chinese", 67296, UCAL_DECEMBER, 24},
+        {"en-u-ca-dangi",   67684, UCAL_DECEMBER, 28},
+        // Zero-gap years producing UCAL_ORDINAL_MONTH == 24 and UCAL_DAY_OF_YEAR > 700
+        {"en-u-ca-chinese", 67297, UCAL_DECEMBER, 20},
+        {"en-u-ca-dangi",   67685, UCAL_DECEMBER, 20},
+        // Post-zero-gap years producing UCAL_DAY_OF_YEAR <= 0
+        {"en-u-ca-chinese", 67298, UCAL_JANUARY,  1},
+        {"en-u-ca-dangi",   67686, UCAL_JANUARY,  1},
+        // Far-past Dec 1 crossing band producing UCAL_MONTH == 12
+        {"en-u-ca-chinese", -1114320, UCAL_DECEMBER, 25},
+    };
+
+    GregorianCalendar grego(*TimeZone::getGMT(), status);
+    grego.setGregorianChange(-1.8e17, status); // proleptic Gregorian for negative years
+    if (status.errIfFailureAndReset("create proleptic GregorianCalendar")) {
+        return;
+    }
+
+    for (const auto& tc : cases) {
+        grego.clear();
+        grego.set(UCAL_EXTENDED_YEAR, tc.year);
+        grego.set(UCAL_MONTH, tc.month);
+        grego.set(UCAL_DAY_OF_MONTH, tc.day);
+        UDate d = grego.getTime(status);
+        if (status.errIfFailureAndReset("compute test UDate (%s %d-%d-%d)",
+                                        tc.localeTag, tc.year, tc.month + 1, tc.day)) {
+            continue;
+        }
+        if (tc.year == 70392 && tc.month == UCAL_DECEMBER && tc.day == 20) {
+            assertEquals("Date.UTC(70392, 11, 20)", 2159220326400000.0, d);
+        }
+
+        Locale loc = Locale::forLanguageTag(tc.localeTag, status);
+        LocalPointer<DateFormat> fmt(DateFormat::createInstanceForSkeleton(u"MMMM", loc, status));
+        if (status.errDataIfFailureAndReset("createInstanceForSkeleton (%s)", tc.localeTag) ||
+            fmt.isNull()) {
+            continue;
+        }
+        fmt->setTimeZone(*TimeZone::getGMT());
+
+        UnicodeString out;
+        fmt->format(d, out, nullptr, status);
+        status.expectErrorAndReset(U_ILLEGAL_ARGUMENT_ERROR,
+                                   "MMMM format (%s %d-%d-%d)",
+                                   tc.localeTag, tc.year, tc.month + 1, tc.day);
+
+        // Also check quarter formatting and Calendar::getTemporalMonthCode().
+        SimpleDateFormat qfmt(u"QQQQ", loc, status);
+        if (!status.errDataIfFailureAndReset("construct QQQQ SimpleDateFormat (%s)", tc.localeTag)) {
+            qfmt.setTimeZone(*TimeZone::getGMT());
+            out.remove();
+            qfmt.format(d, out, nullptr, status);
+            status.expectErrorAndReset(U_ILLEGAL_ARGUMENT_ERROR,
+                                       "QQQQ format (%s %d-%d-%d)",
+                                       tc.localeTag, tc.year, tc.month + 1, tc.day);
+        }
+
+        LocalPointer<Calendar> cal(
+            Calendar::createInstance(*TimeZone::getGMT(), loc, status), status);
+        if (!status.errDataIfFailureAndReset("create calendar (%s)", tc.localeTag)) {
+            cal->setTime(d, status);
+            if (!status.errIfFailureAndReset("setTime (%s %d-%d-%d)",
+                                             tc.localeTag, tc.year, tc.month + 1, tc.day)) {
+                const char* mc = cal->getTemporalMonthCode(status);
+                status.expectErrorAndReset(U_ILLEGAL_ARGUMENT_ERROR,
+                                           "getTemporalMonthCode (%s %d-%d-%d)",
+                                           tc.localeTag, tc.year, tc.month + 1, tc.day);
+                assertTrue("getTemporalMonthCode should return nullptr on error", mc == nullptr);
+            }
+        }
+    }
 }
 
 void DateFormatTest::TestAmPmLengths23114() {

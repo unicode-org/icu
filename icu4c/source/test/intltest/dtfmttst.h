@@ -274,6 +274,7 @@ public:
     void TestBogusLocale();
     void TestLongLocale();
     void TestChineseCalendar23043();
+    void TestChineseCalendar23655();
     void TestAmPmLengths23114();
     void TestDayPeriodFallback();
     void TestInvalidStyles();
