@@ -793,10 +793,19 @@ struct MonthInfo computeMonthInfo(
     if (U_FAILURE(status)) {
         return output;
     }
-    if (!(solsticeBefore <= days && days < solsticeAfter)) {
-        status = U_ILLEGAL_ARGUMENT_ERROR;
-    }
     if (U_FAILURE(status)) {
+        return output;
+    }
+    // winterSolstice() searches forward from Gregorian Dec 1. For dates tens of
+    // thousands of years from the present, drift between the Gregorian calendar
+    // (365.2425 days) and the tropical year (~365.2422 days) shifts the winter
+    // solstice across Dec 1, causing consecutive calls to either miss bracketing
+    // `days`, return the same solstice (span 0), or skip a year (span ~730 days)
+    // and compute out-of-range month/day fields.
+    int32_t solsticeSpan = solsticeAfter - solsticeBefore;
+    if (!(solsticeBefore <= days && days < solsticeAfter) ||
+        solsticeSpan < 364 || solsticeSpan > 367) {
+        status = U_ILLEGAL_ARGUMENT_ERROR;
         return output;
     }
 
@@ -999,6 +1008,17 @@ int32_t newYear(const icu::ChineseCalendar::Setting& setting,
         auto gprevious_year = Int32(gyear, status) - 1;
         int32_t solsticeBefore= winterSolstice(setting, gprevious_year.get(), status);
         int32_t solsticeAfter = winterSolstice(setting, gyear, status);
+        if (U_FAILURE(status)) {
+            return 0;
+        }
+        // Guard against winterSolstice() crossing Gregorian Dec 1 for extreme
+        // years, where consecutive calls can return the same solstice (span 0)
+        // or skip a year (span ~730 days) and poison newYearCache.
+        int32_t solsticeSpan = solsticeAfter - solsticeBefore;
+        if (solsticeSpan < 364 || solsticeSpan > 367) {
+            status = U_ILLEGAL_ARGUMENT_ERROR;
+            return 0;
+        }
         int32_t newMoon1 = newMoonNear(timeZone, solsticeBefore + 1, true, status);
         int32_t newMoon2 = newMoonNear(timeZone, newMoon1 + SYNODIC_GAP, true, status);
         int32_t newMoon11 = newMoonNear(timeZone, solsticeAfter + 1, false, status);

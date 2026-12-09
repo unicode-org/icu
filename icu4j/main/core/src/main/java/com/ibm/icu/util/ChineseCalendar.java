@@ -916,6 +916,19 @@ public class ChineseCalendar extends Calendar {
             solsticeBefore = solsticeAfter;
             solsticeAfter = winterSolstice(gyear + 1);
         }
+        // winterSolstice() searches forward from Gregorian Dec 1. For dates tens of
+        // thousands of years from the present, drift between the Gregorian calendar
+        // (365.2425 days) and the tropical year (~365.2422 days) shifts the winter
+        // solstice across Dec 1, causing consecutive calls to either miss bracketing
+        // `days`, return the same solstice (span 0), or skip a year (span ~730 days)
+        // and compute out-of-range month/day fields. Use long so 32-bit int wraparound
+        // in computeGregorianMonthStart() cannot alias back into [364, 367].
+        long solsticeSpan = (long) solsticeAfter - solsticeBefore;
+        if (!(solsticeBefore <= days && days < solsticeAfter)
+                || solsticeSpan < 364
+                || solsticeSpan > 367) {
+            throw new IllegalArgumentException("Date out of supported range for ChineseCalendar");
+        }
 
         // Find the start of the month after month 11.  This will be either
         // the prior month 12 or leap month 11 (very rare).  Also find the
@@ -972,6 +985,15 @@ public class ChineseCalendar extends Calendar {
 
             int solsticeBefore = winterSolstice(gyear - 1);
             int solsticeAfter = winterSolstice(gyear);
+            // Guard against winterSolstice() crossing Gregorian Dec 1 for extreme
+            // years, where consecutive calls can return the same solstice (span 0)
+            // or skip a year (span ~730 days) and poison newYearCache. Use long so
+            // 32-bit int wraparound in computeGregorianMonthStart() is still caught.
+            long solsticeSpan = (long) solsticeAfter - solsticeBefore;
+            if (solsticeSpan < 364 || solsticeSpan > 367) {
+                throw new IllegalArgumentException(
+                        "Invalid winter solstice span for year " + gyear + ": " + solsticeSpan);
+            }
             int newMoon1 = newMoonNear(solsticeBefore + 1, true);
             int newMoon2 = newMoonNear(newMoon1 + SYNODIC_GAP, true);
             int newMoon11 = newMoonNear(solsticeAfter + 1, false);

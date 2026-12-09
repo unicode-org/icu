@@ -831,4 +831,86 @@ public class ChineseTest extends CalendarTestFmwk {
             errln("Lunar [MM/dd/y(G) HH:mm:ss] " + dateFormat.format(chineseCalendar2));
         }
     }
+
+    @Test
+    public void TestChineseCalendar23655() {
+        Object[][] cases = {
+            // Exact reproducer (Date.UTC(70392, 11, 20) == 2159220326400000L)
+            {"en-u-ca-chinese", 70392, Calendar.DECEMBER, 20},
+            {"en-u-ca-dangi", 70392, Calendar.DECEMBER, 20},
+            // Earlier double-gap years producing MONTH == 12
+            {"en-u-ca-chinese", 69352, Calendar.DECEMBER, 20},
+            {"en-u-ca-chinese", 67296, Calendar.DECEMBER, 24},
+            {"en-u-ca-dangi", 67684, Calendar.DECEMBER, 28},
+            // Zero-gap years producing ORDINAL_MONTH == 24 and DAY_OF_YEAR > 700
+            {"en-u-ca-chinese", 67297, Calendar.DECEMBER, 20},
+            {"en-u-ca-dangi", 67685, Calendar.DECEMBER, 20},
+            // Post-zero-gap years producing DAY_OF_YEAR <= 0
+            {"en-u-ca-chinese", 67298, Calendar.JANUARY, 1},
+            {"en-u-ca-dangi", 67686, Calendar.JANUARY, 1},
+            // Far-past Dec 1 crossing band producing MONTH == 12
+            {"en-u-ca-chinese", -1114320, Calendar.DECEMBER, 25},
+            // ICU-23043 far-future date (108544-01-01)
+            {"en-u-ca-chinese", 108544, Calendar.JANUARY, 1},
+        };
+
+        GregorianCalendar grego = new GregorianCalendar(TimeZone.GMT_ZONE);
+        grego.setGregorianChange(new Date(Long.MIN_VALUE));
+
+        for (Object[] tc : cases) {
+            String localeTag = (String) tc[0];
+            int year = (Integer) tc[1];
+            int month = (Integer) tc[2];
+            int day = (Integer) tc[3];
+
+            grego.clear();
+            grego.set(Calendar.EXTENDED_YEAR, year);
+            grego.set(Calendar.MONTH, month);
+            grego.set(Calendar.DAY_OF_MONTH, day);
+            Date d = grego.getTime();
+            if (year == 70392 && month == Calendar.DECEMBER && day == 20) {
+                assertEquals("Date.UTC(70392, 11, 20)", 2159220326400000L, d.getTime());
+            }
+
+            ULocale loc = ULocale.forLanguageTag(localeTag);
+            DateFormat fmt = DateFormat.getInstanceForSkeleton("MMMM", loc);
+            fmt.setTimeZone(TimeZone.GMT_ZONE);
+            try {
+                fmt.format(d);
+                errln(
+                        "Expected IllegalArgumentException for MMMM format: "
+                                + localeTag
+                                + " "
+                                + year);
+            } catch (IllegalArgumentException expected) {
+                // Expected
+            }
+
+            SimpleDateFormat qfmt = new SimpleDateFormat("QQQQ", loc);
+            qfmt.setTimeZone(TimeZone.GMT_ZONE);
+            try {
+                qfmt.format(d);
+                errln(
+                        "Expected IllegalArgumentException for QQQQ format: "
+                                + localeTag
+                                + " "
+                                + year);
+            } catch (IllegalArgumentException expected) {
+                // Expected
+            }
+
+            Calendar cal = Calendar.getInstance(TimeZone.GMT_ZONE, loc);
+            cal.setTime(d);
+            try {
+                cal.getTemporalMonthCode();
+                errln(
+                        "Expected IllegalArgumentException for getTemporalMonthCode: "
+                                + localeTag
+                                + " "
+                                + year);
+            } catch (IllegalArgumentException expected) {
+                // Expected
+            }
+        }
+    }
 }
