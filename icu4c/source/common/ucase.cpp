@@ -801,7 +801,7 @@ ucase_isCaseSensitive(UChar32 c) {
 #define is_z(c) ((c)=='z' || (c)=='Z')
 
 /* separator? */
-#define is_sep(c) ((c)=='_' || (c)=='-' || (c)==0)
+#define is_sep(c) ((c)=='_' || (c)=='-' || (c)=='@' || (c)==0)
 
 /**
  * Requires non-nullptr locale ID but otherwise does the equivalent of
