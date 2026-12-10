@@ -188,7 +188,6 @@ void MutablePatternModifier::processQuantity(DecimalQuantity& fq, MicroProps& mi
 
 int32_t MutablePatternModifier::apply(FormattedStringBuilder& output, int32_t leftIndex, int32_t rightIndex,
                                       UErrorCode& status) const {
-    if (U_FAILURE(status)) { return 0; }
     // The unsafe code path performs self-mutation, so we need a const_cast.
     // This method needs to be const because it overrides a const method in the parent class.
     auto* nonConstThis = const_cast<MutablePatternModifier*>(this);

@@ -6401,7 +6401,16 @@ void NumberFormatterApiTest::test23557_WriteNumberFailure() {
         LocalizedNumberFormatter lnf = NumberFormatter::withLocale("en")
                 .unit(USD)
                 .unitWidth(UNUM_UNIT_WIDTH_ISO_CODE)
-                .precision(Precision::minSignificantDigits(1));
+                .precision(Precision::minSignificantDigits(1))
+                .padding(Padder::codePoints(u' ', 20, UNUM_PAD_AFTER_PREFIX));
+        // Unsafe path:
+        lnf.formatDecimal("-1e-1000000", status);
+        status.expectErrorAndReset(U_ILLEGAL_ARGUMENT_ERROR);
+        // Compiled path (CurrencySpacingEnabledModifier after UNUM_PAD_AFTER_PREFIX):
+        for (int32_t i = 0; i < 4; i++) {
+            lnf.formatDecimal("1", status);
+            assertSuccess("Warmup padded currency format", status);
+        }
         lnf.formatDecimal("-1e-1000000", status);
         status.expectErrorAndReset(U_ILLEGAL_ARGUMENT_ERROR);
     }

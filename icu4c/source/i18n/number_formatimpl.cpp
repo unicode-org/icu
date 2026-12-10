@@ -514,7 +514,6 @@ int32_t NumberFormatterImpl::writeAffixes(
         int32_t start,
         int32_t end,
         UErrorCode& status) {
-    if (U_FAILURE(status)) { return 0; }
     U_ASSERT(micros.modOuter != nullptr);
     // Always apply the inner modifier (which is "strong").
     int32_t length = micros.modInner->apply(string, start, end, status);
@@ -534,7 +533,6 @@ int32_t NumberFormatterImpl::writeNumber(
         FormattedStringBuilder& string,
         int32_t index,
         UErrorCode& status) {
-    if (U_FAILURE(status)) { return 0; }
     int32_t length = 0;
     if (quantity.isInfinite()) {
         length += string.insert(
@@ -592,7 +590,7 @@ int32_t NumberFormatterImpl::writeNumber(
         // Add the fraction digits
         length += writeFractionDigits(micros, quantity, string, length + index, status);
 
-        if (length == 0 && U_SUCCESS(status)) {
+        if (length == 0) {
             // Force output of the digit for value 0
             length += utils::insertDigitFromSymbols(
                     string,
@@ -643,7 +641,6 @@ int32_t NumberFormatterImpl::writeIntegerDigits(
                 {UFIELD_CATEGORY_NUMBER,
                 UNUM_INTEGER_FIELD},
                 status);
-        if (U_FAILURE(status)) { return length; }
     }
     return length;
 }
@@ -671,7 +668,6 @@ int32_t NumberFormatterImpl::writeFractionDigits(
                 *micros.symbols,
                 {UFIELD_CATEGORY_NUMBER, UNUM_FRACTION_FIELD},
                 status);
-        if (U_FAILURE(status)) { return length; }
     }
     return length;
 }

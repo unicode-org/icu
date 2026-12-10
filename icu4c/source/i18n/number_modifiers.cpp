@@ -115,7 +115,6 @@ AdoptingSignumModifierStore::operator=(AdoptingSignumModifierStore&& other) noex
 
 int32_t ConstantAffixModifier::apply(FormattedStringBuilder &output, int leftIndex, int rightIndex,
                                      UErrorCode &status) const {
-    if (U_FAILURE(status)) { return 0; }
     // Insert the suffix first since inserting the prefix will change the rightIndex
     int length = output.insert(rightIndex, fSuffix, fField, status);
     length += output.insert(leftIndex, fPrefix, fField, status);
@@ -247,7 +246,6 @@ bool SimpleModifier::strictEquals(const Modifier& other) const {
 int32_t
 SimpleModifier::formatAsPrefixSuffix(FormattedStringBuilder &result, int32_t startIndex, int32_t endIndex,
                                      UErrorCode &status) const {
-    if (U_FAILURE(status)) { return 0; }
     if (fSuffixOffset == -1 && fPrefixLength + fSuffixLength > 0) {
         // There is no argument for the inner number; overwrite the entire segment with our string.
         return result.splice(startIndex, endIndex, fCompiledPattern, 2, 2 + fPrefixLength, fField, status);
@@ -274,7 +272,6 @@ int32_t
 SimpleModifier::formatTwoArgPattern(const SimpleFormatter& compiled, FormattedStringBuilder& result,
                                     int32_t index, int32_t* outPrefixLength, int32_t* outSuffixLength,
                                     Field field, UErrorCode& status) {
-    if (U_FAILURE(status)) { return 0; }
     const UnicodeString& compiledPattern = compiled.compiledPattern;
     int32_t argLimit = SimpleFormatter::getArgumentLimit(
             compiledPattern.getBuffer(), compiledPattern.length());
@@ -328,7 +325,6 @@ SimpleModifier::formatTwoArgPattern(const SimpleFormatter& compiled, FormattedSt
 
 int32_t ConstantMultiFieldModifier::apply(FormattedStringBuilder &output, int leftIndex, int rightIndex,
                                           UErrorCode &status) const {
-    if (U_FAILURE(status)) { return 0; }
     int32_t length = output.insert(leftIndex, fPrefix, status);
     if (fOverwrite) {
         length += output.splice(

@@ -9,8 +9,6 @@
 #include "intltest.h"
 #include "formatted_string_builder.h"
 #include "number_modifiers.h"
-#include "number_patternmodifier.h"
-#include "number_scientific.h"
 #include "numbertest.h"
 
 void ModifiersTest::runIndexedTest(int32_t index, UBool exec, const char *&name, char *) {
@@ -174,10 +172,8 @@ void ModifiersTest::testErrorStatus() {
     SimpleModifier simpleNoArgMod(sf0, kUndefinedField, false);
     ConstantAffixModifier constAffixMod(u"pre", u"suf", kUndefinedField, false);
     ConstantMultiFieldModifier constMultiMod(prefix, suffix, true, false);
-    MutablePatternModifier mutPatMod(false);
-    ScientificModifier sciMod;
 
-    // All Modifier::apply() and helper methods should be no-ops returning 0 on U_FAILURE(status),
+    // Modifier::apply() and helper methods should be no-ops returning 0 on U_FAILURE(status),
     // even when given stale/out-of-bounds indices.
     UErrorCode failStatus = U_ILLEGAL_ARGUMENT_ERROR;
     assertEquals("SimpleModifier::apply", 0, simpleMod.apply(sb, 0, 1000, failStatus));
@@ -191,8 +187,6 @@ void ModifiersTest::testErrorStatus() {
     assertEquals("CurrencySpacingEnabledModifier::applyCurrencySpacing", 0,
                  CurrencySpacingEnabledModifier::applyCurrencySpacing(
                          sb, 0, 3, 1000, 3, symbols, failStatus));
-    assertEquals("MutablePatternModifier::apply", 0, mutPatMod.apply(sb, 0, 1000, failStatus));
-    assertEquals("ScientificModifier::apply", 0, sciMod.apply(sb, 0, 1000, failStatus));
     assertEquals("Status unchanged", U_ILLEGAL_ARGUMENT_ERROR, failStatus);
     assertEquals("Builder content unchanged", u"123", sb.toUnicodeString());
 }

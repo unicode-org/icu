@@ -160,7 +160,6 @@ Field AffixUtils::getFieldForType(AffixPatternType type) {
 int32_t
 AffixUtils::unescape(const UnicodeString &affixPattern, FormattedStringBuilder &output, int32_t position,
                      const SymbolProvider &provider, Field field, UErrorCode &status) {
-    if (U_FAILURE(status)) { return 0; }
     int32_t length = 0;
     AffixTag tag;
     while (hasNext(tag, affixPattern)) {
@@ -179,7 +178,6 @@ AffixUtils::unescape(const UnicodeString &affixPattern, FormattedStringBuilder &
         } else {
             length += output.insertCodePoint(position + length, tag.codePoint, field, status);
         }
-        if (U_FAILURE(status)) { return length; }
     }
     return length;
 }

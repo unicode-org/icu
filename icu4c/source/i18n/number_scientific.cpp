@@ -38,7 +38,6 @@ void ScientificModifier::set(int32_t exponent, const ScientificHandler *handler)
 
 int32_t ScientificModifier::apply(FormattedStringBuilder &output, int32_t /*leftIndex*/, int32_t rightIndex,
                                   UErrorCode &status) const {
-    if (U_FAILURE(status)) { return 0; }
     // FIXME: Localized exponent separator location.
     int i = rightIndex;
     // Append the exponent separator and sign
@@ -73,7 +72,6 @@ int32_t ScientificModifier::apply(FormattedStringBuilder &output, int32_t /*left
                 *fHandler->fSymbols,
                 {UFIELD_CATEGORY_NUMBER, UNUM_EXPONENT_FIELD},
                 status);
-        if (U_FAILURE(status)) { return i - rightIndex; }
     }
     return i - rightIndex;
 }
