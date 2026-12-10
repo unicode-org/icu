@@ -21,6 +21,7 @@
 
 // The data-only stub links without the standard libraries. Hide the C++ APIs
 // so udata.h does not pull in <memory> and introduce runtime references.
+// Needed for AIX with gcc: ICU-23662
 #undef U_SHOW_CPLUSPLUS_API
 #define U_SHOW_CPLUSPLUS_API 0
 #include "stubdata.h"
