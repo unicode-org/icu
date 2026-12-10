@@ -19,11 +19,14 @@ namespace {
 int32_t
 addPaddingHelper(UChar32 paddingCp, int32_t requiredPadding, FormattedStringBuilder &string, int32_t index,
                  UErrorCode &status) {
+    if (U_FAILURE(status)) { return 0; }
+    int32_t length = 0;
     for (int32_t i = 0; i < requiredPadding; i++) {
         // TODO: If appending to the end, this will cause actual insertion operations. Improve.
-        string.insertCodePoint(index, paddingCp, kUndefinedField, status);
+        length += string.insertCodePoint(index, paddingCp, kUndefinedField, status);
+        if (U_FAILURE(status)) { return length; }
     }
-    return U16_LENGTH(paddingCp) * requiredPadding;
+    return length;
 }
 
 }
@@ -62,6 +65,7 @@ Padder Padder::forProperties(const DecimalFormatProperties& properties) {
 int32_t Padder::padAndApply(const Modifier &mod1, const Modifier &mod2,
                             FormattedStringBuilder &string, int32_t leftIndex, int32_t rightIndex,
                             UErrorCode &status) const {
+    if (U_FAILURE(status)) { return 0; }
     int32_t modLength = mod1.getCodePointCount() + mod2.getCodePointCount();
     int32_t requiredPadding = fWidth - modLength - string.codePointCount();
     U_ASSERT(leftIndex == 0 &&
