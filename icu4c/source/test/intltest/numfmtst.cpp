@@ -23,6 +23,8 @@
 #include "unicode/ustring.h"
 #include "unicode/measfmt.h"
 #include "unicode/curramt.h"
+#include "unicode/datefmt.h"
+#include "unicode/dtitvfmt.h"
 #include "unicode/strenum.h"
 #include "textfile.h"
 #include "tokiter.h"
@@ -257,6 +259,7 @@ void NumberFormatTest::runIndexedTest( int32_t index, UBool exec, const char* &n
   TESTCASE_AUTO(Test22088_Ethiopic);
   TESTCASE_AUTO(Test22983_LongFraction);
   TESTCASE_AUTO(TestParseCurrencyLongLocale);
+  TESTCASE_AUTO(TestNumberingSystemCacheCollision);
   TESTCASE_AUTO_END;
 }
 
@@ -10228,6 +10231,85 @@ void NumberFormatTest::TestParseCurrencyLongLocale() {
     }
     ParsePosition ppos(0);
     LocalPointer<CurrencyAmount> result(nf->parseCurrency(u"\u20AC1.00", ppos));
+}
+
+void NumberFormatTest::TestNumberingSystemCacheCollision() {
+    IcuTestErrorCode status(*this, "TestNumberingSystemCacheCollision");
+
+    // Pair 1: two distinct locales with colliding 32-bit Locale::hashCode().
+    {
+        const Locale hebrLocale("he__AYO1D_B03FO@numbers=hebr");
+        const Locale enLocale("en@hours=h12");
+#if U_CHARSET_FAMILY == U_ASCII_FAMILY
+        assertEquals("Pair 1 should have colliding hashCode",
+                     hebrLocale.hashCode(), enLocale.hashCode());
+#endif
+
+        LocalPointer<NumberFormat> nfHebr(NumberFormat::createInstance(hebrLocale, status));
+        if (!status.errDataIfFailureAndReset("createInstance(hebrLocale1)")) {
+            UnicodeString formatted;
+            nfHebr->format(1234, formatted);
+            assertTrue("hebrLocale1 should not format with Latin digits",
+                       formatted.indexOf(u'1') < 0);
+        }
+
+        LocalPointer<NumberFormat> nfEn(NumberFormat::createInstance(enLocale, status));
+        if (!status.errDataIfFailureAndReset("createInstance(enLocale1)")) {
+            UnicodeString formatted;
+            nfEn->format(1234, formatted);
+            assertEquals("enLocale1 should use Latin numerals", u"1,234", formatted);
+        }
+    }
+
+    // Pair 2: colliding locales via DateFormat (Hebrew calendar override),
+    // DateIntervalFormat, and NumberFormat.
+    {
+        const Locale hebrLocale("he@numbers=hebr");
+        const Locale enLocale("en__KTUWGCP@hours=h12");
+#if U_CHARSET_FAMILY == U_ASCII_FAMILY
+        assertEquals("Pair 2 should have colliding hashCode",
+                     hebrLocale.hashCode(), enLocale.hashCode());
+#endif
+
+        // Creating a full Hebrew calendar DateFormat resolves "he@numbers=hebr"
+        // via SimpleDateFormat's numbering system override.
+        LocalPointer<DateFormat> df(
+            DateFormat::createDateInstance(DateFormat::kFull, Locale("he@calendar=hebrew")));
+        if (df.isNull()) {
+            dataerrln("DateFormat::createDateInstance failed for he@calendar=hebrew");
+        }
+
+        LocalPointer<DateIntervalFormat> dif(
+            DateIntervalFormat::createInstance(UnicodeString(u"h"), enLocale, status));
+        if (!status.errDataIfFailureAndReset("DateIntervalFormat::createInstance(enLocale2)")) {
+            dif->setTimeZone(*TimeZone::getGMT());
+            const DateInterval interval(3.0 * 3600.0 * 1000.0, 5.0 * 3600.0 * 1000.0);
+            UnicodeString formatted;
+            FieldPosition pos(FieldPosition::DONT_CARE);
+            dif->format(&interval, formatted, pos, status);
+            if (!status.errDataIfFailureAndReset("DateIntervalFormat::format(enLocale2)")) {
+                assertTrue("DateIntervalFormat should format with Latin digit '3'",
+                           formatted.indexOf(u'3') >= 0);
+                assertTrue("DateIntervalFormat should format with Latin digit '5'",
+                           formatted.indexOf(u'5') >= 0);
+            }
+        }
+
+        LocalPointer<NumberFormat> nfEn(NumberFormat::createInstance(enLocale, status));
+        if (!status.errDataIfFailureAndReset("createInstance(enLocale2)")) {
+            UnicodeString formatted;
+            nfEn->format(1234, formatted);
+            assertEquals("enLocale2 should use Latin numerals", u"1,234", formatted);
+        }
+
+        LocalPointer<NumberFormat> nfHebr(NumberFormat::createInstance(hebrLocale, status));
+        if (!status.errDataIfFailureAndReset("createInstance(hebrLocale2)")) {
+            UnicodeString formatted;
+            nfHebr->format(1234, formatted);
+            assertTrue("hebrLocale2 should not format with Latin digits",
+                       formatted.indexOf(u'1') < 0);
+        }
+    }
 }
 
 #endif /* #if !UCONFIG_NO_FORMATTING */
