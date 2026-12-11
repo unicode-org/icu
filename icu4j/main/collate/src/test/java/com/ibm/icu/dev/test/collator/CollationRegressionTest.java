@@ -1352,6 +1352,15 @@ public class CollationRegressionTest extends TestFmwk {
         checkCompareAndCollationKeyCompare(coll, str1, str2);
     }
 
+    @Test
+    public void TestICU23564() {
+        RuleBasedCollator coll =
+                (RuleBasedCollator) Collator.getInstance(Locale.forLanguageTag("en"));
+        String str1 = "dàß";
+        String str2 = "Daß";
+        checkCompareAndCollationKeyCompare(coll, str1, str2);
+    }
+
     private void checkCompareAndCollationKeyCompare(Collator coll, String str1, String str2) {
         // Compare the two strings by compare()
         int res1 = coll.compare(str1, str2);

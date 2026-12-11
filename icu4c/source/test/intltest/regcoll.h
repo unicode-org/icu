@@ -247,6 +247,7 @@ public:
     void TestICU23467();
     void TestICU21992();
     void TestICU21995();
+    void TestICU23564();
 
 private:
     //------------------------------------------------------------------------
