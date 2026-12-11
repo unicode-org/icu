@@ -11,6 +11,8 @@
 
 package com.ibm.icu.dev.test.format;
 
+import static org.junit.Assert.assertThrows;
+
 import com.ibm.icu.dev.test.CoreTestFmwk;
 import com.ibm.icu.dev.test.TestFmwk;
 import com.ibm.icu.text.MessagePattern;
@@ -695,5 +697,25 @@ public final class MessagePatternUtilTest extends CoreTestFmwk {
         assertEquals("keywordVariants[1] selector", "b", v.getSelector());
         assertFalse("keywordVariants[1].isSelectorNumeric()", v.isSelectorNumeric());
         assertEquals("keywordVariants[1] text", "B", variantText(v));
+    }
+
+    @Test
+    public void testSelectNestingTooDeep() {
+        final int depth = 1050;
+        StringBuilder pattern = new StringBuilder();
+        for (int i = 0; i < depth; i++) {
+            pattern.append("{0,select,other{");
+        }
+        pattern.append("x");
+        for (int i = 0; i < depth; i++) {
+            pattern.append("}}");
+        }
+
+        final MessagePattern mp = new MessagePattern();
+        IllegalArgumentException exception =
+                assertThrows(IllegalArgumentException.class, () -> mp.parse(pattern.toString()));
+        assertTrue(
+                "Unexpected exception message",
+                exception.getMessage().startsWith("Nesting level too deep"));
     }
 }
