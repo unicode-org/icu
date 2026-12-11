@@ -14,6 +14,7 @@
 package com.ibm.icu.impl.coll;
 
 import com.ibm.icu.impl.Normalizer2Impl;
+import com.ibm.icu.impl.Normalizer2Impl.Hangul;
 import com.ibm.icu.impl.Trie2_32;
 import com.ibm.icu.lang.UScript;
 import com.ibm.icu.text.Collator;
@@ -104,6 +105,70 @@ public final class CollationData {
             ce32 = getIndirectCE32(ce32);
         }
         return ce32;
+    }
+
+    /**
+     * Returns true if the first CE that c maps to may be primary-ignorable. Returns true
+     * conservatively if this cannot be determined without context, e.g., for contractions and
+     * prefix mappings. Used for checking whether a boundary after an identical prefix is safe when
+     * variable characters are shifted or the secondary level is backward.
+     */
+    public boolean mayStartWithPrimaryIgnorable(int c, boolean numeric) {
+        CollationData d;
+        int ce32 = getCE32(c);
+        if (ce32 == Collation.FALLBACK_CE32) {
+            d = base;
+            ce32 = base.getCE32(c);
+        } else {
+            d = this;
+        }
+        for (; ; ) {
+            if (!Collation.isSpecialCE32(ce32)) {
+                // Simple CE32: The primary weight is in the upper 16 bits.
+                return (ce32 & 0xffff0000) == 0;
+            }
+            switch (Collation.tagFromCE32(ce32)) {
+                case Collation.LONG_PRIMARY_TAG:
+                case Collation.LATIN_EXPANSION_TAG:
+                case Collation.OFFSET_TAG:
+                case Collation.IMPLICIT_TAG:
+                case Collation.LEAD_SURROGATE_TAG:
+                    // Non-zero primary.
+                    // (A lead surrogate code unit on its own is unassigned-implicit.)
+                    return false;
+                case Collation.LONG_SECONDARY_TAG:
+                    return true;
+                case Collation.HANGUL_TAG:
+                    // The first CE comes from the L Jamo.
+                    ce32 = d.jamoCE32s[(c - Hangul.HANGUL_BASE) / Hangul.JAMO_VT_COUNT];
+                    break;
+                case Collation.EXPANSION_TAG:
+                    return (d.ces[Collation.indexFromCE32(ce32)] >>> 32) == 0;
+                case Collation.DIGIT_TAG:
+                    if (numeric) {
+                        // Numeric collation yields a non-zero primary for a digit.
+                        return false;
+                    }
+                    // Fetch the non-numeric-collation CE32.
+                    ce32 = d.ce32s[Collation.indexFromCE32(ce32)];
+                    break;
+                case Collation.EXPANSION32_TAG:
+                    ce32 = d.ce32s[Collation.indexFromCE32(ce32)];
+                    break;
+                case Collation.U0000_TAG:
+                    // Fetch the normal ce32 for U+0000.
+                    ce32 = d.ce32s[0];
+                    break;
+                case Collation.PREFIX_TAG:
+                case Collation.CONTRACTION_TAG:
+                // The result depends on context. Assume that it may be primary-ignorable.
+                case Collation.FALLBACK_TAG:
+                case Collation.BUILDER_DATA_TAG:
+                default:
+                    // Not expected here. Be conservative.
+                    return true;
+            }
+        }
     }
 
     /** Computes a CE from c's ce32 which has the OFFSET_TAG. */

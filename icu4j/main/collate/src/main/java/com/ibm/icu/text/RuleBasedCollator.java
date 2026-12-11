@@ -1707,6 +1707,30 @@ public final class RuleBasedCollator extends Collator implements Cloneable {
     }
 
     /**
+     * Returns true if the code point starting at s[i] may map to a primary-ignorable first CE.
+     * Returns false at the end of the string.
+     */
+    private static boolean mayStartWithPrimaryIgnorableAt(
+            CollationData data, boolean numeric, CharSequence s, int i) {
+        if (i == s.length()) {
+            return false;
+        }
+        return data.mayStartWithPrimaryIgnorable(Character.codePointAt(s, i), numeric);
+    }
+
+    /**
+     * A boundary before a primary-ignorable is not safe as the end of an identical prefix when
+     * variable characters are shifted, because the prefix may have ended with a variable character,
+     * or when the secondary level is backward, because the backward secondary comparison works on
+     * segments that end at non-zero primaries, and such a boundary would split a segment whose
+     * secondaries are compared from the end.
+     */
+    private static boolean isPrimaryIgnorableAfterPrefixNotOk(CollationSettings settings) {
+        return settings.getAlternateHandling()
+                || (settings.options & CollationSettings.BACKWARD_SECONDARY) != 0;
+    }
+
+    /**
      * Compares two CharSequences.
      *
      * @internal
@@ -1737,13 +1761,29 @@ public final class RuleBasedCollator extends Collator implements Cloneable {
         CollationSettings roSettings = settings.readOnly();
         boolean numeric = roSettings.isNumeric();
         if (equalPrefixLength > 0) {
+            boolean primaryIgnorableAfterPrefixNotOk =
+                    isPrimaryIgnorableAfterPrefixNotOk(roSettings);
             if ((equalPrefixLength != left.length()
                             && data.isUnsafeBackward(left.charAt(equalPrefixLength), numeric))
                     || (equalPrefixLength != right.length()
-                            && data.isUnsafeBackward(right.charAt(equalPrefixLength), numeric))) {
-                // Identical prefix: Back up to the start of a contraction or reordering sequence.
-                while (--equalPrefixLength > 0
-                        && data.isUnsafeBackward(left.charAt(equalPrefixLength), numeric)) {}
+                            && data.isUnsafeBackward(right.charAt(equalPrefixLength), numeric))
+                    || (primaryIgnorableAfterPrefixNotOk
+                            && (mayStartWithPrimaryIgnorableAt(
+                                            data, numeric, left, equalPrefixLength)
+                                    || mayStartWithPrimaryIgnorableAt(
+                                            data, numeric, right, equalPrefixLength)))) {
+                // Identical prefix: Back up to the start of a contraction or reordering sequence,
+                // and, if necessary, to before primary-ignorables.
+                // (Check both sides for primary-ignorables in case a surrogate pair
+                // straddles the original boundary.)
+                do {
+                    while (--equalPrefixLength > 0
+                            && data.isUnsafeBackward(left.charAt(equalPrefixLength), numeric)) {}
+                } while (primaryIgnorableAfterPrefixNotOk
+                        && equalPrefixLength > 0
+                        && (mayStartWithPrimaryIgnorableAt(data, numeric, left, equalPrefixLength)
+                                || mayStartWithPrimaryIgnorableAt(
+                                        data, numeric, right, equalPrefixLength)));
             }
             // Notes:
             // - A longer string can compare equal to a prefix of it if only ignorables follow.

@@ -51,6 +51,65 @@ CollationData::getFinalCE32(uint32_t ce32) const {
     return ce32;
 }
 
+UBool
+CollationData::mayStartWithPrimaryIgnorable(UChar32 c, UBool numeric) const {
+    const CollationData *d;
+    uint32_t ce32 = getCE32(c);
+    if(ce32 == Collation::FALLBACK_CE32) {
+        d = base;
+        ce32 = base->getCE32(c);
+    } else {
+        d = this;
+    }
+    for(;;) {
+        if(!Collation::isSpecialCE32(ce32)) {
+            // Simple CE32: The primary weight is in the upper 16 bits.
+            return (ce32 & 0xffff0000) == 0;
+        }
+        switch(Collation::tagFromCE32(ce32)) {
+        case Collation::LONG_PRIMARY_TAG:
+        case Collation::LATIN_EXPANSION_TAG:
+        case Collation::OFFSET_TAG:
+        case Collation::IMPLICIT_TAG:
+        case Collation::LEAD_SURROGATE_TAG:
+            // Non-zero primary.
+            // (A lead surrogate code unit on its own is unassigned-implicit.)
+            return false;
+        case Collation::LONG_SECONDARY_TAG:
+            return true;
+        case Collation::HANGUL_TAG:
+            // The first CE comes from the L Jamo.
+            ce32 = d->jamoCE32s[(c - Hangul::HANGUL_BASE) / Hangul::JAMO_VT_COUNT];
+            break;
+        case Collation::EXPANSION_TAG:
+            return (d->ces[Collation::indexFromCE32(ce32)] >> 32) == 0;
+        case Collation::DIGIT_TAG:
+            if(numeric) {
+                // Numeric collation yields a non-zero primary for a digit.
+                return false;
+            }
+            // Fetch the non-numeric-collation CE32.
+            ce32 = d->ce32s[Collation::indexFromCE32(ce32)];
+            break;
+        case Collation::EXPANSION32_TAG:
+            ce32 = d->ce32s[Collation::indexFromCE32(ce32)];
+            break;
+        case Collation::U0000_TAG:
+            // Fetch the normal ce32 for U+0000.
+            ce32 = d->ce32s[0];
+            break;
+        case Collation::PREFIX_TAG:
+        case Collation::CONTRACTION_TAG:
+            // The result depends on context. Assume that it may be primary-ignorable.
+        case Collation::FALLBACK_TAG:
+        case Collation::BUILDER_DATA_TAG:
+        default:
+            // Not expected here. Be conservative.
+            return true;
+        }
+    }
+}
+
 int64_t
 CollationData::getSingleCE(UChar32 c, UErrorCode &errorCode) const {
     if(U_FAILURE(errorCode)) { return 0; }
