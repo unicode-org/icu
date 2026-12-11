@@ -114,6 +114,15 @@ struct U_I18N_API CollationData : public UMemory {
     uint32_t getFinalCE32(uint32_t ce32) const;
 
     /**
+     * Returns true if the first CE that c maps to may be primary-ignorable.
+     * Returns true conservatively if this cannot be determined without context,
+     * e.g., for contractions and prefix mappings.
+     * Used for checking whether a boundary after an identical prefix is safe
+     * when variable characters are shifted or the secondary level is backward.
+     */
+    UBool mayStartWithPrimaryIgnorable(UChar32 c, UBool numeric) const;
+
+    /**
      * Computes a CE from c's ce32 which has the OFFSET_TAG.
      */
     int64_t getCEFromOffsetCE32(UChar32 c, uint32_t ce32) const {
