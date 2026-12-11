@@ -62,6 +62,7 @@ void NumberRangeFormatterTest::runIndexedTest(int32_t index, UBool exec, const c
         TESTCASE_AUTO(test22288_DifferentStartEndSettings);
         TESTCASE_AUTO(test23110_PercentApproximately);
         TESTCASE_AUTO(test23539_LargeRangeError);
+        TESTCASE_AUTO(test23557_SingleValueAndApproximatelyError);
     TESTCASE_AUTO_END;
 }
 
@@ -1238,6 +1239,33 @@ void NumberRangeFormatterTest::test23539_LargeRangeError() {
 
     lnrf.formatFormattableRange(hugePos, hugePos, status);
     status.expectErrorAndReset(U_ILLEGAL_ARGUMENT_ERROR);
+}
+
+void NumberRangeFormatterTest::test23557_SingleValueAndApproximatelyError() {
+    IcuTestErrorCode status(*this, "test23557_SingleValueAndApproximatelyError");
+
+    UnlocalizedNumberFormatter inner = NumberFormatter::with()
+            .unit(MeasureUnit::getMeterPerSecond())
+            .unitWidth(UNUM_UNIT_WIDTH_FULL_NAME)
+            .precision(Precision::minSignificantDigits(1));
+    Formattable extremeSmall("-1e-1000000", status);
+    if (status.errIfFailureAndReset("Formattable setup")) {
+        return;
+    }
+
+    const UNumberRangeIdentityFallback fallbacks[] = {
+        UNUM_IDENTITY_FALLBACK_SINGLE_VALUE,
+        UNUM_IDENTITY_FALLBACK_APPROXIMATELY,
+        UNUM_IDENTITY_FALLBACK_APPROXIMATELY_OR_SINGLE_VALUE,
+        UNUM_IDENTITY_FALLBACK_RANGE,
+    };
+    for (UNumberRangeIdentityFallback fallback : fallbacks) {
+        LocalizedNumberRangeFormatter lnrf = NumberRangeFormatter::withLocale("zh")
+                .identityFallback(fallback)
+                .numberFormatterBoth(inner);
+        lnrf.formatFormattableRange(extremeSmall, extremeSmall, status);
+        status.expectErrorAndReset(U_ILLEGAL_ARGUMENT_ERROR);
+    }
 }
 
 void  NumberRangeFormatterTest::assertFormatRange(
