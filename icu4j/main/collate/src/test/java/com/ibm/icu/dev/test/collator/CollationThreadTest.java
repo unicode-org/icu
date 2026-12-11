@@ -187,7 +187,7 @@ public class CollationThreadTest extends TestFmwk {
         private String[] data;
         private Collator collator;
         private String name;
-        private Control control;
+        private final Control control;
         private Random r;
 
         Test(String name, String[] data, Collator collator, Random r, Control control) {
