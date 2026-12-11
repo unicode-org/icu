@@ -243,6 +243,11 @@ private:
             return ((ce + SEC_OFFSET) << 16) | COMMON_SEC_PLUS_OFFSET;
         }
     }
+
+    static inline UBool isSingleMiniCE(uint32_t pair) {
+        return (pair >> 16) == 0;
+    }
+
     static uint32_t getSecondaries(uint32_t variableTop, uint32_t pair);
     static uint32_t getCases(uint32_t variableTop, UBool strengthIsPrimary, uint32_t pair);
     static uint32_t getTertiaries(uint32_t variableTop, UBool withCaseBits, uint32_t pair);

@@ -1326,6 +1326,14 @@ void CollationRegressionTest::TestICU21995() {
     checkCompareAndCollationKeyCompare(coll.getAlias(), str1, str2, errorCode);
 }
 
+void CollationRegressionTest::TestICU23564() {
+    IcuTestErrorCode errorCode(*this, "TestICU23564");
+    LocalPointer<Collator> coll(Collator::createInstance(Locale("en"), errorCode));
+    UnicodeString str1 = u"dàß";
+    UnicodeString str2 = u"Daß";
+    checkCompareAndCollationKeyCompare(coll.getAlias(), str1, str2, errorCode);
+}
+
 void CollationRegressionTest::checkCompareAndCollationKeyCompare(Collator* coll,
                                                                  const UnicodeString str1,
                                                                  const UnicodeString str2,
@@ -1488,6 +1496,7 @@ void CollationRegressionTest::runIndexedTest(int32_t index, UBool exec, const ch
     TESTCASE_AUTO(TestICU23467);
     TESTCASE_AUTO(TestICU21992);
     TESTCASE_AUTO(TestICU21995);
+    TESTCASE_AUTO(TestICU23564);
     TESTCASE_AUTO_END;
 }
 

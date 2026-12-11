@@ -952,7 +952,7 @@ CollationFastLatin::nextPair(const uint16_t *table, UChar32 c, uint32_t ce,
 
 uint32_t
 CollationFastLatin::getSecondaries(uint32_t variableTop, uint32_t pair) {
-    if(pair <= 0xffff) {
+    if(isSingleMiniCE(pair)) {
         // one mini CE
         if(pair >= MIN_SHORT) {
             pair = getSecondariesFromOneShortCE(pair);
@@ -982,7 +982,7 @@ CollationFastLatin::getCases(uint32_t variableTop, UBool strengthIsPrimary, uint
     // Otherwise: Ignore case level weights of secondary ignorables.
     // For details see the comments in the CollationCompare class.
     // Tertiary CEs (secondary ignorables) are not supported in fast Latin.
-    if(pair <= 0xffff) {
+    if(isSingleMiniCE(pair)) {
         // one mini CE
         if(pair >= MIN_SHORT) {
             // A high secondary weight means we really have two CEs,
@@ -1019,7 +1019,7 @@ CollationFastLatin::getCases(uint32_t variableTop, UBool strengthIsPrimary, uint
 
 uint32_t
 CollationFastLatin::getTertiaries(uint32_t variableTop, UBool withCaseBits, uint32_t pair) {
-    if(pair <= 0xffff) {
+    if(isSingleMiniCE(pair)) {
         // one mini CE
         if(pair >= MIN_SHORT) {
             // A high secondary weight means we really have two CEs,
@@ -1072,7 +1072,7 @@ uint32_t
 CollationFastLatin::getQuaternaries(uint32_t variableTop, uint32_t pair) {
     // Return the primary weight of a variable CE,
     // or the maximum primary weight for a non-variable, not-completely-ignorable CE.
-    if(pair <= 0xffff) {
+    if(isSingleMiniCE(pair)) {
         // one mini CE
         if(pair >= MIN_SHORT) {
             // A high secondary weight means we really have two CEs,

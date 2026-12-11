@@ -801,6 +801,10 @@ public final class CollationFastLatin /* all static */ {
         return pair; // special mini CE
     }
 
+    private static boolean isSingleMiniCE(int pair) {
+        return (pair >>> 16) == 0;
+    }
+
     private static int getSecondariesFromOneShortCE(int ce) {
         ce &= SECONDARY_MASK;
         if (ce < MIN_SEC_HIGH) {
@@ -811,7 +815,7 @@ public final class CollationFastLatin /* all static */ {
     }
 
     private static int getSecondaries(int variableTop, int pair) {
-        if (pair <= 0xffff) {
+        if (isSingleMiniCE(pair)) {
             // one mini CE
             if (pair >= MIN_SHORT) {
                 pair = getSecondariesFromOneShortCE(pair);
@@ -840,7 +844,7 @@ public final class CollationFastLatin /* all static */ {
         // Otherwise: Ignore case level weights of secondary ignorables.
         // For details see the comments in the CollationCompare class.
         // Tertiary CEs (secondary ignorables) are not supported in fast Latin.
-        if (pair <= 0xffff) {
+        if (isSingleMiniCE(pair)) {
             // one mini CE
             if (pair >= MIN_SHORT) {
                 // A high secondary weight means we really have two CEs,
@@ -876,7 +880,7 @@ public final class CollationFastLatin /* all static */ {
     }
 
     private static int getTertiaries(int variableTop, boolean withCaseBits, int pair) {
-        if (pair <= 0xffff) {
+        if (isSingleMiniCE(pair)) {
             // one mini CE
             if (pair >= MIN_SHORT) {
                 // A high secondary weight means we really have two CEs,
@@ -928,7 +932,7 @@ public final class CollationFastLatin /* all static */ {
     private static int getQuaternaries(int variableTop, int pair) {
         // Return the primary weight of a variable CE,
         // or the maximum primary weight for a non-variable, not-completely-ignorable CE.
-        if (pair <= 0xffff) {
+        if (isSingleMiniCE(pair)) {
             // one mini CE
             if (pair >= MIN_SHORT) {
                 // A high secondary weight means we really have two CEs,
