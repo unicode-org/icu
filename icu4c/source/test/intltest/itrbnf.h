@@ -183,6 +183,7 @@ public:
     void TestPlainNumeratorRoundTrip23653();
     void TestPluralPositionalRoundTrip23653();
     void TestChineseYearDigitsData23653();
+    void TestPluralQuotientBeyondInt32_23663();
 
 protected:
     virtual void doTest(RuleBasedNumberFormat* formatter, const char* const testData[][2], UBool testParsing);

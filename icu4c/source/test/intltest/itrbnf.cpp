@@ -100,6 +100,7 @@ void IntlTestRBNF::runIndexedTest(int32_t index, UBool exec, const char* &name, 
         TESTCASE(50, TestPlainNumeratorRoundTrip23653);
         TESTCASE(51, TestPluralPositionalRoundTrip23653);
         TESTCASE(52, TestChineseYearDigitsData23653);
+        TESTCASE(53, TestPluralQuotientBeyondInt32_23663);
 #else
         TESTCASE(0, TestRBNFDisabled);
 #endif
@@ -3394,6 +3395,67 @@ void IntlTestRBNF::TestPluralPositionalRoundTrip23653() {
     }
 }
 
+
+void IntlTestRBNF::TestPluralQuotientBeyondInt32_23663() {
+    // ICU-23663: The plural part of a rule got the quotient cast to int32_t.
+    // For an int64_t this chose the wrong plural form and printed the wrong number,
+    // and for a double outside the int32_t range the cast was undefined behavior.
+    // A negative int64_t was also divided as an unsigned number.
+    UErrorCode status = U_ZERO_ERROR;
+    UParseError perror;
+    RuleBasedNumberFormat formatter(
+        u"%pluralrule:\n"
+        u"0: =#,##0=;\n"
+        u"1000: $(cardinal,one{# thousand}other{# thousands})$;\n"
+        u"%normal:\n"
+        u"0: =#,##0=;\n"
+        u"1000: <#,##0< $(cardinal,one{thousand}other{thousands})$;\n",
+        Locale::getEnglish(), perror, status);
+    if (U_FAILURE(status)) {
+        dataerrln("Unable to create RuleBasedNumberFormat - %s", u_errorName(status));
+        return;
+    }
+    static const struct {
+        double number;
+        const char16_t *expected;
+    } cases[] = {
+        { 1000.0, u"1 thousand" },
+        { 2500.0, u"2 thousands" },
+        { 2147483647000.0, u"2,147,483,647 thousands" },
+        { 2147483648000.0, u"2,147,483,648 thousands" },
+        { 4294967297000.0, u"4,294,967,297 thousands" },
+        { -2500.0, u"-2 thousands" },
+        { -4294967297000.0, u"-4,294,967,297 thousands" },
+    };
+    FieldPosition fpos(FieldPosition::DONT_CARE);
+    for (const char16_t *ruleSet : {u"%pluralrule", u"%normal"}) {
+        for (const auto &c : cases) {
+            UnicodeString name = UnicodeString(ruleSet) + u" " + DoubleToUnicodeString(c.number);
+            UnicodeString result;
+            status = U_ZERO_ERROR;
+            formatter.format(static_cast<int64_t>(c.number), UnicodeString(ruleSet), result, fpos, status);
+            assertSuccess("format int64_t", status);
+            assertEquals(UnicodeString(u"int64_t ") + name, c.expected, result);
+            result.remove();
+            status = U_ZERO_ERROR;
+            formatter.format(c.number, UnicodeString(ruleSet), result, fpos, status);
+            assertSuccess("format double", status);
+            assertEquals(UnicodeString(u"double ") + name, c.expected, result);
+        }
+        // Far outside the int64_t range: must not be undefined behavior.
+        UnicodeString result;
+        status = U_ZERO_ERROR;
+        formatter.format(1e300, UnicodeString(ruleSet), result, fpos, status);
+        assertSuccess("format 1e300", status);
+        assertTrue(UnicodeString(ruleSet) + u" 1e300 ends with thousands", result.endsWith(u" thousands"));
+    }
+    // The quotient -0.9995 is truncated to 0, not to -0.
+    UnicodeString result;
+    status = U_ZERO_ERROR;
+    formatter.format(-999.5, UnicodeString(u"%pluralrule"), result, fpos, status);
+    assertSuccess("format -999.5", status);
+    assertEquals(u"double %pluralrule -999.5", u"0 thousands", result);
+}
 
 void IntlTestRBNF::TestChineseYearDigitsData23653() {
     // ICU-23653: zh formats the years from 1000 to 9999 one digit at a time with
