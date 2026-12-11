@@ -125,21 +125,6 @@ public:
 };
 
 // ---------------------------------------------
-// SegmentsUTF8
-// ---------------------------------------------
-
-// Note: this class is mentioned in the design doc as describing
-// an iterator of `char*`, but no details, such as whether there should be
-// a templated class based on the encoding form / code unit size
-class SegmentsUTF8 {
-    virtual bool isBoundary(int32_t i) = 0;
-
-    // all other APIs the same as Segments
-    //
-    // (if the class is templated, then that automatically becomes true)
-};
-
-// ---------------------------------------------
 // Segmenter
 // ---------------------------------------------
 

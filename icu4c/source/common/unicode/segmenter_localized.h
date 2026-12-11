@@ -80,14 +80,6 @@ public:
         return segmentsPtr;
     }
 
-    std::unique_ptr<SegmentsUTF8> segment(StringPiece /*s*/, UErrorCode &errorCode) {
-        if (U_SUCCESS(errorCode)) {
-            errorCode = U_UNSUPPORTED_ERROR;
-        }
-
-        return nullptr;
-    }
-
 private:
     
     friend class LocalizedSegmenterBuilder<T>;
