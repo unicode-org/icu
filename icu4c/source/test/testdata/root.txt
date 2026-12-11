@@ -18,6 +18,10 @@ root
 
     ShortLanguage { xxx }
 
+    norwegianOwnKey:alias { "/ICUDATA/nn/ExemplarCharacters" }
+    norwegianParentKey:alias { "/ICUDATA/nn/ExemplarCharactersNumbers" }
+
+
     string_only_in_Root { ROOT }
 
     array_only_in_Root { ROOT0, ROOT1, ROOT2, ROOT3 }
