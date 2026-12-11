@@ -76,7 +76,7 @@ void SegmentIterTest::testSegments() {
     // Create new Segments for source1
     auto segments1 = enWordSegmenter.segment(source1, errorCode);
 
-    std::vector<icu::segmenter::Segment> segmentVec;
+    std::vector<icu::segmenter::Segment<std::u16string_view>> segmentVec;
     for (auto segmentIter = segments1->begin(); segmentIter != segments1->end(); ++segmentIter) {
         segmentVec.push_back(*segmentIter);
     }
@@ -89,7 +89,7 @@ void SegmentIterTest::testSegments() {
 void SegmentIterTest::testMultipleSegmentObjectsFromSegmenter() {
     IcuTestErrorCode errorCode(*this, "testMultipleSegmentObjectsFromSegmenter");
 
-    icu::segmenter::LocalizedSegmenter enWordSegmenter =
+    icu::segmenter::LocalizedSegmenter<std::u16string_view> enWordSegmenter =
         icu::segmenter::LocalizedSegmenterBuilder<std::u16string_view>()
             .setLocale(Locale::getEnglish())
             .setSegmentationType(icu::segmenter::SegmentationType::WORD)
@@ -203,7 +203,7 @@ void SegmentIterTest::testMultipleSegmentObjectsFromSegmenter() {
 void SegmentIterTest::testRuleStatus() {
     IcuTestErrorCode errorCode(*this, "testRuleStatus");
 
-    icu::segmenter::LocalizedSegmenter frWordSegmenter =
+    icu::segmenter::LocalizedSegmenter<std::u16string_view> frWordSegmenter =
         icu::segmenter::LocalizedSegmenterBuilder<std::u16string_view>()
             .setLocale(Locale::getFrench())
             .setSegmentationType(icu::segmenter::SegmentationType::WORD)
@@ -281,7 +281,7 @@ void SegmentIterTest::testRuleStatus() {
 void SegmentIterTest::testSegmentsFromMiddleOfSegment() {
     IcuTestErrorCode errorCode(*this, "testSegmentsFromMiddleOfSegment");
 
-    icu::segmenter::LocalizedSegmenter enWordSegmenter =
+    icu::segmenter::LocalizedSegmenter<std::u16string_view> enWordSegmenter =
         icu::segmenter::LocalizedSegmenterBuilder<std::u16string_view>()
             .setLocale(Locale::getEnglish())
             .setSegmentationType(icu::segmenter::SegmentationType::WORD)
@@ -292,7 +292,7 @@ void SegmentIterTest::testSegmentsFromMiddleOfSegment() {
 
     // Create new Segments for source1
     auto segments1 = enWordSegmenter.segment(source1, errorCode);
-    std::vector<icu::segmenter::Segment> segmentVec1;
+    std::vector<icu::segmenter::Segment<std::u16string_view>> segmentVec1;
     for (auto segmentIter = segments1->segmentsFrom(startIdx); segmentIter != segments1->end(); ++segmentIter) {
         segmentVec1.push_back(*segmentIter);
     }
@@ -306,7 +306,7 @@ void SegmentIterTest::testSegmentsFromMiddleOfSegment() {
 void SegmentIterTest::testSegmentsFromOnBoundary() {
     IcuTestErrorCode errorCode(*this, "testSegmentsFromOnBoundary");
 
-    icu::segmenter::LocalizedSegmenter enWordSegmenter =
+    icu::segmenter::LocalizedSegmenter<std::u16string_view> enWordSegmenter =
         icu::segmenter::LocalizedSegmenterBuilder<std::u16string_view>()
             .setLocale(Locale::getEnglish())
             .setSegmentationType(icu::segmenter::SegmentationType::WORD)
@@ -317,7 +317,7 @@ void SegmentIterTest::testSegmentsFromOnBoundary() {
 
     // Create new Segments for source1
     auto segments1 = enWordSegmenter.segment(source1, errorCode);
-    std::vector<icu::segmenter::Segment> segmentVec1;
+    std::vector<icu::segmenter::Segment<std::u16string_view>> segmentVec1;
     for (auto segmentIter = segments1->segmentsFrom(startIdx); segmentIter != segments1->end(); ++segmentIter) {
         segmentVec1.push_back(*segmentIter);
     }
@@ -331,7 +331,7 @@ void SegmentIterTest::testSegmentsFromOnBoundary() {
 void SegmentIterTest::testSegmentsBeforeMiddleOfSegment() {
     IcuTestErrorCode errorCode(*this, "testSegmentsBeforeMiddleOfSegment");
 
-    icu::segmenter::LocalizedSegmenter enWordSegmenter =
+    icu::segmenter::LocalizedSegmenter<std::u16string_view> enWordSegmenter =
         icu::segmenter::LocalizedSegmenterBuilder<std::u16string_view>()
             .setLocale(Locale::getEnglish())
             .setSegmentationType(icu::segmenter::SegmentationType::WORD)
@@ -342,7 +342,7 @@ void SegmentIterTest::testSegmentsBeforeMiddleOfSegment() {
 
     // Create new Segments for source1
     auto segments1 = enWordSegmenter.segment(source1, errorCode);
-    std::vector<icu::segmenter::Segment> segmentVec1;
+    std::vector<icu::segmenter::Segment<std::u16string_view>> segmentVec1;
     for (auto segmentIter = segments1->segmentsFrom(startIdx); segmentIter != segments1->begin(); ) {
         --segmentIter;
         segmentVec1.push_back(*segmentIter);
@@ -357,7 +357,7 @@ void SegmentIterTest::testSegmentsBeforeMiddleOfSegment() {
 void SegmentIterTest::testSegmentsBeforeOnBoundary() {
     IcuTestErrorCode errorCode(*this, "testSegmentsBeforeOnBoundary");
 
-    icu::segmenter::LocalizedSegmenter enWordSegmenter =
+    icu::segmenter::LocalizedSegmenter<std::u16string_view> enWordSegmenter =
         icu::segmenter::LocalizedSegmenterBuilder<std::u16string_view>()
             .setLocale(Locale::getEnglish())
             .setSegmentationType(icu::segmenter::SegmentationType::WORD)
@@ -368,7 +368,7 @@ void SegmentIterTest::testSegmentsBeforeOnBoundary() {
 
     // Create new Segments for source1
     auto segments1 = enWordSegmenter.segment(source1, errorCode);
-    std::vector<icu::segmenter::Segment> segmentVec1;
+    std::vector<icu::segmenter::Segment<std::u16string_view>> segmentVec1;
     for (auto segmentIter = segments1->segmentsFrom(startIdx); segmentIter != segments1->begin(); ) {
         --segmentIter;
         segmentVec1.push_back(*segmentIter);
@@ -383,7 +383,7 @@ void SegmentIterTest::testSegmentsBeforeOnBoundary() {
 void SegmentIterTest::testPreIncrementOp() {
     IcuTestErrorCode errorCode(*this, "testPreIncrementOp");
 
-    icu::segmenter::LocalizedSegmenter enWordSegmenter =
+    icu::segmenter::LocalizedSegmenter<std::u16string_view> enWordSegmenter =
         icu::segmenter::LocalizedSegmenterBuilder<std::u16string_view>()
             .setLocale(Locale::getEnglish())
             .setSegmentationType(icu::segmenter::SegmentationType::WORD)
@@ -410,7 +410,7 @@ void SegmentIterTest::testPreIncrementOp() {
 void SegmentIterTest::testPreIncrementOpModifiesOriginal() {
     IcuTestErrorCode errorCode(*this, "testPreIncrementOpModifiesOriginal");
 
-    icu::segmenter::LocalizedSegmenter enWordSegmenter =
+    icu::segmenter::LocalizedSegmenter<std::u16string_view> enWordSegmenter =
         icu::segmenter::LocalizedSegmenterBuilder<std::u16string_view>()
             .setLocale(Locale::getEnglish())
             .setSegmentationType(icu::segmenter::SegmentationType::WORD)
@@ -436,7 +436,7 @@ void SegmentIterTest::testPreIncrementOpModifiesOriginal() {
 void SegmentIterTest::testPostIncrementOp() {
     IcuTestErrorCode errorCode(*this, "testPostIncrementOp");
 
-    icu::segmenter::LocalizedSegmenter enWordSegmenter =
+    icu::segmenter::LocalizedSegmenter<std::u16string_view> enWordSegmenter =
         icu::segmenter::LocalizedSegmenterBuilder<std::u16string_view>()
             .setLocale(Locale::getEnglish())
             .setSegmentationType(icu::segmenter::SegmentationType::WORD)
@@ -462,7 +462,7 @@ void SegmentIterTest::testPostIncrementOp() {
 void SegmentIterTest::testPostIncrementOpCopiesOriginal() {
     IcuTestErrorCode errorCode(*this, "testPostIncrementOpCopiesOriginal");
 
-    icu::segmenter::LocalizedSegmenter enWordSegmenter =
+    icu::segmenter::LocalizedSegmenter<std::u16string_view> enWordSegmenter =
         icu::segmenter::LocalizedSegmenterBuilder<std::u16string_view>()
             .setLocale(Locale::getEnglish())
             .setSegmentationType(icu::segmenter::SegmentationType::WORD)
@@ -488,7 +488,7 @@ void SegmentIterTest::testPostIncrementOpCopiesOriginal() {
 void SegmentIterTest::testPreDecrementOp() {
     IcuTestErrorCode errorCode(*this, "testPreDecrementOp");
 
-    icu::segmenter::LocalizedSegmenter enWordSegmenter =
+    icu::segmenter::LocalizedSegmenter<std::u16string_view> enWordSegmenter =
         icu::segmenter::LocalizedSegmenterBuilder<std::u16string_view>()
             .setLocale(Locale::getEnglish())
             .setSegmentationType(icu::segmenter::SegmentationType::WORD)
@@ -515,7 +515,7 @@ void SegmentIterTest::testPreDecrementOp() {
 void SegmentIterTest::testPreDecrementOpModifiesOriginal() {
     IcuTestErrorCode errorCode(*this, "testPreDecrementOpModifiesOriginal");
 
-    icu::segmenter::LocalizedSegmenter enWordSegmenter =
+    icu::segmenter::LocalizedSegmenter<std::u16string_view> enWordSegmenter =
         icu::segmenter::LocalizedSegmenterBuilder<std::u16string_view>()
             .setLocale(Locale::getEnglish())
             .setSegmentationType(icu::segmenter::SegmentationType::WORD)
@@ -541,7 +541,7 @@ void SegmentIterTest::testPreDecrementOpModifiesOriginal() {
 void SegmentIterTest::testPostDecrementOp() {
     IcuTestErrorCode errorCode(*this, "testPostDecrementOp");
 
-    icu::segmenter::LocalizedSegmenter enWordSegmenter =
+    icu::segmenter::LocalizedSegmenter<std::u16string_view> enWordSegmenter =
         icu::segmenter::LocalizedSegmenterBuilder<std::u16string_view>()
             .setLocale(Locale::getEnglish())
             .setSegmentationType(icu::segmenter::SegmentationType::WORD)
@@ -567,7 +567,7 @@ void SegmentIterTest::testPostDecrementOp() {
 void SegmentIterTest::testPostDecrementOpCopiesOriginal() {
     IcuTestErrorCode errorCode(*this, "testPostDecrementOpCopiesOriginal");
 
-    icu::segmenter::LocalizedSegmenter enWordSegmenter =
+    icu::segmenter::LocalizedSegmenter<std::u16string_view> enWordSegmenter =
         icu::segmenter::LocalizedSegmenterBuilder<std::u16string_view>()
             .setLocale(Locale::getEnglish())
             .setSegmentationType(icu::segmenter::SegmentationType::WORD)
@@ -589,19 +589,5 @@ void SegmentIterTest::testPostDecrementOpCopiesOriginal() {
     assertEquals("segmentIter[1] * substr", expPrevSubstr, prevSegment.getSubstr());
     assertEquals("initialSegmentIterCopy[2] * substr", expInitialSubstr, (*initialSegmentIterCopy).getSubstr());
 }
-
-//---------------------------------------------
-//
-//     helper methods
-//
-//---------------------------------------------
-
-// void SegmentIterTest::zigzag(icu::segmenter::SegmentIterator & iter, const icu::segmenter::SegmentIterator & begin, const icu::segmenter::SegmentIterator & end) {
-//     zigzag(iter, begin, end, "**+*+--*PPp++*p--+P+pP-*-*");
-// }
-
-// void SegmentIterTest::zigzag(icu::segmenter::SegmentIterator & iter, const icu::segmenter::SegmentIterator & begin, const icu::segmenter::SegmentIterator & end, const char* path) {
-//     // TODO: fill in. Can use utfiteratortest.cpp zigzag() to start from
-// }
 
 #endif /* #if !UCONFIG_NO_BREAK_ITERATION */

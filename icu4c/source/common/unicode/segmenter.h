@@ -41,6 +41,7 @@ U_NAMESPACE_BEGIN
 
 namespace segmenter {
 
+template<typename T>
 class SegmentIterator;
 
 template<typename T>
@@ -50,6 +51,7 @@ class SegmentsImpl;
 // Segment
 // ---------------------------------------------
 
+template<typename T>
 class Segment {
 public:
     Segment() :
@@ -63,7 +65,7 @@ public:
     {
     }
 
-    Segment(int32_t start, int32_t limit, int32_t ruleStatus, std::u16string_view source) :
+    Segment(int32_t start, int32_t limit, int32_t ruleStatus, T source) :
             start_(start),
             limit_(limit),
             ruleStatus_(ruleStatus),
@@ -106,19 +108,20 @@ private:
 // Segments
 // ---------------------------------------------
 
+template<typename T>
 class Segments {
 public:
     virtual ~Segments() = default;
-    
+
     virtual bool isBoundary(int32_t i) = 0;
 
-    virtual Segment segmentAt(int32_t i, UErrorCode &errorCode) = 0;
+    virtual Segment<T> segmentAt(int32_t i, UErrorCode &errorCode) = 0;
 
-    virtual SegmentIterator segmentsFrom(int32_t i) = 0;
+    virtual SegmentIterator<T> segmentsFrom(int32_t i) = 0;
 
-    virtual SegmentIterator begin() = 0;
+    virtual SegmentIterator<T> begin() = 0;
 
-    virtual SegmentIterator end() = 0;
+    virtual SegmentIterator<T> end() = 0;
 };
 
 // ---------------------------------------------
@@ -140,24 +143,21 @@ class SegmentsUTF8 {
 // Segmenter
 // ---------------------------------------------
 
+template<typename T>
 class U_COMMON_API_CLASS Segmenter : public UObject {
 public:
     // TODO: discuss if we want to take input type of UnicodeString or std::u16string_view
     // Note: std::u16string_view is mentioned in the design doc, FWIW
     // Note: Should we take a pointer or a reference?
     //   -> UnicodeString take by const reference; [u16]string_view by value
-    virtual std::unique_ptr<Segments> segment(std::u16string_view s, UErrorCode &errorCode);
     // Note: this API also is mentioned in the design doc
     //  -> For UTF-8, we should either take ICU StringPiece or C++ string_view
     //     Let's use StringPiece for now.
     //     // TODO: discuss whether StringPiece or string_view
-    virtual std::unique_ptr<SegmentsUTF8> segment(StringPiece s, UErrorCode &errorCode);
-    // TODO: need to return a pointer,
+    // Note: need to return a pointer,
     // so that we don't just return a copy of the
     // base class *slice* of the implementation.
-    // Classic ICU: return a pointer, and by convention the caller takes ownership.
-    // We *could* do something new and return a
-    // LocalPointer<Segments> or std::unique_ptr<Segments> for explicit ownership.
+    virtual std::unique_ptr<Segments<T>> segment(T s, UErrorCode &errorCode);
 protected:
     Segmenter() {}
     

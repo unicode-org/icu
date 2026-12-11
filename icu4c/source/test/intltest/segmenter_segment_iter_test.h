@@ -37,10 +37,16 @@ private:
     // Test parameters, from the test framework and test invocation.
     const char* fTestParams;
 
-    void zigzag(icu::segmenter::SegmentIterator & iter, const icu::segmenter::SegmentIterator & begin, const icu::segmenter::SegmentIterator & end);
+    template<typename T>
+    void zigzag(icu::segmenter::SegmentIterator<T> & iter, const icu::segmenter::SegmentIterator<T> & begin, const icu::segmenter::SegmentIterator<T> & end) {
+        zigzag(iter, begin, end, "**+*+--*PPp++*p--+P+pP-*-*");
+    }
 
+    template<typename T>
     // TODO: create systematic tests that use this to extend test coverage
-    void zigzag(icu::segmenter::SegmentIterator & iter, const icu::segmenter::SegmentIterator & begin, const icu::segmenter::SegmentIterator & end, const char* path);
+    void zigzag(icu::segmenter::SegmentIterator<T> & iter, const icu::segmenter::SegmentIterator<T> & begin, const icu::segmenter::SegmentIterator<T> & end, const char* path) {
+        // TODO: fill in. Can use utfiteratortest.cpp zigzag() to start from
+    }
 
 
 };

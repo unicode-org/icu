@@ -47,11 +47,12 @@ namespace segmenter {
 // SegmentIterator
 // ---------------------------------------------
 
+template <typename T>
 class SegmentIterator {
 public:
     SegmentIterator() = delete;
 
-    SegmentIterator(std::unique_ptr<BreakIterator> breakIter, int32_t startIdx, std::u16string_view source) :
+    SegmentIterator(std::unique_ptr<BreakIterator> breakIter, int32_t startIdx, T source) :
             startIdx_(startIdx),
             limitIdx_(startIdx),
             source_(source),
@@ -85,7 +86,7 @@ public:
         return !(*this == other);
     }
 
-    Segment operator*() const {    
+    Segment<T> operator*() const {    
         if (iterLogicState_ == IterLogicalState::HERE) {
 
             // Note: BreakIterator.isBoundary() is a stateful operation. It resets the position in the
@@ -108,7 +109,7 @@ public:
             iterLogicState_ = IterLogicalState::FORWARDS;
         }
 
-        Segment s(startIdx_, limitIdx_, ruleStatus_, source_);
+        Segment<T> s(startIdx_, limitIdx_, ruleStatus_, source_);
         return s;
     }
 
@@ -228,7 +229,7 @@ private:
     mutable int32_t startIdx_;
     mutable int32_t limitIdx_;
     mutable int32_t ruleStatus_;
-    std::u16string_view source_;
+    T source_;
     std::unique_ptr<BreakIterator> breakIter_;
     mutable IterLogicalState iterLogicState_;
 

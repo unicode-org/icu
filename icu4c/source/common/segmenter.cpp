@@ -12,18 +12,19 @@ namespace segmenter {
 // Segmenter
 // ---------------------------------------------
 
-std::unique_ptr<Segments> Segmenter::segment(std::u16string_view /*s*/, UErrorCode &errorCode) {
+template<>
+std::unique_ptr<Segments<std::u16string_view>> Segmenter<std::u16string_view>::segment(std::u16string_view /*s*/, UErrorCode &errorCode) {
     if (U_SUCCESS(errorCode)) {
         errorCode = U_UNSUPPORTED_ERROR;
     }
     return nullptr;
 }
 
-std::unique_ptr<SegmentsUTF8> Segmenter::segment(StringPiece /*s*/, UErrorCode &errorCode) {
+template<>
+std::unique_ptr<Segments<std::string_view>> Segmenter<std::string_view>::segment(std::string_view /*s*/, UErrorCode &errorCode) {
     if (U_SUCCESS(errorCode)) {
         errorCode = U_UNSUPPORTED_ERROR;
     }
-
     return nullptr;
 }
 

@@ -33,7 +33,7 @@ class U_COMMON_API_CLASS RuleBasedSegmenterBuilder;
 // ---------------------------------------------
 
 template <typename T>
-class U_COMMON_API_CLASS RuleBasedSegmenter : public Segmenter {
+class U_COMMON_API_CLASS RuleBasedSegmenter : public Segmenter<T> {
 
 public:
     ~RuleBasedSegmenter() override {
@@ -52,10 +52,18 @@ public:
         return *this;
     }
 
-    std::unique_ptr<Segments> segment(T s, UErrorCode & /*errorCode*/) override {
+    std::unique_ptr<Segments<T>> segment(T s, UErrorCode & /*errorCode*/) override {
         SegmentsImpl<T> segments((*breakIterPrototype_), s);
         std::unique_ptr<SegmentsImpl<T>> segmentsPtr = std::make_unique<SegmentsImpl<T>>(std::move(segments));
         return segmentsPtr;
+    }
+
+    std::unique_ptr<SegmentsUTF8> segment(StringPiece /*s*/, UErrorCode &errorCode) {
+        if (U_SUCCESS(errorCode)) {
+            errorCode = U_UNSUPPORTED_ERROR;
+        }
+
+        return nullptr;
     }
 
 private:

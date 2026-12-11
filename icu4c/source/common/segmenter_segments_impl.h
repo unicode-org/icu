@@ -45,13 +45,13 @@ U_NAMESPACE_BEGIN
 namespace segmenter {
 
 template<typename T>
-class SegmentsImpl : public Segments {
+class SegmentsImpl : public Segments<T> {
 public:
     bool isBoundary(int32_t i) override {
         return breakIterPrototype_->clone()->isBoundary(i);
     }
 
-    Segment segmentAt(int32_t i, UErrorCode &errorCode) override {
+    Segment<T> segmentAt(int32_t i, UErrorCode &errorCode) override {
         auto breakIter = breakIterPrototype_->clone();
         int32_t start;
         int32_t limit;
@@ -59,7 +59,7 @@ public:
 
         if (i < 0 || i >= static_cast<int32_t>(source_.length())) {
             errorCode = U_INDEX_OUTOFBOUNDS_ERROR;
-            return Segment::emptySegment();
+            return Segment<T>::emptySegment();
         }
 
         bool isBoundary = breakIter->isBoundary(i);
@@ -79,7 +79,7 @@ public:
 
         if (start == BreakIterator::DONE || limit == BreakIterator::DONE) {
             errorCode = U_INTERNAL_PROGRAM_ERROR;
-            return Segment::emptySegment();
+            return Segment<T>::emptySegment();
         }
 
         Segment s(start, limit, ruleStatus, source_);
@@ -87,18 +87,18 @@ public:
         return s;
     }
 
-    SegmentIterator segmentsFrom(int32_t i) override {
+    SegmentIterator<T> segmentsFrom(int32_t i) override {
         auto breakIter = std::unique_ptr<BreakIterator>(breakIterPrototype_->clone());
-        SegmentIterator segIter(std::move(breakIter), i, source_);
+        SegmentIterator<T> segIter(std::move(breakIter), i, source_);
 
         return segIter;
     }
 
-    SegmentIterator begin() override {
+    SegmentIterator<T> begin() override {
         return segmentsFrom(0);
     }
     
-    SegmentIterator end() override {
+    SegmentIterator<T> end() override {
         return segmentsFrom(this->source_.length());
     }
 
