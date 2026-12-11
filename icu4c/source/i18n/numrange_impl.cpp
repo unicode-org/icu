@@ -381,7 +381,7 @@ void NumberRangeFormatterImpl::formatRange(UFormattedNumberRangeData& data,
             if (!PatternProps::isWhiteSpace(string.charAt(UPRV_INDEX_1))) {
                 lengthInfix += string.insertCodePoint(UPRV_INDEX_1, u'\u0020', kUndefinedField, status);
             }
-            if (!PatternProps::isWhiteSpace(string.charAt(UPRV_INDEX_2 - 1))) {
+            if (U_SUCCESS(status) && !PatternProps::isWhiteSpace(string.charAt(UPRV_INDEX_2 - 1))) {
                 lengthInfix += string.insertCodePoint(UPRV_INDEX_2, u'\u0020', kUndefinedField, status);
             }
         }

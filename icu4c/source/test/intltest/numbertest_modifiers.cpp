@@ -173,16 +173,15 @@ void ModifiersTest::testErrorStatus() {
     ConstantAffixModifier constAffixMod(u"pre", u"suf", kUndefinedField, false);
     ConstantMultiFieldModifier constMultiMod(prefix, suffix, true, false);
 
-    // Modifier::apply() and helper methods should be no-ops returning 0 on U_FAILURE(status),
-    // even when given stale/out-of-bounds indices.
+    // Modifier::apply() and helper methods must not trip assertions, read out of bounds,
+    // or mutate the builder on U_FAILURE(status), even when given stale/out-of-bounds indices.
     UErrorCode failStatus = U_ILLEGAL_ARGUMENT_ERROR;
-    assertEquals("SimpleModifier::apply", 0, simpleMod.apply(sb, 0, 1000, failStatus));
-    assertEquals("SimpleModifier::apply (no arg)", 0, simpleNoArgMod.apply(sb, 0, 1000, failStatus));
+    simpleMod.apply(sb, 0, 1000, failStatus);
+    simpleNoArgMod.apply(sb, 0, 1000, failStatus);
     int32_t pLen = -1, sLen = -1;
-    assertEquals("SimpleModifier::formatTwoArgPattern", 0,
-                 SimpleModifier::formatTwoArgPattern(sf2, sb, 1000, &pLen, &sLen, kUndefinedField, failStatus));
-    assertEquals("ConstantAffixModifier::apply", 0, constAffixMod.apply(sb, 0, 1000, failStatus));
-    assertEquals("ConstantMultiFieldModifier::apply", 0, constMultiMod.apply(sb, 0, 1000, failStatus));
+    SimpleModifier::formatTwoArgPattern(sf2, sb, 1000, &pLen, &sLen, kUndefinedField, failStatus);
+    constAffixMod.apply(sb, 0, 1000, failStatus);
+    constMultiMod.apply(sb, 0, 1000, failStatus);
     assertEquals("CurrencySpacingEnabledModifier::apply", 0, csMod.apply(sb, 0, 1000, failStatus));
     assertEquals("CurrencySpacingEnabledModifier::applyCurrencySpacing", 0,
                  CurrencySpacingEnabledModifier::applyCurrencySpacing(

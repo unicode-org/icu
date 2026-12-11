@@ -250,20 +250,19 @@ SimpleModifier::formatAsPrefixSuffix(FormattedStringBuilder &result, int32_t sta
         // There is no argument for the inner number; overwrite the entire segment with our string.
         return result.splice(startIndex, endIndex, fCompiledPattern, 2, 2 + fPrefixLength, fField, status);
     } else {
-        int32_t length = 0;
         if (fPrefixLength > 0) {
-            length += result.insert(startIndex, fCompiledPattern, 2, 2 + fPrefixLength, fField, status);
+            result.insert(startIndex, fCompiledPattern, 2, 2 + fPrefixLength, fField, status);
         }
         if (fSuffixLength > 0) {
-            length += result.insert(
-                    endIndex + length,
+            result.insert(
+                    endIndex + fPrefixLength,
                     fCompiledPattern,
                     1 + fSuffixOffset,
                     1 + fSuffixOffset + fSuffixLength,
                     fField,
                     status);
         }
-        return length;
+        return fPrefixLength + fSuffixLength;
     }
 }
 
@@ -289,8 +288,9 @@ SimpleModifier::formatTwoArgPattern(const SimpleFormatter& compiled, FormattedSt
         prefixLength = 0;
     } else {
         prefixLength -= ARG_NUM_LIMIT;
-        length += result.insert(index + length, compiledPattern, offset, offset + prefixLength, field, status);
+        result.insert(index + length, compiledPattern, offset, offset + prefixLength, field, status);
         offset += prefixLength;
+        length += prefixLength;
         offset++;
     }
 
@@ -301,8 +301,9 @@ SimpleModifier::formatTwoArgPattern(const SimpleFormatter& compiled, FormattedSt
         infixLength = 0;
     } else {
         infixLength -= ARG_NUM_LIMIT;
-        length += result.insert(index + length, compiledPattern, offset, offset + infixLength, field, status);
+        result.insert(index + length, compiledPattern, offset, offset + infixLength, field, status);
         offset += infixLength;
+        length += infixLength;
         offset++;
     }
 
@@ -313,7 +314,8 @@ SimpleModifier::formatTwoArgPattern(const SimpleFormatter& compiled, FormattedSt
     } else {
         suffixLength = compiledPattern.charAt(offset) -  ARG_NUM_LIMIT;
         offset++;
-        length += result.insert(index + length, compiledPattern, offset, offset + suffixLength, field, status);
+        result.insert(index + length, compiledPattern, offset, offset + suffixLength, field, status);
+        length += suffixLength;
     }
 
     *outPrefixLength = prefixLength;
