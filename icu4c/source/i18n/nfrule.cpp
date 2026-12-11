@@ -817,8 +817,14 @@ NFRule::doFormat(int64_t number, UnicodeString& toInsertInto, int32_t pos, int32
         if (pluralRuleEnd < ruleText.length() - 1) {
             toInsertInto.insert(pos, ruleText.tempSubString(pluralRuleEnd + 2));
         }
-        toInsertInto.insert(pos,
-            rulePatternFormat->format(static_cast<int32_t>(number / util64_pow(radix, exponent)), status));
+        // Pass the full int64_t quotient. Casting it to int32_t selected the wrong
+        // plural form and printed the wrong number for quotients outside int32_t.
+        // Divide by the signed divisor: util64_pow() returns uint64_t, and dividing
+        // a negative number by it is an unsigned division.
+        UnicodeString pluralText;
+        FieldPosition fpos(FieldPosition::DONT_CARE);
+        rulePatternFormat->format(Formattable(number / getDivisor()), pluralText, fpos, status);
+        toInsertInto.insert(pos, pluralText);
         if (pluralRuleStart > 0) {
             toInsertInto.insert(pos, ruleText.tempSubString(0, pluralRuleStart));
         }
@@ -872,7 +878,16 @@ NFRule::doFormat(double number, UnicodeString& toInsertInto, int32_t pos, int32_
         else {
             pluralVal = pluralVal / util64_pow(radix, exponent);
         }
-        toInsertInto.insert(pos, rulePatternFormat->format(static_cast<int32_t>(pluralVal), status));
+        // Truncate toward zero like the former int32_t cast, but keep the value as a
+        // double: converting a double outside the int32_t range to int32_t is undefined.
+        double pluralQuotient = uprv_trunc(pluralVal);
+        if (pluralQuotient == 0) {
+            pluralQuotient = 0; // -0.0 would be formatted as "-0"
+        }
+        UnicodeString pluralText;
+        FieldPosition fpos(FieldPosition::DONT_CARE);
+        rulePatternFormat->format(Formattable(pluralQuotient), pluralText, fpos, status);
+        toInsertInto.insert(pos, pluralText);
         if (pluralRuleStart > 0) {
             toInsertInto.insert(pos, ruleText.tempSubString(0, pluralRuleStart));
         }
