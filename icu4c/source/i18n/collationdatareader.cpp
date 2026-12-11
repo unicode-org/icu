@@ -102,6 +102,27 @@ CollationDataReader::read(const CollationTailoring *base, const uint8_t *inBytes
         return;
     }
 
+    // Validate serialized byte-offset indexes before any pointer arithmetic.
+    int32_t lastOffsetIndex = indexesLength - 1;
+    if(lastOffsetIndex > IX_TOTAL_SIZE) {
+        lastOffsetIndex = IX_TOTAL_SIZE;
+    }
+    if(lastOffsetIndex >= IX_REORDER_CODES_OFFSET) {
+        int32_t prev = getIndex(inIndexes, indexesLength, IX_REORDER_CODES_OFFSET);
+        if(prev < 0 || (0 <= inLength && prev > inLength)) {
+            errorCode = U_INVALID_FORMAT_ERROR;
+            return;
+        }
+        for(int32_t i = IX_REORDER_CODES_OFFSET + 1; i <= lastOffsetIndex; ++i) {
+            int32_t cur = getIndex(inIndexes, indexesLength, i);
+            if(cur < prev || (0 <= inLength && cur > inLength)) {
+                errorCode = U_INVALID_FORMAT_ERROR;
+                return;
+            }
+            prev = cur;
+        }
+    }
+
     const CollationData *baseData = base == nullptr ? nullptr : base->data;
     const int32_t *reorderCodes = nullptr;
     int32_t reorderCodesLength = 0;
