@@ -315,6 +315,7 @@ class NumberFormatTest: public CalendarTimeZoneTest {
     void Test22088_Ethiopic();
     void Test22983_LongFraction();
     void TestParseCurrencyLongLocale();
+    void TestNumberingSystemCacheCollision();
 
  private:
     UBool testFormattableAsUFormattable(const char *file, int line, Formattable &f);
