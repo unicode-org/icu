@@ -32,6 +32,10 @@ License & terms of use: http://www.unicode.org/copyright.html
 
     `sudo apt-get install doxygen`
 
+    On Linux with openSUSE package management,
+
+    `sudo zypper install doxygen`
+
     Or, to install manually
     1.  To update Doxygen, first [download binary or source release
         here](https://www.doxygen.nl/download.html)

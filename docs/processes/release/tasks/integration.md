@@ -193,7 +193,10 @@ rule strings.
 The file syntax is nicer with hjson rather than json.
 
 ```sh
+# Debian/Ubuntu
 sudo apt install python3-pip
+# openSUSE
+sudo zypper install python3-pip
 pip3 install hjson
 ```
 

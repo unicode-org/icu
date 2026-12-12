@@ -122,6 +122,12 @@ OSS-Fuzz project downloaded in a local git client.
     ```
     sudo apt install docker
     ```
+
+    Install Docker (openSUSE):
+
+    ```
+    sudo zypper install docker
+    ```
 2.  Download OSS-Fuzz, switch into directory oss-fuzz/
 
     In a git client directory, download the fuzzer system.
