@@ -82,7 +82,7 @@ public:
             return Segment<T>::emptySegment();
         }
 
-        Segment s(start, limit, ruleStatus, source_);
+        Segment<T> s(start, limit, ruleStatus, source_);
 
         return s;
     }
@@ -114,19 +114,56 @@ private:
 
     SegmentsImpl(const BreakIterator & breakIter, T source) :
             source_(source) {
-
-        // TODO: check type and use appropriate method for UTF-8 vs. UTF-16
-        // construction of UnicodeString
-        UnicodeString tmpSource(UnicodeString::readOnlyAlias(source));
-
         breakIterPrototype_ = std::unique_ptr<BreakIterator>(breakIter.clone());
-        breakIterPrototype_->setText(tmpSource);
+        setSourceStringInBreakIter(breakIterPrototype_, source_);
     }
+
+    // extracted the string-specific functionality into a single method so that
+    // template specialization can happen on this one single method
+    // per string type / code unit length rather than potentially having to
+    // write the full class's worth of methods for each string type / code unit
+    // despite a lot of duplicate code
+    void setSourceStringInBreakIter(std::unique_ptr<BreakIterator> & breakIter, T source);
 
     T source_;
     std::unique_ptr<BreakIterator> breakIterPrototype_;
 
 };
+
+//---------------------------------------------
+//
+// std::u16string_view specialization
+//
+//---------------------------------------------
+
+// TODO: annotate with U_COMMON_API if necessary
+
+template<>
+inline void SegmentsImpl<std::u16string_view>::setSourceStringInBreakIter(std::unique_ptr<BreakIterator> & breakIter, std::u16string_view source) {
+    UnicodeString tmpSource(UnicodeString::readOnlyAlias(source));
+    breakIter->setText(tmpSource);
+}
+
+//---------------------------------------------
+//
+// std::string_view specialization
+//
+//---------------------------------------------
+
+// TODO: annotate with U_COMMON_API if necessary
+
+template<>
+inline void SegmentsImpl<std::string_view>::setSourceStringInBreakIter(std::unique_ptr<BreakIterator> & breakIter, std::string_view source) {
+    UErrorCode errorCode = U_ZERO_ERROR;
+    icu::StringPiece sp(source);  // implicit from std::string_view
+
+    UText ut = UTEXT_INITIALIZER;
+    // StringPiece::data() may be nullptr when empty, while utext_openUTF8 requires non-null s.
+    const char* data = sp.empty() ? "" : sp.data();
+    utext_openUTF8(&ut, data, sp.size(), &errorCode);
+    breakIter->setText(&ut, errorCode);
+    utext_close(&ut);  // Safe: setText() shallow-clones ut; underlying sv buffer must stay alive
+}
 
 }  // namespace segmenter
 

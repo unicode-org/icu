@@ -84,11 +84,11 @@ public:
        return ruleStatus_;
     }
 
-    std::u16string_view getSource() {
+    T getSource() {
        return source_.substr(start_, (limit_ - start_));
     }
 
-    std::u16string_view getSubstr() {
+    T getSubstr() {
        return source_.substr(start_, (limit_ - start_));
     }
 
@@ -101,8 +101,37 @@ private:
     const int32_t start_;
     const int32_t limit_;
     const int32_t ruleStatus_;
-    const std::u16string_view source_;
+    const T source_;
 };
+
+//---------------------------------------------
+//
+// std::u16string_view specialization
+//
+//---------------------------------------------
+
+template<>
+inline Segment<std::u16string_view>::Segment() :
+        start_(BreakIterator::DONE),
+        limit_(BreakIterator::DONE),
+        ruleStatus_(-1),
+        source_(u"") {
+}
+
+
+//---------------------------------------------
+//
+// std::string_view specialization
+//
+//---------------------------------------------
+
+template<>
+inline Segment<std::string_view>::Segment() :
+        start_(BreakIterator::DONE),
+        limit_(BreakIterator::DONE),
+        ruleStatus_(-1),
+        source_("") {
+}
 
 // ---------------------------------------------
 // Segments
