@@ -13,14 +13,14 @@ class ColorLogFormatter(logging.Formatter):
 
   # https://en.wikipedia.org/wiki/ANSI_escape_code#Select_Graphic_Rendition_parameters
   _COLOR_CODES = {
-      logging.CRITICAL: '\x1b[1;95m',  # bold ; bright magenta
-      logging.ERROR: '\x1b[91m',  # bright red
-      logging.WARNING: '\x1b[93m',  # bright yellow
-      logging.INFO: '\x1b[32m',  # green
-      logging.DEBUG: '\x1b[90m',  # dark gray
+      logging.CRITICAL: "\x1b[1;95m",  # bold ; bright magenta
+      logging.ERROR: "\x1b[91m",  # bright red
+      logging.WARNING: "\x1b[93m",  # bright yellow
+      logging.INFO: "\x1b[32m",  # green
+      logging.DEBUG: "\x1b[90m",  # dark gray
   }
 
-  _RESET_CODE = '\x1b[m'
+  _RESET_CODE = "\x1b[m"
 
   def __init__(self, *args, **kwargs):  # type: ignore
     super().__init__(*args, **kwargs)  # type: ignore
@@ -33,8 +33,8 @@ class ColorLogFormatter(logging.Formatter):
 
 def init_logging(
     logfile_name: pathlib.Path | None = None,
-    console_level: str = 'info',
-    color: bool = True
+    console_level: str = "info",
+    color: bool = True,
 ):
   """Configure logging."""
   logger = logging.getLogger()
@@ -43,28 +43,28 @@ def init_logging(
 
   # Console handler
   console_handler = logging.StreamHandler(sys.stdout)
-  console_level = console_level or 'info'
+  console_level = console_level or "info"
   console_handler.setLevel(console_level.upper())
   global _head_attr, _head_reset
   if color:
     console_formatter: logging.Formatter = ColorLogFormatter(
-        fmt='%(color_on)s[%(levelname)s]%(color_off)s %(message)s'
+        fmt="%(color_on)s[%(levelname)s]%(color_off)s %(message)s"
     )
-    _head_attr = '\x1b[93;44m'  # fg:yellow, bg:blue
-    _head_reset = '\x1b[m'
+    _head_attr = "\x1b[93;44m"  # fg:yellow, bg:blue
+    _head_reset = "\x1b[m"
   else:
-    console_formatter = logging.Formatter(fmt='[%(levelname)s] %(message)s')
-    _head_attr = ''
-    _head_reset = ''
+    console_formatter = logging.Formatter(fmt="[%(levelname)s] %(message)s")
+    _head_attr = ""
+    _head_reset = ""
   console_handler.setFormatter(console_formatter)
   logger.addHandler(console_handler)
 
   if logfile_name:
     # Log file handler
-    logfile_handler = logging.FileHandler(logfile_name, encoding='utf-8')
+    logfile_handler = logging.FileHandler(logfile_name, encoding="utf-8")
     logfile_handler.setLevel(logging.DEBUG)
     logfile_formatter = logging.Formatter(
-        '%(asctime)s [%(levelname)s] %(message)s'
+        "%(asctime)s [%(levelname)s] %(message)s"
     )
     logfile_handler.setFormatter(logfile_formatter)
     logger.addHandler(logfile_handler)
@@ -95,6 +95,7 @@ def debug(msg: str) -> None:
   """Log a message with severity `DEBUG`."""
   logging.debug(msg)
 
+
 # The width and color attributes of a title / subtitle
 # For example:
 # *----------------------------------*
@@ -103,23 +104,23 @@ def debug(msg: str) -> None:
 # and
 # -------[ This is a subtitle ]-------
 _WIDTH: int = 70
-_head_attr = '\x1b[93;44m'  # fg:yellow, bg:blue
-_head_reset = '\x1b[m'
+_head_attr = "\x1b[93;44m"  # fg:yellow, bg:blue
+_head_reset = "\x1b[m"
 
 
 def title(text: str) -> None:
   """Log a message with severity `DEBUG`."""
   width = max(len(text) + 2, _WIDTH)
-  logging.info('%s┌%s┐%s', _head_attr, ''.center(width, '─'), _head_reset)
-  logging.info('%s│%s│%s', _head_attr, text.center(width, ' '), _head_reset)
-  logging.info('%s└%s┘%s', _head_attr, ''.center(width, '─'), _head_reset)
+  logging.info("%s┌%s┐%s", _head_attr, "".center(width, "─"), _head_reset)
+  logging.info("%s│%s│%s", _head_attr, text.center(width, " "), _head_reset)
+  logging.info("%s└%s┘%s", _head_attr, "".center(width, "─"), _head_reset)
 
 
-def subtitle(text: str, pre: str = '[', post: str = ']') -> None:
+def subtitle(text: str, pre: str = "[", post: str = "]") -> None:
   """Log a message with severity `DEBUG`."""
-  text = pre + ' ' + text + ' ' + post
-  logging.info('%s%s%s', _head_attr, text.center(_WIDTH + 2, '─'), _head_reset)
+  text = pre + " " + text + " " + post
+  logging.info("%s%s%s", _head_attr, text.center(_WIDTH + 2, "─"), _head_reset)
 
 
 def separator():
-  logging.info('%s%s%s', _head_attr, ''.center(_WIDTH + 2, '─'), _head_reset)
+  logging.info("%s%s%s", _head_attr, "".center(_WIDTH + 2, "─"), _head_reset)
