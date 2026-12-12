@@ -426,7 +426,7 @@ int32_t CurrencySpacingEnabledModifier::apply(FormattedStringBuilder &output, in
             kUndefinedField,
             status);
     }
-    if (U_SUCCESS(status) && rightIndex - leftIndex > 0 && !fBeforeSuffixUnicodeSet.isBogus() &&
+    if (rightIndex - leftIndex > 0 && !fBeforeSuffixUnicodeSet.isBogus() &&
         fBeforeSuffixUnicodeSet.contains(output.codePointBefore(rightIndex))) {
         // TODO: Should we use the CURRENCY field here?
         length += output.insert(
@@ -447,7 +447,6 @@ CurrencySpacingEnabledModifier::applyCurrencySpacing(FormattedStringBuilder &out
                                                      int32_t suffixLen,
                                                      const DecimalFormatSymbols &symbols,
                                                      UErrorCode &status) {
-    if (U_FAILURE(status)) { return 0; }
     int length = 0;
     bool hasPrefix = (prefixLen > 0);
     bool hasSuffix = (suffixLen > 0);
