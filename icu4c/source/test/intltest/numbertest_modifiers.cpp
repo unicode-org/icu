@@ -20,6 +20,7 @@ void ModifiersTest::runIndexedTest(int32_t index, UBool exec, const char *&name,
         TESTCASE_AUTO(testConstantMultiFieldModifier);
         TESTCASE_AUTO(testSimpleModifier);
         TESTCASE_AUTO(testCurrencySpacingEnabledModifier);
+        TESTCASE_AUTO(testErrorStatus);
     TESTCASE_AUTO_END;
 }
 
@@ -144,6 +145,49 @@ void ModifiersTest::testCurrencySpacingEnabledModifier() {
     assertSuccess("Spot 12", status);
     assertModifierEquals(mod3, 3, true, u"USD|\u00A0XYZ", u"$$$nn$$$", status);
     assertSuccess("Spot 13", status);
+}
+
+void ModifiersTest::testErrorStatus() {
+    IcuTestErrorCode status(*this, "testErrorStatus");
+    DecimalFormatSymbols symbols(Locale("en"), status);
+    if (status.errIfFailureAndReset("DecimalFormatSymbols")) {
+        return;
+    }
+
+    FormattedStringBuilder sb;
+    sb.append(u"123", {UFIELD_CATEGORY_NUMBER, UNUM_INTEGER_FIELD}, status);
+    FormattedStringBuilder prefix;
+    prefix.append(u"USD", {UFIELD_CATEGORY_NUMBER, UNUM_CURRENCY_FIELD}, status);
+    FormattedStringBuilder suffix;
+    suffix.append(u"XYZ", {UFIELD_CATEGORY_NUMBER, UNUM_CURRENCY_FIELD}, status);
+    SimpleFormatter sf1(u"每秒{0}米", 1, 1, status);
+    SimpleFormatter sf0(u"noarg", 0, 0, status);
+    SimpleFormatter sf2(u"{0}–{1}", 2, 2, status);
+    CurrencySpacingEnabledModifier csMod(prefix, suffix, false, true, symbols, status);
+    if (status.errIfFailureAndReset("Setup")) {
+        return;
+    }
+
+    SimpleModifier simpleMod(sf1, kUndefinedField, false);
+    SimpleModifier simpleNoArgMod(sf0, kUndefinedField, false);
+    ConstantAffixModifier constAffixMod(u"pre", u"suf", kUndefinedField, false);
+    ConstantMultiFieldModifier constMultiMod(prefix, suffix, true, false);
+
+    // Modifier::apply() and helper methods must not trip assertions, read out of bounds,
+    // or mutate the builder on U_FAILURE(status), even when given stale/out-of-bounds indices.
+    UErrorCode failStatus = U_ILLEGAL_ARGUMENT_ERROR;
+    simpleMod.apply(sb, 0, 1000, failStatus);
+    simpleNoArgMod.apply(sb, 0, 1000, failStatus);
+    int32_t pLen = -1, sLen = -1;
+    SimpleModifier::formatTwoArgPattern(sf2, sb, 1000, &pLen, &sLen, kUndefinedField, failStatus);
+    constAffixMod.apply(sb, 0, 1000, failStatus);
+    constMultiMod.apply(sb, 0, 1000, failStatus);
+    assertEquals("CurrencySpacingEnabledModifier::apply", 0, csMod.apply(sb, 0, 1000, failStatus));
+    assertEquals("CurrencySpacingEnabledModifier::applyCurrencySpacing", 0,
+                 CurrencySpacingEnabledModifier::applyCurrencySpacing(
+                         sb, 0, 3, 1000, 3, symbols, failStatus));
+    assertEquals("Status unchanged", U_ILLEGAL_ARGUMENT_ERROR, failStatus);
+    assertEquals("Builder content unchanged", u"123", sb.toUnicodeString());
 }
 
 void ModifiersTest::assertModifierEquals(const Modifier &mod, int32_t expectedPrefixLength,

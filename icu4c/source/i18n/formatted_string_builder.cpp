@@ -262,15 +262,15 @@ void FormattedStringBuilder::writeTerminator(UErrorCode& status) {
 }
 
 int32_t FormattedStringBuilder::prepareForInsert(int32_t index, int32_t count, UErrorCode &status) {
+    if (U_FAILURE(status)) {
+        return -1;
+    }
     U_ASSERT(index >= 0);
     U_ASSERT(index <= fLength);
     U_ASSERT(count >= 0);
     U_ASSERT(fZero >= 0);
     U_ASSERT(fLength >= 0);
     U_ASSERT(getCapacity() - fZero >= fLength);
-    if (U_FAILURE(status)) {
-        return count;
-    }
     if (index == 0 && fZero - count >= 0) {
         // Append to start
         fZero -= count;

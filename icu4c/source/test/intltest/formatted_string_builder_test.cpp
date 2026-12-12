@@ -23,6 +23,7 @@ class FormattedStringBuilderTest : public IntlTest {
     void testUnlimitedCapacity();
     void testCodePoints();
     void testInsertOverflow();
+    void testErrorStatus();
 
     void runIndexedTest(int32_t index, UBool exec, const char *&name, char *par = nullptr) override;
 
@@ -52,6 +53,7 @@ void FormattedStringBuilderTest::runIndexedTest(int32_t index, UBool exec, const
         TESTCASE_AUTO(testUnlimitedCapacity);
         TESTCASE_AUTO(testCodePoints);
         TESTCASE_AUTO(testInsertOverflow);
+        TESTCASE_AUTO(testErrorStatus);
     TESTCASE_AUTO_END;
 }
 
@@ -366,6 +368,35 @@ void FormattedStringBuilderTest::testInsertOverflow() {
     assertEquals(
         "insert() long UnicodeString should not crash but return "
         "U_INPUT_TOO_LONG_ERROR", U_INPUT_TOO_LONG_ERROR, status);
+}
+
+void FormattedStringBuilderTest::testErrorStatus() {
+    UErrorCode status = U_ZERO_ERROR;
+    FormattedStringBuilder sb;
+    sb.append(u"abc", kUndefinedField, status);
+    assertSuccess("Setup sb", status);
+    FormattedStringBuilder other;
+    other.append(u"xyz", kUndefinedField, status);
+    assertSuccess("Setup other", status);
+
+    // Operations with a failed UErrorCode (even with stale/out-of-bounds indices) must not
+    // trip bounds assertions or mutate the builder.
+    UErrorCode failStatus = U_ILLEGAL_ARGUMENT_ERROR;
+    sb.insertCodePoint(0, u'X', kUndefinedField, failStatus);
+    sb.insertCodePoint(1000, u'X', kUndefinedField, failStatus);
+    sb.insertCodePoint(-1, u'X', kUndefinedField, failStatus);
+    sb.insert(0, u"def", kUndefinedField, failStatus);
+    sb.insert(0, u"def", 0, 3, kUndefinedField, failStatus);
+    sb.insert(1000, u"def", 0, 3, kUndefinedField, failStatus);
+    sb.splice(0, 1, u"def", 0, 3, kUndefinedField, failStatus);
+    sb.splice(0, 3, u"d", 0, 1, kUndefinedField, failStatus);
+    sb.splice(1000, 1001, u"def", 0, 3, kUndefinedField, failStatus);
+    sb.insert(0, other, failStatus);
+    sb.insert(1000, other, failStatus);
+    sb.append(other, failStatus);
+    sb.writeTerminator(failStatus);
+    assertEquals("Status unchanged", U_ILLEGAL_ARGUMENT_ERROR, failStatus);
+    assertEqualsImpl(u"abc", sb);
 }
 
 void FormattedStringBuilderTest::assertEqualsImpl(const UnicodeString &a, const FormattedStringBuilder &b) {

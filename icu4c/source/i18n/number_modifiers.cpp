@@ -414,6 +414,7 @@ CurrencySpacingEnabledModifier::CurrencySpacingEnabledModifier(const FormattedSt
 
 int32_t CurrencySpacingEnabledModifier::apply(FormattedStringBuilder &output, int leftIndex, int rightIndex,
                                               UErrorCode &status) const {
+    if (U_FAILURE(status)) { return 0; }
     // Currency spacing logic
     int length = 0;
     if (rightIndex - leftIndex > 0 && !fAfterPrefixUnicodeSet.isBogus() &&
@@ -464,6 +465,7 @@ CurrencySpacingEnabledModifier::applyCurrencySpacingAffix(FormattedStringBuilder
                                                           EAffix affix,
                                                           const DecimalFormatSymbols &symbols,
                                                           UErrorCode &status) {
+    if (U_FAILURE(status)) { return 0; }
     // NOTE: For prefix, output.fieldAt(index-1) gets the last field type in the prefix.
     // This works even if the last code point in the prefix is 2 code units because the
     // field value gets populated to both indices in the field array.
