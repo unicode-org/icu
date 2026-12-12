@@ -12,6 +12,11 @@
 #include "unicode/segmenter_localized.h"
 #include "unicode/segmenter_segment_iter.h"
 
+
+
+#include <iostream>
+
+
 //---------------------------------------------
 //
 // runIndexedTest
@@ -261,7 +266,7 @@ void SegmentIterUtf8Test::testRuleStatus() {
         }
     }
 
-    std::vector<std::string_view> expWords{"Portez", "ce", "vieux", "whisky", "a", "juge", "blond", "qui", "fume"};
+    std::vector<std::string_view> expWords{"Portez", "ce", "vieux", "whisky", "au", "juge", "blond", "qui", "fume"};
     assertTrue( "segmented word strings", words == expWords);
 
     // non words
@@ -290,7 +295,7 @@ void SegmentIterUtf8Test::testRuleStatus() {
         }
     }
 
-    std::vector<std::string_view> expWordsBackward{"fume", "qui", "blond", "juge", "a", "whisky", "vieux", "ce",
+    std::vector<std::string_view> expWordsBackward{"fume", "qui", "blond", "juge", "au", "whisky", "vieux", "ce",
                                 "Portez"};
     assertTrue( "segmented word strings backwards", wordsBackward == expWordsBackward);
 }

@@ -13,7 +13,6 @@
 #include "unicode/segmenter_segment_iter.h"
 #include "segmenter_segments_test.h"
 
-#include <iostream>
 #include <memory>
 
 //---------------------------------------------
@@ -101,10 +100,10 @@ void SegmentsTest::testMoveConstructor() {
 
     auto segments2 = segmenter2.segment(u"Kühlschränke kühlen Getränke", errorCode);
     errorCode.errIfFailureAndReset();
-    assertTrue( "Index 0  is a boundary",     segments1->isBoundary(0));
-    assertFalse("Index 1  is not a boundary", segments1->isBoundary(1));
-    assertFalse("Index 2  is not a boundary", segments1->isBoundary(2));
-    assertTrue( "Index 12 is a boundary",     segments1->isBoundary(12));
+    assertTrue( "Index 0  is a boundary",     segments2->isBoundary(0));
+    assertFalse("Index 1  is not a boundary", segments2->isBoundary(1));
+    assertFalse("Index 2  is not a boundary", segments2->isBoundary(2));
+    assertTrue( "Index 12 is a boundary",     segments2->isBoundary(12));
 }
 
 void SegmentsTest::testMoveAssignment() {

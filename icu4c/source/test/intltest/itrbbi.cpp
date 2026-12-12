@@ -27,6 +27,7 @@
 #include "segmenter_segments_test.h"
 #include "segmenter_segments_utf8_test.h"
 #include "segmenter_segment_iter_test.h"
+#include "segmenter_segment_iter_utf8_test.h"
 
 
 void IntlTestRBBI::runIndexedTest( int32_t index, UBool exec, const char* &name, char* par )
@@ -44,6 +45,7 @@ void IntlTestRBBI::runIndexedTest( int32_t index, UBool exec, const char* &name,
     TESTCASE_AUTO_CLASS(SegmentsTest);
     TESTCASE_AUTO_CLASS(SegmentsUtf8Test);
     TESTCASE_AUTO_CLASS(SegmentIterTest);
+    TESTCASE_AUTO_CLASS(SegmentIterUtf8Test);
     TESTCASE_AUTO_END;
 }
 

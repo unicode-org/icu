@@ -13,7 +13,6 @@
 #include "unicode/segmenter_segment_iter.h"
 #include "segmenter_segments_utf8_test.h"
 
-#include <iostream>
 #include <memory>
 
 //---------------------------------------------
@@ -94,17 +93,17 @@ void SegmentsUtf8Test::testMoveConstructor() {
     errorCode.errIfFailureAndReset();
     assertTrue( "Index 0  is a boundary",     segments1->isBoundary(0));
     assertFalse("Index 1  is not a boundary", segments1->isBoundary(1));
-    assertFalse("Index 2  is not a boundary", segments1->isBoundary(2));
-    assertTrue( "Index 12 is a boundary",     segments1->isBoundary(12));
+    assertFalse("Index 3  is not a boundary", segments1->isBoundary(3));
+    assertTrue( "Index 14 is a boundary",     segments1->isBoundary(14));
 
     auto segmenter2(std::move(segmenter1));
 
     auto segments2 = segmenter2.segment("Kühlschränke kühlen Getränke", errorCode);
     errorCode.errIfFailureAndReset();
-    assertTrue( "Index 0  is a boundary",     segments1->isBoundary(0));
-    assertFalse("Index 1  is not a boundary", segments1->isBoundary(1));
-    assertFalse("Index 2  is not a boundary", segments1->isBoundary(2));
-    assertTrue( "Index 12 is a boundary",     segments1->isBoundary(12));
+    assertTrue( "Index 0  is a boundary",     segments2->isBoundary(0));
+    assertFalse("Index 1  is not a boundary", segments2->isBoundary(1));
+    assertFalse("Index 3  is not a boundary", segments2->isBoundary(3));
+    assertTrue( "Index 14 is a boundary",     segments2->isBoundary(14));
 }
 
 void SegmentsUtf8Test::testMoveAssignment() {
@@ -118,8 +117,8 @@ void SegmentsUtf8Test::testMoveAssignment() {
     errorCode.errIfFailureAndReset();
     assertTrue( "Index 0  is a boundary",     segments1->isBoundary(0));
     assertFalse("Index 1  is not a boundary", segments1->isBoundary(1));
-    assertFalse("Index 2  is not a boundary", segments1->isBoundary(2));
-    assertTrue( "Index 12 is a boundary",     segments1->isBoundary(12));
+    assertFalse("Index 3  is not a boundary", segments1->isBoundary(3));
+    assertTrue( "Index 14 is a boundary",     segments1->isBoundary(14));
 
     icu::segmenter::RuleBasedSegmenterBuilder<std::string_view> builder2;
     builder2.setRules("[a-z]+;");
@@ -129,16 +128,16 @@ void SegmentsUtf8Test::testMoveAssignment() {
     errorCode.errIfFailureAndReset();
     assertTrue("Index 0  is a boundary", segments2->isBoundary(0));
     assertTrue("Index 1  is a boundary", segments2->isBoundary(1));
-    assertTrue("Index 2  is a boundary", segments2->isBoundary(2));
-    assertTrue("Index 12 is a boundary", segments2->isBoundary(12));
+    assertTrue("Index 3  is a boundary", segments2->isBoundary(3));
+    assertTrue("Index 14 is a boundary", segments2->isBoundary(14));
 
     segmenter2 = std::move(segmenter1);
     segments2 = segmenter2.segment("Kühlschränke kühlen Getränke", errorCode);
     errorCode.errIfFailureAndReset();
     assertTrue( "Index 0  is a boundary",     segments2->isBoundary(0));
     assertFalse("Index 1  is not a boundary", segments2->isBoundary(1));
-    assertFalse("Index 2  is not a boundary", segments2->isBoundary(2));
-    assertTrue( "Index 12 is a boundary",     segments2->isBoundary(12));
+    assertFalse("Index 3  is not a boundary", segments2->isBoundary(3));
+    assertTrue( "Index 14 is a boundary",     segments2->isBoundary(14));
 }
 
 // TODO: create tests for move {constructor, assignment} for LocalizedSegmenter, too
