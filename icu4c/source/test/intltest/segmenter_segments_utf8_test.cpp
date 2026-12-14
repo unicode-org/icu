@@ -4,16 +4,11 @@
 #include "unicode/utypes.h"
 #if !UCONFIG_NO_BREAK_ITERATION
 
-
-#include "unicode/rbbi.h"
-
 #include "unicode/segmenter.h"
 #include "unicode/segmenter_localized.h"
 #include "unicode/segmenter_rulebased.h"
 #include "unicode/segmenter_segment_iter.h"
 #include "segmenter_segments_utf8_test.h"
-
-#include <memory>
 
 //---------------------------------------------
 //

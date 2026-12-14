@@ -12,11 +12,6 @@
 #include "unicode/segmenter_localized.h"
 #include "unicode/segmenter_segment_iter.h"
 
-
-
-#include <iostream>
-
-
 //---------------------------------------------
 //
 // runIndexedTest

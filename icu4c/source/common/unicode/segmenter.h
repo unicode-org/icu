@@ -29,10 +29,9 @@ U_NAMESPACE_END
 
 #else
 
+#include "unicode/rbbi.h"
 #include "unicode/uobject.h"
-#include "unicode/unistr.h"
 
-#include <memory>
 #include <string_view>
 
 #ifndef U_HIDE_DRAFT_API
