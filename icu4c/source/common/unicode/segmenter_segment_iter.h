@@ -60,7 +60,10 @@ public:
             iterLogicState_(IterLogicalState::HERE) {
     }
 
-    // TODO: add doc saying this is expensive since it needs to clone BreakIterator
+    /**
+     * Copy constructor for SegmentIterator. *Note* This constructor clones
+     * the BreakIterator.
+     */
     SegmentIterator(const SegmentIterator & other) :
             startIdx_(other.startIdx_),
             limitIdx_(other.limitIdx_),
@@ -70,7 +73,10 @@ public:
         breakIter_ = std::move(tempBreakIter);
     }
 
-    // TODO: add doc saying this is expensive since it needs to clone BreakIterator
+    /**
+     * Copy assignment operator for SegmentIterator. *Note* This method clones
+     * the BreakIterator.
+     */
     SegmentIterator& operator=(const SegmentIterator & other) {
         SegmentIterator temp(other);
         std::swap(*this, temp);
@@ -166,14 +172,24 @@ public:
 
     // TODO: implement operator->()
 
-    // TODO: add doc saying this is expensive since it needs to clone BreakIterator
+    /**
+     * Post-increment operator for SegmentIterator.
+     * *Note* This operator's implementation clones the BreakIterator because
+     * it does a copy assignment. Consider using the pre-increment operator if
+     * performance is a concern.
+     */
     SegmentIterator operator++(int) {
         auto tmp = *this;
         ++*this;
         return tmp;
     }
 
-    // TODO: add doc saying this is expensive since it needs to clone BreakIterator
+    /**
+     * Post-decrement operator for SegmentIterator.
+     * *Note* This operator's implementation clones the BreakIterator because
+     * it does a copy assignment. Consider using the pre-decrement operator if
+     * performance is a concern.
+     */
     SegmentIterator operator--(int) {
         auto tmp = *this;
         --*this;
