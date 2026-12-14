@@ -29,7 +29,7 @@ U_NAMESPACE_END
 
 #else
 
-#include "unicode/rbbi.h"
+#include "unicode/brkiter.h"
 #include "unicode/uobject.h"
 
 #include <string_view>

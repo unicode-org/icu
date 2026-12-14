@@ -6,11 +6,11 @@
 
 #include "segmenter_segment_iter_test.h"
 
-#include <string_view>
-
 #include "unicode/segmenter.h"
 #include "unicode/segmenter_localized.h"
 #include "unicode/segmenter_segment_iter.h"
+
+#include <string_view>
 
 //---------------------------------------------
 //
