@@ -141,7 +141,7 @@ void SegmentsTest::testMoveAssignment() {
 void SegmentsTest::testSegmentAt() {
     IcuTestErrorCode errorCode(*this, "testSegmentAt");
 
-    icu::segmenter::LocalizedSegmenter enWordSegmenter =
+    icu::segmenter::LocalizedSegmenter<std::u16string_view> enWordSegmenter =
         icu::segmenter::LocalizedSegmenterBuilder<std::u16string_view>()
             .setLocale(Locale::getEnglish())
             .setSegmentationType(icu::segmenter::SegmentationType::WORD)
@@ -166,7 +166,7 @@ void SegmentsTest::testSegmentAt() {
 void SegmentsTest::testSegments() {
     IcuTestErrorCode errorCode(*this, "testSegments");
 
-    icu::segmenter::LocalizedSegmenter enWordSegmenter =
+    icu::segmenter::LocalizedSegmenter<std::u16string_view> enWordSegmenter =
         icu::segmenter::LocalizedSegmenterBuilder<std::u16string_view>()
             .setLocale(Locale::getEnglish())
             .setSegmentationType(icu::segmenter::SegmentationType::WORD)
@@ -192,7 +192,7 @@ void SegmentsTest::testSegments() {
 void SegmentsTest::testSubstr() {
     IcuTestErrorCode errorCode(*this, "testSubstr");
 
-    icu::segmenter::LocalizedSegmenter enWordSegmenter =
+    icu::segmenter::LocalizedSegmenter<std::u16string_view> enWordSegmenter =
         icu::segmenter::LocalizedSegmenterBuilder<std::u16string_view>()
             .setLocale(Locale::getEnglish())
             .setSegmentationType(icu::segmenter::SegmentationType::WORD)

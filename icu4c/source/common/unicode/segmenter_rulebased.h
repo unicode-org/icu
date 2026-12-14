@@ -109,7 +109,7 @@ public:
 
         // UnicodeString rulesUniStr(rules_);
         // auto breakIter = std::make_unique<RuleBasedBreakIterator>(rulesUniStr, parseError, errorCode_);
-        auto breakIter = createRBBIFromRulesStr(rules_, parseError, errorCode_);
+        auto breakIter = createRBBIFromRulesStr(parseError, errorCode_);
 
         if (U_FAILURE(errorCode_)) {
             errorCode = errorCode_;
@@ -134,7 +134,7 @@ private:
     // per string type / code unit length rather than potentially having to
     // write the full class's worth of methods for each string type / code unit
     // despite a lot of duplicate code
-    std::unique_ptr<icu::RuleBasedBreakIterator> createRBBIFromRulesStr(const T & rulesStr, UParseError parseError, UErrorCode & errorCode_);
+    std::unique_ptr<icu::RuleBasedBreakIterator> createRBBIFromRulesStr(UParseError parseError, UErrorCode & errorCode_);
 
     UErrorCode errorCode_;
 };
@@ -152,7 +152,7 @@ inline RuleBasedSegmenterBuilder<std::u16string_view>::RuleBasedSegmenterBuilder
 }
 
 template<>
-inline std::unique_ptr<icu::RuleBasedBreakIterator> RuleBasedSegmenterBuilder<std::u16string_view>::createRBBIFromRulesStr(const std::u16string_view & rulesStr, UParseError parseError, UErrorCode & errorCode_) {
+inline std::unique_ptr<icu::RuleBasedBreakIterator> RuleBasedSegmenterBuilder<std::u16string_view>::createRBBIFromRulesStr(UParseError parseError, UErrorCode & errorCode_) {
     UnicodeString rulesUniStr(rules_);
     auto breakIter = std::make_unique<RuleBasedBreakIterator>(rulesUniStr, parseError, errorCode_);
 
@@ -172,7 +172,7 @@ inline RuleBasedSegmenterBuilder<std::string_view>::RuleBasedSegmenterBuilder() 
 }
 
 template<>
-inline std::unique_ptr<icu::RuleBasedBreakIterator> RuleBasedSegmenterBuilder<std::string_view>::createRBBIFromRulesStr(const std::string_view & rulesStr, UParseError parseError, UErrorCode & errorCode_) {
+inline std::unique_ptr<icu::RuleBasedBreakIterator> RuleBasedSegmenterBuilder<std::string_view>::createRBBIFromRulesStr(UParseError parseError, UErrorCode & errorCode_) {
     UnicodeString rulesUniStr(UnicodeString::fromUTF8(rules_));
     auto breakIter = std::make_unique<RuleBasedBreakIterator>(rulesUniStr, parseError, errorCode_);
 
