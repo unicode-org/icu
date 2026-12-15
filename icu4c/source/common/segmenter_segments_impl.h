@@ -46,11 +46,12 @@ template<typename T>
 class SegmentsImpl : public Segments<T> {
 public:
     bool isBoundary(int32_t i) override {
-        return breakIterPrototype_->clone()->isBoundary(i);
+        std::unique_ptr<BreakIterator> breakIter(breakIterPrototype_->clone());
+        return breakIter->isBoundary(i);
     }
 
     Segment<T> segmentAt(int32_t i, UErrorCode &errorCode) override {
-        auto breakIter = breakIterPrototype_->clone();
+        std::unique_ptr<BreakIterator> breakIter(breakIterPrototype_->clone());
         int32_t start;
         int32_t limit;
         int32_t ruleStatus;
