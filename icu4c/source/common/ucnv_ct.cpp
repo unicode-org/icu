@@ -314,7 +314,9 @@ _CompoundTextClose(UConverter *converter) {
             }
         }
 
-        uprv_free(converter->extraInfo);
+        if (!converter->isExtraLocal) {
+            uprv_free(converter->extraInfo);
+        }
         converter->extraInfo = nullptr;
     }
 }
@@ -596,6 +598,48 @@ _CompoundText_GetUnicodeSet(const UConverter *cnv,
     sa->addRange(sa->set, 0x0020, 0x007F);
     sa->addRange(sa->set, 0x00A0, 0x00FF);
 }
+
+/* structure for SafeClone calculations */
+struct cloneCompoundTextStruct
+{
+    UConverter cnv;
+    UConverterDataCompoundText mydata;
+};
+
+static UConverter * U_CALLCONV
+_CompoundTextSafeClone(const UConverter *cnv,
+                       void *stackBuffer,
+                       int32_t *pBufferSize,
+                       UErrorCode *status)
+{
+    if (U_FAILURE(*status)) {
+        return nullptr;
+    }
+
+    if (*pBufferSize <= 0) {
+        *pBufferSize = static_cast<int32_t>(sizeof(cloneCompoundTextStruct));
+        return nullptr;
+    }
+
+    const UConverterDataCompoundText *myConverterData =
+        static_cast<const UConverterDataCompoundText *>(cnv->extraInfo);
+    cloneCompoundTextStruct *localClone =
+        static_cast<cloneCompoundTextStruct *>(stackBuffer);
+    /* ucnv.c/ucnv_safeClone() copied the main UConverter already */
+
+    uprv_memcpy(&localClone->mydata, myConverterData, sizeof(UConverterDataCompoundText));
+
+    /* share the subconverters */
+    for (int32_t i = 0; i < NUM_OF_CONVERTERS; i++) {
+        if (myConverterData->myConverterArray[i] != nullptr) {
+            ucnv_incrementRefCount(myConverterData->myConverterArray[i]);
+        }
+    }
+
+    localClone->cnv.extraInfo = &localClone->mydata;
+    localClone->cnv.isExtraLocal = true;
+    return &localClone->cnv;
+}
 U_CDECL_END
 
 static const UConverterImpl _CompoundTextImpl = {
@@ -618,7 +662,7 @@ static const UConverterImpl _CompoundTextImpl = {
     nullptr,
     _CompoundTextgetName,
     nullptr,
-    nullptr,
+    _CompoundTextSafeClone,
     _CompoundText_GetUnicodeSet,
     nullptr,
     nullptr
