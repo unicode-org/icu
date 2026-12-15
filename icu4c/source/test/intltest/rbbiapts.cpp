@@ -381,6 +381,21 @@ void RBBIAPITest::TestGetSetAdoptText()
 
 void RBBIAPITest::TestIteration()
 {
+    {
+        IcuTestErrorCode status(*this, "reverse to forward iteration");
+        LocalPointer<BreakIterator> bi(BreakIterator::createCharacterInstance(Locale::getEnglish(), status));
+        if (status.errIfFailureAndReset()) {
+            return;
+        }
+        const UnicodeString text(u"ab");
+        bi->setText(text);
+        assertEquals("advance", 1, bi->next());
+        assertEquals("preceding start", BreakIterator::DONE, bi->preceding(0));
+        assertEquals("advance after preceding", 1, bi->next());
+        while (bi->previous() != BreakIterator::DONE) {}
+        assertEquals("advance after previous", 1, bi->next());
+    }
+
     // This test just verifies that the API is present.
     // Testing for correct operation of the break rules happens elsewhere.
 

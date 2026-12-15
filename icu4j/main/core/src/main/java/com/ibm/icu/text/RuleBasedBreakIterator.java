@@ -1361,6 +1361,7 @@ public class RuleBasedBreakIterator extends BreakIterator implements Cloneable {
                 fBufIdx = modChunkSize(fBufIdx + 1);
                 fTextIdx = fPosition = fBoundaries[fBufIdx];
                 fRuleStatusIndex = fStatuses[fBufIdx];
+                fDone = false;
             }
         }
         ;
