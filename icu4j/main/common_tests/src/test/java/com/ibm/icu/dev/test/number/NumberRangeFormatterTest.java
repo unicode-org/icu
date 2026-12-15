@@ -880,6 +880,30 @@ public class NumberRangeFormatterTest extends CoreTestFmwk {
             FormattedValueTest.checkFormattedValue(
                     message, fmtd, expectedString, expectedFieldPositions);
         }
+
+        {
+            // The sign starts at the same index as the first span. Iterating
+            // with a constraint that excludes the span must still return the sign.
+            String message = "Field position with sign at the start of a span";
+            String expectedString = "-5 – 3";
+            FormattedNumberRange fmtd =
+                    assertFormattedRangeEquals(
+                            message,
+                            NumberRangeFormatter.withLocale(ULocale.US),
+                            -5,
+                            3,
+                            expectedString);
+            Object[][] expectedFieldPositions =
+                    new Object[][] {
+                        {NumberRangeFormatter.SpanField.NUMBER_RANGE_SPAN, 0, 2, 0},
+                        {NumberFormat.Field.SIGN, 0, 1},
+                        {NumberFormat.Field.INTEGER, 1, 2},
+                        {NumberRangeFormatter.SpanField.NUMBER_RANGE_SPAN, 5, 6, 1},
+                        {NumberFormat.Field.INTEGER, 5, 6}
+                    };
+            FormattedValueTest.checkFormattedValue(
+                    message, fmtd, expectedString, expectedFieldPositions);
+        }
     }
 
     @Test

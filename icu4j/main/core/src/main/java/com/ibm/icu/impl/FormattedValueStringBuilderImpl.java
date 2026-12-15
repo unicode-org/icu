@@ -258,26 +258,27 @@ public class FormattedValueStringBuilderImpl {
                 ph = (SpanFieldPlaceholder) _field;
                 _field = ph.normalField;
             }
-            if (ph != null && (ph.start == -1 || ph.start == i - self.zero)) {
-                if (cfpos.matchesField(ph.spanField, ph.value)) {
+            boolean isSpanStart = ph != null && (ph.start == -1 || ph.start == i - self.zero);
+            if (isSpanStart && cfpos.matchesField(ph.spanField, ph.value)) {
+                fieldStart = i - self.zero;
+                int end = fieldStart + ph.length;
+                cfpos.setState(ph.spanField, ph.value, fieldStart, end);
+                return true;
+            } else if (isSpanStart && ph.normalField == ListFormatter.Field.ELEMENT) {
+                // Special handling for ListFormatter.Field.ELEMENT
+                if (cfpos.matchesField(ListFormatter.Field.ELEMENT, null)) {
                     fieldStart = i - self.zero;
                     int end = fieldStart + ph.length;
-                    cfpos.setState(ph.spanField, ph.value, fieldStart, end);
+                    cfpos.setState(ListFormatter.Field.ELEMENT, null, fieldStart, end);
                     return true;
-                } else if (ph.normalField == ListFormatter.Field.ELEMENT) {
-                    // Special handling for ListFormatter.Field.ELEMENT
-                    if (cfpos.matchesField(ListFormatter.Field.ELEMENT, null)) {
-                        fieldStart = i - self.zero;
-                        int end = fieldStart + ph.length;
-                        cfpos.setState(ListFormatter.Field.ELEMENT, null, fieldStart, end);
-                        return true;
-                    } else {
-                        // Failed to match; jump ahead
-                        i += ph.length - 1;
-                        // goto loopend
-                    }
+                } else {
+                    // Failed to match; jump ahead
+                    i += ph.length - 1;
+                    // goto loopend
                 }
             }
+            // If the span is not wanted, a field may still start here
+            // (such as the sign of "-5 – 3"), so fall through to the checks below.
             // Special case: skip over INTEGER; will be coalesced later.
             else if (_field == NumberFormat.Field.INTEGER) {
                 _field = null;

@@ -228,9 +228,7 @@ bool FormattedValueStringBuilderImpl::nextPositionImpl(ConstrainedFieldPosition&
             int32_t spanValue = spanIndices[si].spanValue;
             int32_t length = spanIndices[si].length;
             cfpos.setInt64IterationContext(si + 1);
-            if (si + 1 < spanIndicesCount) {
-                nextSpanStart = spanIndices[si + 1].start;
-            }
+            nextSpanStart = si + 1 < spanIndicesCount ? spanIndices[si + 1].start : -1;
             if (length == 0) {
                 // ICU-21871: Don't return fields on empty spans
                 i--;
@@ -261,6 +259,11 @@ bool FormattedValueStringBuilderImpl::nextPositionImpl(ConstrainedFieldPosition&
                     i += length - 1;
                     // goto loopend
                 }
+            } else {
+                // The span is not wanted, but a field may start here too
+                // (such as the sign of "-5 – 3"): look at this index again.
+                i--;
+                // goto loopend
             }
         }
         // Special case: skip over INTEGER; will be coalesced later.
