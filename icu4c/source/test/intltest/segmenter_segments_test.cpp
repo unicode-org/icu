@@ -152,12 +152,12 @@ void SegmentsTest::testSegmentAt() {
     // Create new Segments for source1
     auto segments1 = enWordSegmenter.segment(source1, errorCode);
 
-    icu::segmenter::Segment firstSegment = segments1->segmentAt(0, errorCode);
+    icu::segmenter::Segment<std::u16string_view> firstSegment = segments1->segmentAt(0, errorCode);
     errorCode.errIfFailureAndReset();
     assertEquals("first segment start", 0, firstSegment.getStart());
     assertEquals("first segment limit", 3, firstSegment.getLimit());
 
-    icu::segmenter::Segment secondSegment = segments1->segmentAt(3, errorCode);
+    icu::segmenter::Segment<std::u16string_view> secondSegment = segments1->segmentAt(3, errorCode);
     errorCode.errIfFailureAndReset();
     assertEquals("second segment start", 3, secondSegment.getStart());
     assertEquals("second segment limit", 4, secondSegment.getLimit());   
@@ -178,13 +178,13 @@ void SegmentsTest::testSegments() {
     auto segments1 = enWordSegmenter.segment(source1, errorCode);
     auto segmentIter = segments1->begin();
 
-    icu::segmenter::Segment firstSegment = *segmentIter;
+    icu::segmenter::Segment<std::u16string_view> firstSegment = *segmentIter;
     assertEquals("first segment start", 0, firstSegment.getStart());
     assertEquals("first segment limit", 3, firstSegment.getLimit());
 
     ++segmentIter;
 
-    icu::segmenter::Segment secondSegment = *segmentIter;
+    icu::segmenter::Segment<std::u16string_view> secondSegment = *segmentIter;
     assertEquals("second segment start", 3, secondSegment.getStart());
     assertEquals("second segment limit", 4, secondSegment.getLimit());   
 }
@@ -204,12 +204,12 @@ void SegmentsTest::testSubstr() {
     auto segments1 = enWordSegmenter.segment(source1, errorCode);
     auto segmentIter = segments1->begin();
 
-    icu::segmenter::Segment firstSegment = *segmentIter;
+    icu::segmenter::Segment<std::u16string_view> firstSegment = *segmentIter;
     assertEquals("first segment substr", u"The", firstSegment.getSubstr());
 
     ++segmentIter;
 
-    icu::segmenter::Segment secondSegment = *segmentIter;
+    icu::segmenter::Segment<std::u16string_view> secondSegment = *segmentIter;
     assertEquals("second segment substr", u" ", secondSegment.getSubstr());
 }
 

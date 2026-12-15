@@ -32,6 +32,7 @@ U_NAMESPACE_END
 #include "unicode/brkiter.h"
 #include "unicode/uobject.h"
 
+#include <memory>
 #include <string_view>
 
 #ifndef U_HIDE_DRAFT_API

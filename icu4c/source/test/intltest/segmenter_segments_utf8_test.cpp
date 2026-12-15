@@ -151,12 +151,12 @@ void SegmentsUtf8Test::testSegmentAt() {
     // Create new Segments for source1
     auto segments1 = enWordSegmenter.segment(source1, errorCode);
 
-    icu::segmenter::Segment firstSegment = segments1->segmentAt(0, errorCode);
+    icu::segmenter::Segment<std::string_view> firstSegment = segments1->segmentAt(0, errorCode);
     errorCode.errIfFailureAndReset();
     assertEquals("first segment start", 0, firstSegment.getStart());
     assertEquals("first segment limit", 3, firstSegment.getLimit());
 
-    icu::segmenter::Segment secondSegment = segments1->segmentAt(3, errorCode);
+    icu::segmenter::Segment<std::string_view> secondSegment = segments1->segmentAt(3, errorCode);
     errorCode.errIfFailureAndReset();
     assertEquals("second segment start", 3, secondSegment.getStart());
     assertEquals("second segment limit", 4, secondSegment.getLimit());   
@@ -177,13 +177,13 @@ void SegmentsUtf8Test::testSegments() {
     auto segments1 = enWordSegmenter.segment(source1, errorCode);
     auto segmentIter = segments1->begin();
 
-    icu::segmenter::Segment firstSegment = *segmentIter;
+    icu::segmenter::Segment<std::string_view> firstSegment = *segmentIter;
     assertEquals("first segment start", 0, firstSegment.getStart());
     assertEquals("first segment limit", 3, firstSegment.getLimit());
 
     ++segmentIter;
 
-    icu::segmenter::Segment secondSegment = *segmentIter;
+    icu::segmenter::Segment<std::string_view> secondSegment = *segmentIter;
     assertEquals("second segment start", 3, secondSegment.getStart());
     assertEquals("second segment limit", 4, secondSegment.getLimit());   
 }
@@ -203,13 +203,13 @@ void SegmentsUtf8Test::testSubstr() {
     auto segments1 = enWordSegmenter.segment(source1, errorCode);
     auto segmentIter = segments1->begin();
 
-    icu::segmenter::Segment firstSegment = *segmentIter;
+    icu::segmenter::Segment<std::string_view> firstSegment = *segmentIter;
     // TODO: add overload to assertEquals to support string_view comparison
     assertEquals("first segment substr", "The", std::string(firstSegment.getSubstr()).c_str());
 
     ++segmentIter;
 
-    icu::segmenter::Segment secondSegment = *segmentIter;
+    icu::segmenter::Segment<std::string_view> secondSegment = *segmentIter;
     // TODO: add overload to assertEquals to support string_view comparison
     assertEquals("second segment substr", " ", std::string(secondSegment.getSubstr()).c_str());
 }
