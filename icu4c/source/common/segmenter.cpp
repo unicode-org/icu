@@ -7,6 +7,7 @@
 
 #include "unicode/brkiter.h"
 #include "unicode/segmenter.h"
+#include "segmenter_segments_impl.h"
 
 #include <memory>
 
@@ -33,6 +34,39 @@ std::unique_ptr<Segments<std::string_view>> Segmenter<std::string_view>::segment
     }
     return nullptr;
 }
+
+// ---------------------------------------------
+// namespace segmenter::impl
+// ---------------------------------------------
+
+namespace impl {
+namespace {
+template<typename T>
+std::unique_ptr<Segments<T>> makeSegmentsImpl(
+        const BreakIterator &breakIter, T source, UErrorCode &errorCode) {
+    if (U_FAILURE(errorCode)) {
+        return nullptr;
+    }
+    // Also lets you avoid the redundant stack-construct + move in the current code
+    // and propagate errorCode from setSourceStringInBreakIter.
+    std::unique_ptr<Segments<T>> result(new SegmentsImpl<T>(breakIter, source));
+    if (result == nullptr) {
+        errorCode = U_MEMORY_ALLOCATION_ERROR;
+    }
+    return result;
+}
+}  // namespace
+
+std::unique_ptr<Segments<std::u16string_view>> createSegments(
+        const BreakIterator &breakIter, std::u16string_view source, UErrorCode &errorCode) {
+    return makeSegmentsImpl(breakIter, source, errorCode);
+}
+
+std::unique_ptr<Segments<std::string_view>> createSegments(
+        const BreakIterator &breakIter, std::string_view source, UErrorCode &errorCode) {
+    return makeSegmentsImpl(breakIter, source, errorCode);
+}
+}  // namespace segmenter::impl
 
 }  // namespace segmenter
 

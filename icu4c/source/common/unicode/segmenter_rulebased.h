@@ -19,7 +19,6 @@
 #include "unicode/parseerr.h"
 #include "unicode/rbbi.h"
 #include "unicode/segmenter.h"
-#include "segmenter_segments_impl.h"
 
 #ifndef U_HIDE_DRAFT_API
 
@@ -52,10 +51,8 @@ public:
         return *this;
     }
 
-    std::unique_ptr<Segments<T>> segment(T s, UErrorCode & /*errorCode*/) override {
-        SegmentsImpl<T> segments((*breakIterPrototype_), s);
-        std::unique_ptr<SegmentsImpl<T>> segmentsPtr = std::make_unique<SegmentsImpl<T>>(std::move(segments));
-        return segmentsPtr;
+    std::unique_ptr<Segments<T>> segment(T s, UErrorCode & errorCode) override {
+        return impl::createSegments(*breakIterPrototype_, s, errorCode);
     }
 
 private:

@@ -44,9 +44,6 @@ namespace segmenter {
 template<typename T>
 class SegmentIterator;
 
-template<typename T>
-class SegmentsImpl;
-
 // ---------------------------------------------
 // Segment
 // ---------------------------------------------
@@ -137,6 +134,15 @@ inline Segment<std::string_view>::Segment() :
 // Segments
 // ---------------------------------------------
 
+// Q: Should Segments subclass UMemory according to this text?:
+//
+// (One minor note on oss/icu/icu4c/source/common/unicode/segmenter.h:138:
+// because Segments<T> doesn't currently inherit from UMemory,
+// new SegmentsImpl<T>(...) uses global ::operator new rather than ICU's
+// noexcept UMemory::operator new. Having class Segments : public UMemory both
+// makes the result == nullptr OOM check meaningful and prevents Windows
+// cross-DLL heap mismatches.)
+
 template<typename T>
 class Segments {
 public:
@@ -177,6 +183,21 @@ protected:
     
     ~Segmenter() {}
 };
+
+// ---------------------------------------------
+// namespace segmenter::impl
+// ---------------------------------------------
+
+namespace impl {
+// Do not guard with #ifndef U_HIDE_INTERNAL_API: called inline from public headers.
+/** @internal \cond */
+U_COMMON_API std::unique_ptr<Segments<std::u16string_view>>
+createSegments(const BreakIterator &breakIter, std::u16string_view source, UErrorCode &errorCode);
+
+U_COMMON_API std::unique_ptr<Segments<std::string_view>>
+createSegments(const BreakIterator &breakIter, std::string_view source, UErrorCode &errorCode);
+/** \endcond */
+}  // namespace segmenter::impl
 
 
 }  // namespace segmenter

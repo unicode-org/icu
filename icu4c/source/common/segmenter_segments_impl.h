@@ -101,14 +101,6 @@ public:
         return segmentsFrom(this->source_.length());
     }
 
-private:
-
-    template<typename U>
-    friend class RuleBasedSegmenter;
-    
-    template<typename V>
-    friend class LocalizedSegmenter;
-
     SegmentsImpl() = default;
 
     SegmentsImpl(const BreakIterator & breakIter, T source) :
@@ -116,6 +108,8 @@ private:
         breakIterPrototype_ = std::unique_ptr<BreakIterator>(breakIter.clone());
         setSourceStringInBreakIter(breakIterPrototype_, source_);
     }
+
+private:
 
     // extracted the string-specific functionality into a single method so that
     // template specialization can happen on this one single method
