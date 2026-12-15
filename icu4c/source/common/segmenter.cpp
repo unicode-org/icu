@@ -1,8 +1,14 @@
 // © 2026 and later: Unicode, Inc. and others.
 // License & terms of use: http://www.unicode.org/copyright.html
 
+#include "unicode/utypes.h"
+
+#if !UCONFIG_NO_BREAK_ITERATION
+
 #include "unicode/brkiter.h"
 #include "unicode/segmenter.h"
+
+#include <memory>
 
 U_NAMESPACE_BEGIN
 
@@ -31,3 +37,5 @@ std::unique_ptr<Segments<std::string_view>> Segmenter<std::string_view>::segment
 }  // namespace segmenter
 
 U_NAMESPACE_END
+
+#endif /* #if !UCONFIG_NO_BREAK_ITERATION */
