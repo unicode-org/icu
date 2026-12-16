@@ -61,7 +61,7 @@ namespace message2 {
          * @internal ICU 79 technology preview
          * @deprecated This API is for technology preview only.
          */
-        const Function* getFunction(const FunctionName& functionName) const;
+        const Function* getFunction(const FunctionName& functionName) const U_LIFETIME_BOUND;
         /**
          * Looks up a function by a type tag. This method gets the name of the default formatter registered
          * for that type. If no formatter was explicitly registered for this type, it returns false.
@@ -130,7 +130,7 @@ namespace message2 {
              */
             Builder& adoptFunction(const data_model::FunctionName& functionName,
                                    Function* function,
-                                   UErrorCode& errorCode);
+                                   UErrorCode& errorCode) U_LIFETIME_BOUND;
             /**
              * Registers a formatter factory to a given type tag.
              * (See `FormattableObject` for details on type tags.)
@@ -146,7 +146,7 @@ namespace message2 {
              */
             Builder& setDefaultFormatterNameByType(const UnicodeString& type,
                                                    const data_model::FunctionName& functionName,
-                                                   UErrorCode& errorCode);
+                                                   UErrorCode& errorCode) U_LIFETIME_BOUND;
             /**
              * Creates an immutable `MFFunctionRegistry` object with the selectors and formatters
              * that were previously registered. The builder cannot be used after this call.
@@ -187,7 +187,7 @@ namespace message2 {
          * @internal ICU 75 technology preview
          * @deprecated This API is for technology preview only.
          */
-        MFFunctionRegistry& operator=(MFFunctionRegistry&&) noexcept;
+        MFFunctionRegistry& operator=(MFFunctionRegistry&&) noexcept U_LIFETIME_BOUND;
         /**
          * Move constructor:
          * The source MFFunctionRegistry will be left in a valid but undefined state.
@@ -257,7 +257,7 @@ namespace message2 {
              * @internal ICU 79 technology preview
              * @deprecated This API is for technology preview only.
              */
-            U_I18N_API const Locale& getLocale() const { return locale; }
+            U_I18N_API const Locale& getLocale() const U_LIFETIME_BOUND { return locale; }
             /**
              * Returns the text direction from this context.
              *
@@ -276,7 +276,7 @@ namespace message2 {
              * @internal ICU 79 technology preview
              * @deprecated This API is for technology preview only.
              */
-            U_I18N_API const UnicodeString& getID() const { return id; }
+            U_I18N_API const UnicodeString& getID() const U_LIFETIME_BOUND { return id; }
 
             /**
              * Returns the original called function name from this context.
@@ -308,7 +308,10 @@ namespace message2 {
             UnicodeString id;
             const FunctionName& calledFunction;
 
-            FunctionContext(const Locale& loc, UMFBidiOption d, UnicodeString i, const FunctionName& calledFn)
+            FunctionContext(const Locale& loc,
+                            UMFBidiOption d,
+                            UnicodeString i,
+                            const FunctionName& calledFn U_LIFETIME_BOUND)
                 : locale(loc), dir(d), id(i), calledFunction(calledFn) {}
     }; // class FunctionContext
 
@@ -394,7 +397,9 @@ namespace message2 {
              * @internal ICU 79 technology preview
              * @deprecated This API is for technology preview only.
              */
-            U_I18N_API virtual const Formattable& unwrap() const { return innerValue; }
+            U_I18N_API virtual const Formattable& unwrap() const U_LIFETIME_BOUND {
+                return innerValue;
+            }
             /**
              * Returns a reference to the resolved options for this value.
              *
@@ -403,7 +408,9 @@ namespace message2 {
              * @internal ICU 79 technology preview
              * @deprecated This API is for technology preview only.
              */
-            U_I18N_API virtual const FunctionOptions& getResolvedOptions() const { return opts; }
+            U_I18N_API virtual const FunctionOptions& getResolvedOptions() const U_LIFETIME_BOUND {
+                return opts;
+            }
             /**
              * Returns the directionality of this value, i.e. the directionality
              * that its formatted result should have.
@@ -499,7 +506,9 @@ namespace message2 {
              * @internal ICU 79 technology preview
              * @deprecated This API is for technology preview only.
              */
-            U_I18N_API virtual const FunctionName& getFunctionName() const { return functionName; }
+            U_I18N_API virtual const FunctionName& getFunctionName() const U_LIFETIME_BOUND {
+                return functionName;
+            }
             /**
              * Returns a fallback string that can be used as output
              * if processing this function results in an error.
@@ -509,7 +518,9 @@ namespace message2 {
              * @internal ICU 79 technology preview
              * @deprecated This API is for technology preview only.
              */
-            U_I18N_API virtual const UnicodeString& getFallback() const { return fallback; }
+            U_I18N_API virtual const UnicodeString& getFallback() const U_LIFETIME_BOUND {
+                return fallback;
+            }
             /**
              * Destructor.
              *

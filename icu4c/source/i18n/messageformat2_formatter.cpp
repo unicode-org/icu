@@ -32,7 +32,7 @@ public:
   MF2RegistrySingleton(UErrorCode &success);
   ~MF2RegistrySingleton(){}
   /** @return an alias to the standard registry */
-  const MFFunctionRegistry* getStandardFunctionsRegistry() const {
+  const MFFunctionRegistry* getStandardFunctionsRegistry() const U_LIFETIME_BOUND {
     return &standardMFFunctionRegistry;
   }
 private:
@@ -139,9 +139,10 @@ static icu::UInitOnce gMF2RegistryInitOnce {};
         errors = nullptr;
     }
 
-    MessageFormatter::Builder& MessageFormatter::Builder::setPattern(const UnicodeString& pat,
-                                                                     UParseError& parseError,
-                                                                     UErrorCode& errorCode) {
+    MessageFormatter::Builder&
+    MessageFormatter::Builder::setPattern(const UnicodeString& pat,
+                                          UParseError& parseError,
+                                          UErrorCode& errorCode) U_LIFETIME_BOUND {
         clearState();
         // Create errors
         errors = create<StaticErrors>(StaticErrors(errorCode), errorCode);
@@ -170,17 +171,20 @@ static icu::UInitOnce gMF2RegistryInitOnce {};
 
     // Precondition: `reg` is non-null
     // Does not adopt `reg`
-    MessageFormatter::Builder& MessageFormatter::Builder::setFunctionRegistry(const MFFunctionRegistry& reg) {
+    MessageFormatter::Builder& MessageFormatter::Builder::setFunctionRegistry(
+        const MFFunctionRegistry& reg U_LIFETIME_BOUND) U_LIFETIME_BOUND {
         customMFFunctionRegistry = &reg;
         return *this;
     }
 
-    MessageFormatter::Builder& MessageFormatter::Builder::setLocale(const Locale& loc) {
+    MessageFormatter::Builder&
+    MessageFormatter::Builder::setLocale(const Locale& loc) U_LIFETIME_BOUND {
         locale = loc;
         return *this;
     }
 
-    MessageFormatter::Builder& MessageFormatter::Builder::setDataModel(MFDataModel&& newDataModel) {
+    MessageFormatter::Builder&
+    MessageFormatter::Builder::setDataModel(MFDataModel&& newDataModel) U_LIFETIME_BOUND {
         clearState();
         hasPattern = false;
         hasDataModel = true;
@@ -191,27 +195,30 @@ static icu::UInitOnce gMF2RegistryInitOnce {};
 
     MessageFormatter::Builder&
         MessageFormatter::Builder::setErrorHandlingBehavior(
-           MessageFormatter::UMFErrorHandlingBehavior type) {
-               signalErrors = type == U_MF_STRICT;
-               return *this;
+            MessageFormatter::UMFErrorHandlingBehavior type) U_LIFETIME_BOUND {
+        signalErrors = type == U_MF_STRICT;
+        return *this;
     }
 
     MessageFormatter::Builder&
-    MessageFormatter::Builder::setBidiIsolationStrategy(UMFBidiIsolationStrategy strategy) {
-            bidiIsolationStrategy = strategy;
-            return *this;
+        MessageFormatter::Builder::setBidiIsolationStrategy(
+            UMFBidiIsolationStrategy strategy) U_LIFETIME_BOUND {
+        bidiIsolationStrategy = strategy;
+        return *this;
     }
 
     MessageFormatter::Builder&
-    MessageFormatter::Builder::setBidiContext(MessageFormatter::UMFBidiContext dir) {
+        MessageFormatter::Builder::setBidiContext(
+            MessageFormatter::UMFBidiContext dir) U_LIFETIME_BOUND {
         msgdir = dir;
         return *this;
     }
 
     MessageFormatter::Builder&
-    MessageFormatter::Builder::setBidiIsolationStyle(UMFBidiIsolationStyle style) {
-            bidiStyle = style;
-            return *this;
+        MessageFormatter::Builder::setBidiIsolationStyle(
+            UMFBidiIsolationStyle style) U_LIFETIME_BOUND {
+        bidiStyle = style;
+        return *this;
     }
 
     /*
@@ -303,7 +310,8 @@ static icu::UInitOnce gMF2RegistryInitOnce {};
         }
     }
 
-    MessageFormatter& MessageFormatter::operator=(MessageFormatter&& other) noexcept {
+    MessageFormatter&
+    MessageFormatter::operator=(MessageFormatter&& other) noexcept U_LIFETIME_BOUND {
         cleanup();
 
         locale = std::move(other.locale);
@@ -320,7 +328,7 @@ static icu::UInitOnce gMF2RegistryInitOnce {};
         return *this;
     }
 
-    const MFDataModel& MessageFormatter::getDataModel() const { return dataModel; }
+    const MFDataModel& MessageFormatter::getDataModel() const U_LIFETIME_BOUND { return dataModel; }
 
     UnicodeString MessageFormatter::getPattern() const {
         // Converts the current data model back to a string

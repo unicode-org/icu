@@ -254,7 +254,9 @@ static constexpr std::u16string_view YEAR = u"year";
                             UErrorCode& status) const override;
             UBool isSelectable() const override { return numberType != NumberType::kCurrency; }
             NumberValue();
-            const UnicodeString& getFunctionName() const override { return functionName; }
+            const UnicodeString& getFunctionName() const U_LIFETIME_BOUND override {
+                return functionName;
+            }
             virtual ~NumberValue();
         private:
             friend class Number;
@@ -274,7 +276,9 @@ static constexpr std::u16string_view YEAR = u"year";
         public:
             UnicodeString formatToString(UErrorCode&) const override;
             DateTimeValue();
-            const UnicodeString& getFunctionName() const override { return functionName; }
+            const UnicodeString& getFunctionName() const U_LIFETIME_BOUND override {
+                return functionName;
+            }
             virtual ~DateTimeValue();
         private:
             friend class DateTime;
@@ -338,7 +342,9 @@ static constexpr std::u16string_view YEAR = u"year";
                             UErrorCode&) const override;
             UBool isSelectable() const override { return canSelect; }
             TestFunctionValue();
-            const UnicodeString& getFunctionName() const override { return functionName; }
+            const UnicodeString& getFunctionName() const U_LIFETIME_BOUND override {
+                return functionName;
+            }
             virtual ~TestFunctionValue();
         private:
             friend class TestFunction;

@@ -53,7 +53,7 @@ namespace message2 {
          * @internal ICU 75 technology preview
          * @deprecated This API is for technology preview only.
          */
-        U_I18N_API virtual const UnicodeString& tag() const = 0;
+        U_I18N_API virtual const UnicodeString& tag() const U_LIFETIME_BOUND = 0;
         /**
          * Destructor.
          *
@@ -208,7 +208,7 @@ namespace message2 {
          * @internal ICU 75 technology preview
          * @deprecated This API is for technology preview only.
          */
-        U_I18N_API const UnicodeString& getString(UErrorCode& status) const {
+        U_I18N_API const UnicodeString& getString(UErrorCode& status) const U_LIFETIME_BOUND {
             if (U_SUCCESS(status)) {
                 if (std::holds_alternative<UnicodeString>(contents)) {
                     return *std::get_if<UnicodeString>(&contents);
@@ -229,7 +229,7 @@ namespace message2 {
          * @internal ICU 75 technology preview
          * @deprecated This API is for technology preview only.
          */
-        U_I18N_API const DateInfo* getDate(UErrorCode& status) const {
+        U_I18N_API const DateInfo* getDate(UErrorCode& status) const U_LIFETIME_BOUND {
             if (U_SUCCESS(status)) {
                 if (isDate()) {
                     return std::get_if<DateInfo>(&contents);
@@ -312,7 +312,7 @@ namespace message2 {
          * @internal ICU 75 technology preview
          * @deprecated This API is for technology preview only.
          */
-        U_I18N_API Formattable& operator=(Formattable) noexcept;
+        U_I18N_API Formattable& operator=(Formattable) noexcept U_LIFETIME_BOUND;
         /**
          * Default constructor. Leaves the Formattable in a
          * valid but undefined state.
@@ -382,7 +382,9 @@ namespace message2 {
          * @internal ICU 75 technology preview
          * @deprecated This API is for technology preview only.
          */
-        U_I18N_API Formattable(const Formattable* arr, int32_t len) : contents(std::pair(arr, len)) {}
+        U_I18N_API Formattable(const Formattable* arr U_LIFETIME_BOUND,
+                               int32_t len)
+            : contents(std::pair(arr, len)) {}
         /**
          * Object constructor.
          *
@@ -391,7 +393,7 @@ namespace message2 {
          * @internal ICU 75 technology preview
          * @deprecated This API is for technology preview only.
          */
-        U_I18N_API Formattable(const FormattableObject* obj) : contents(obj) {}
+        U_I18N_API Formattable(const FormattableObject* obj U_LIFETIME_BOUND) : contents(obj) {}
         /**
          * Destructor.
          *
@@ -458,10 +460,12 @@ class U_I18N_API_CLASS ResolvedFunctionOption : public UObject {
     bool thisWasMerged = false;
 
   public:
-      U_I18N_API const UnicodeString& getName() const { return name; }
+      U_I18N_API const UnicodeString& getName() const U_LIFETIME_BOUND { return name; }
       U_I18N_API const FunctionValue& getValue() const { return *value; }
       U_I18N_API bool wasMerged() const { return thisWasMerged; }
-      U_I18N_API ResolvedFunctionOption(const UnicodeString& n, const FunctionValue& f, bool b);
+      U_I18N_API ResolvedFunctionOption(const UnicodeString& n,
+                                        const FunctionValue& f U_LIFETIME_BOUND,
+                                        bool b);
       U_I18N_API ResolvedFunctionOption() {}
       U_I18N_API ResolvedFunctionOption(ResolvedFunctionOption&&);
       U_I18N_API ResolvedFunctionOption& operator=(ResolvedFunctionOption&& other) = default;
@@ -559,7 +563,7 @@ class U_I18N_API FunctionOptions : public UObject {
      * @internal ICU 75 technology preview
      * @deprecated This API is for technology preview only.
      */
-     FunctionOptions& operator=(FunctionOptions) noexcept;
+    FunctionOptions& operator=(FunctionOptions) noexcept U_LIFETIME_BOUND;
     /**
      * Copy constructor.
      *
@@ -573,7 +577,7 @@ class U_I18N_API FunctionOptions : public UObject {
 
     explicit FunctionOptions(UVector&&, UErrorCode&);
 
-    const ResolvedFunctionOption* getResolvedFunctionOptions(int32_t& len) const;
+    const ResolvedFunctionOption* getResolvedFunctionOptions(int32_t& len) const U_LIFETIME_BOUND;
     const FunctionValue* getFunctionOption(const std::u16string_view, UErrorCode&) const;
     // Returns empty string if option doesn't exist
     UnicodeString getStringFunctionOption(const std::u16string_view) const;
@@ -671,7 +675,7 @@ class U_I18N_API FunctionOptions : public UObject {
          * @internal ICU 75 technology preview
          * @deprecated This API is for ICU internal use only.
          */
-        UnicodeString toTempString(UErrorCode& status) const override {
+        UnicodeString toTempString(UErrorCode& status) const U_LIFETIME_BOUND override {
             if (U_SUCCESS(status)) {
                 status = U_UNSUPPORTED_ERROR;
             }
@@ -683,7 +687,8 @@ class U_I18N_API FunctionOptions : public UObject {
          * @internal ICU 75 technology preview
          * @deprecated This API is for ICU internal use only.
          */
-        Appendable& appendTo(Appendable& appendable, UErrorCode& status) const override {
+        Appendable& appendTo(Appendable& appendable U_LIFETIME_BOUND,
+                             UErrorCode& status) const override {
             if (U_SUCCESS(status)) {
                 status = U_UNSUPPORTED_ERROR;
             }

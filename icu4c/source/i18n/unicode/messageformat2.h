@@ -63,7 +63,7 @@ namespace message2 {
          * @internal ICU 75 technology preview
          * @deprecated This API is for technology preview only.
          */
-        U_I18N_API MessageFormatter& operator=(MessageFormatter&&) noexcept;
+        U_I18N_API MessageFormatter& operator=(MessageFormatter&&) noexcept U_LIFETIME_BOUND;
         /**
          * Destructor.
          *
@@ -124,7 +124,7 @@ namespace message2 {
          * @internal ICU 75 technology preview
          * @deprecated This API is for technology preview only.
          */
-        U_I18N_API const Locale& getLocale() const { return locale; }
+        U_I18N_API const Locale& getLocale() const U_LIFETIME_BOUND { return locale; }
 
         /**
          * Serializes the data model as a string in MessageFormat 2.0 syntax.
@@ -146,7 +146,7 @@ namespace message2 {
          * @internal ICU 75 technology preview
          * @deprecated This API is for technology preview only.
          */
-        U_I18N_API const MFDataModel& getDataModel() const;
+        U_I18N_API const MFDataModel& getDataModel() const U_LIFETIME_BOUND;
 
         /**
          * Used in conjunction with the
@@ -252,7 +252,7 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            U_I18N_API Builder& setLocale(const Locale& locale);
+            U_I18N_API Builder& setLocale(const Locale& locale) U_LIFETIME_BOUND;
             /**
              * Sets the pattern (contents of the message) and parses it
              * into a data model. If a data model was
@@ -270,7 +270,7 @@ namespace message2 {
              */
             U_I18N_API Builder& setPattern(const UnicodeString& pattern,
                                            UParseError& parseError,
-                                           UErrorCode& status);
+                                           UErrorCode& status) U_LIFETIME_BOUND;
             /**
              * Sets a custom function registry.
              *
@@ -286,7 +286,8 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            U_I18N_API Builder& setFunctionRegistry(const MFFunctionRegistry& functionRegistry);
+            U_I18N_API Builder& setFunctionRegistry(
+                const MFFunctionRegistry& functionRegistry U_LIFETIME_BOUND) U_LIFETIME_BOUND;
             /**
              * Sets a data model. If a pattern was previously set, it is removed.
              *
@@ -296,7 +297,7 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            U_I18N_API Builder& setDataModel(MFDataModel&& dataModel);
+            U_I18N_API Builder& setDataModel(MFDataModel&& dataModel) U_LIFETIME_BOUND;
             /**
              * Set the error handling behavior for this formatter.
              *
@@ -326,7 +327,8 @@ namespace message2 {
              * @internal ICU 76 technology preview
              * @deprecated This API is for technology preview only.
              */
-            U_I18N_API Builder& setErrorHandlingBehavior(UMFErrorHandlingBehavior type);
+            U_I18N_API Builder&
+            setErrorHandlingBehavior(UMFErrorHandlingBehavior type) U_LIFETIME_BOUND;
             /**
              * Set the bidi isolation behavior for this formatter.
              *
@@ -345,7 +347,8 @@ namespace message2 {
              * @internal ICU 79 technology preview
              * @deprecated This API is for technology preview only.
              */
-            U_I18N_API Builder& setBidiIsolationStrategy(UMFBidiIsolationStrategy strategy);
+            U_I18N_API Builder&
+            setBidiIsolationStrategy(UMFBidiIsolationStrategy strategy) U_LIFETIME_BOUND;
             /**
              * Set the bidi isolation style for this formatter.
              *
@@ -364,7 +367,7 @@ namespace message2 {
              * @internal ICU 79 technology preview
              * @deprecated This API is for technology preview only.
              */
-            U_I18N_API Builder& setBidiIsolationStyle(UMFBidiIsolationStyle style);
+            U_I18N_API Builder& setBidiIsolationStyle(UMFBidiIsolationStyle style) U_LIFETIME_BOUND;
             /**
              * Set the directionality context of the input message.
              *
@@ -382,7 +385,7 @@ namespace message2 {
              * @internal ICU 79 technology preview
              * @deprecated This API is for technology preview only.
              */
-            U_I18N_API Builder& setBidiContext(UMFBidiContext dir);
+            U_I18N_API Builder& setBidiContext(UMFBidiContext dir) U_LIFETIME_BOUND;
             /**
              * Constructs a new immutable MessageFormatter using the pattern or data model
              * that was previously set, and the locale (if it was previously set)
@@ -426,7 +429,9 @@ namespace message2 {
          *
          * @internal ICU 75: This API is ICU internal only.
          */
-        U_I18N_API const UnicodeString& getNormalizedPattern() const { return normalizedInput; }
+        U_I18N_API const UnicodeString& getNormalizedPattern() const U_LIFETIME_BOUND {
+            return normalizedInput;
+        }
 
     private:
         friend class Builder;
@@ -461,15 +466,36 @@ namespace message2 {
         [[nodiscard]] InternalValue evalLiteral(const UnicodeString&, const data_model::Literal&, UErrorCode&) const;
         [[nodiscard]] UnicodeString& bidiIsolate(UMFBidiOption, UMFDirectionality, UnicodeString&) const;
         void formatPattern(MessageContext&, Environment&, const data_model::Pattern&, UErrorCode&, UnicodeString&) const;
-        FunctionContext makeFunctionContext(const FunctionOptions&, const FunctionName&) const;
-        [[nodiscard]] InternalValue& apply(Environment&, const FunctionName&, InternalValue&, FunctionOptions&&,
-                                           MessageContext&, UErrorCode&) const;
-        [[nodiscard]] InternalValue& evalExpression(const UnicodeString&, Environment&, const data_model::Expression&, MessageContext&, UErrorCode&) const;
-        [[nodiscard]] FunctionOptions resolveOptions(Environment& env, const OptionMap&, MessageContext&, UErrorCode&) const;
-        [[nodiscard]] InternalValue& evalOperand(const UnicodeString&, Environment&, const data_model::Operand&, MessageContext&, UErrorCode&) const;
+        FunctionContext
+        makeFunctionContext(const FunctionOptions&,
+                            const FunctionName& calledFunction U_LIFETIME_BOUND) const;
+        [[nodiscard]] InternalValue& apply(Environment& env U_LIFETIME_BOUND,
+                                           const FunctionName&,
+                                           InternalValue&,
+                                           FunctionOptions&&,
+                                           MessageContext&,
+                                           UErrorCode&) const;
+        [[nodiscard]] InternalValue& evalExpression(const UnicodeString&,
+                                                    Environment& globalEnv U_LIFETIME_BOUND,
+                                                    const data_model::Expression&,
+                                                    MessageContext&,
+                                                    UErrorCode&) const;
+        [[nodiscard]] FunctionOptions resolveOptions(Environment& env U_LIFETIME_BOUND,
+                                                     const OptionMap&,
+                                                     MessageContext&,
+                                                     UErrorCode&) const;
+        [[nodiscard]] InternalValue& evalOperand(const UnicodeString&,
+                                                 Environment& env U_LIFETIME_BOUND,
+                                                 const data_model::Operand&,
+                                                 MessageContext&,
+                                                 UErrorCode&) const;
         bool operandToStringWithBadOptionError(MessageContext&, Environment&, const Operand&, UnicodeString&, UErrorCode&) const;
         void validateUOptionsOnMarkup(MessageContext&, Environment&, const Markup&, UErrorCode&) const;
-        [[nodiscard]] InternalValue& evalVariableReference(const UnicodeString&, Environment&, const data_model::VariableName&, MessageContext&, UErrorCode&) const;
+        [[nodiscard]] InternalValue& evalVariableReference(const UnicodeString&,
+                                                           Environment& env U_LIFETIME_BOUND,
+                                                           const data_model::VariableName&,
+                                                           MessageContext&,
+                                                           UErrorCode&) const;
         [[nodiscard]] InternalValue evalArgument(const UnicodeString&, const data_model::VariableName&, MessageContext&, UErrorCode&) const;
         void formatSelectors(MessageContext& context, Environment& env, UErrorCode &status, UnicodeString& result) const;
 

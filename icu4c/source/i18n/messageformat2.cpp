@@ -128,11 +128,11 @@ static UnicodeString reserialize(const UnicodeString& s) {
 // Operands
 // --------
 
-[[nodiscard]] InternalValue& MessageFormatter::evalVariableReference(const UnicodeString& fallback,
-                                                                     Environment& env,
-                                                                     const VariableName& var,
-                                                                     MessageContext& context,
-                                                                     UErrorCode &status) const {
+[[nodiscard]] InternalValue&
+MessageFormatter::evalVariableReference(const UnicodeString& fallback,
+                                        Environment& env U_LIFETIME_BOUND,
+                                        const VariableName& var,
+                                        MessageContext& context, UErrorCode& status) const {
     // Check if it's local or global
     // Note: there is no name shadowing; this is enforced by the parser
 
@@ -209,10 +209,10 @@ static UnicodeString reserialize(const UnicodeString& s) {
 // which can be shared across different references to the corresponding MF2
 // variable.
 [[nodiscard]] InternalValue& MessageFormatter::evalOperand(const UnicodeString& fallback,
-                                                           Environment& env,
+                                                           Environment& env U_LIFETIME_BOUND,
                                                            const Operand& rand,
                                                            MessageContext& context,
-                                                           UErrorCode &status) const {
+                                                           UErrorCode& status) const {
     if (U_FAILURE(status)) {
         return env.bogus();
     }
@@ -239,7 +239,7 @@ static UnicodeString reserialize(const UnicodeString& s) {
 
 // Looks up `functionName` and applies it to an operand and options,
 // handling errors if the function is unbound
-[[nodiscard]] InternalValue& MessageFormatter::apply(Environment& env,
+[[nodiscard]] InternalValue& MessageFormatter::apply(Environment& env U_LIFETIME_BOUND,
                                                      const FunctionName& functionName,
                                                      InternalValue& rand,
                                                      FunctionOptions&& options,
@@ -298,7 +298,9 @@ static UnicodeString reserialize(const UnicodeString& s) {
 // Function options and context
 // ----------------------------
 
-FunctionContext MessageFormatter::makeFunctionContext(const FunctionOptions& options, const FunctionName& calledFunction) const {
+FunctionContext
+MessageFormatter::makeFunctionContext(const FunctionOptions& options,
+                                      const FunctionName& calledFunction U_LIFETIME_BOUND) const {
     // Look up "u:dir", and "u:id" in the options
 
     UMFBidiOption dir = ubidi_getMFOption(options.getStringFunctionOption(options::U_DIR));
@@ -308,7 +310,7 @@ FunctionContext MessageFormatter::makeFunctionContext(const FunctionOptions& opt
 }
 
 // Resolves a function's options
-FunctionOptions MessageFormatter::resolveOptions(Environment& env,
+FunctionOptions MessageFormatter::resolveOptions(Environment& env U_LIFETIME_BOUND,
                                                  const OptionMap& options,
                                                  MessageContext& context,
                                                  UErrorCode& status) const {
@@ -350,11 +352,12 @@ FunctionOptions MessageFormatter::resolveOptions(Environment& env,
 // Expressions
 // -----------
 // Evaluates an expression using `globalEnv` for the values of variables
-[[nodiscard]] InternalValue& MessageFormatter::evalExpression(const UnicodeString& fallback,
-                                                              Environment& globalEnv,
-                                                              const Expression& expr,
-                                                              MessageContext& context,
-                                                              UErrorCode &status) const {
+[[nodiscard]] InternalValue&
+MessageFormatter::evalExpression(const UnicodeString& fallback,
+                                 Environment& globalEnv U_LIFETIME_BOUND,
+                                 const Expression& expr,
+                                 MessageContext& context,
+                                 UErrorCode& status) const {
     if (U_FAILURE(status))
         return globalEnv.bogus();
 

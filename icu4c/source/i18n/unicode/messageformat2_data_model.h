@@ -94,7 +94,7 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            const UnicodeString& unquoted() const;
+            const UnicodeString& unquoted() const U_LIFETIME_BOUND;
             /**
              * Determines if this literal appeared as a quoted literal in the message.
              *
@@ -144,7 +144,7 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            Literal& operator=(Literal) noexcept;
+            Literal& operator=(Literal) noexcept U_LIFETIME_BOUND;
             /**
              * Default constructor.
              * Puts the Literal into a valid but undefined state.
@@ -250,7 +250,7 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            U_I18N_API const UnicodeString& asVariable() const;
+            U_I18N_API const UnicodeString& asVariable() const U_LIFETIME_BOUND;
             /**
              * Returns a reference to this operand's literal contents.
              * Precondition: isLiteral()
@@ -260,7 +260,7 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            U_I18N_API const Literal& asLiteral() const;
+            U_I18N_API const Literal& asLiteral() const U_LIFETIME_BOUND;
             /**
              * Default constructor.
              * Creates a null Operand.
@@ -309,7 +309,7 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            U_I18N_API virtual Operand& operator=(Operand) noexcept;
+            U_I18N_API virtual Operand& operator=(Operand) noexcept U_LIFETIME_BOUND;
             /**
              * Copy constructor.
              *
@@ -363,7 +363,7 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            U_I18N_API const Literal& asLiteral() const;
+            U_I18N_API const Literal& asLiteral() const U_LIFETIME_BOUND;
             /**
              * Copy constructor.
              *
@@ -408,7 +408,7 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            U_I18N_API Key& operator=(Key) noexcept;
+            U_I18N_API Key& operator=(Key) noexcept U_LIFETIME_BOUND;
             /**
              * Less than operator. Compares the literal of `this` with the literal of `other`.
              * This method is used in representing the mapping from key lists to patterns
@@ -499,7 +499,7 @@ namespace message2 {
                  * @internal ICU 75 technology preview
                  * @deprecated This API is for technology preview only.
                  */
-                Builder& add(Key&& key, UErrorCode& status) noexcept;
+                Builder& add(Key&& key, UErrorCode& status) noexcept U_LIFETIME_BOUND;
                 /**
                  * Constructs a new immutable `SelectorKeys` using the list of keys
                  * set with previous `add()` calls.
@@ -585,7 +585,7 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            U_I18N_API SelectorKeys& operator=(SelectorKeys other) noexcept;
+            U_I18N_API SelectorKeys& operator=(SelectorKeys other) noexcept U_LIFETIME_BOUND;
             /**
              * Destructor.
              *
@@ -602,7 +602,7 @@ namespace message2 {
             /* const */ LocalArray<Key> keys;
             /* const */ int32_t len;
 
-            const Key* getKeysInternal() const;
+            const Key* getKeysInternal() const U_LIFETIME_BOUND;
             SelectorKeys(const UVector& ks, UErrorCode& status);
         }; // class SelectorKeys
 
@@ -626,7 +626,7 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            const Operand& getValue() const { return rand; }
+            const Operand& getValue() const U_LIFETIME_BOUND { return rand; }
             /**
              * Accesses the left-hand side of the option.
              *
@@ -635,7 +635,7 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            const UnicodeString& getName() const { return name; }
+            const UnicodeString& getName() const U_LIFETIME_BOUND { return name; }
             /**
              * Constructor. Returns an `Option` representing the
              * named option "name=rand".
@@ -682,7 +682,7 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            Option& operator=(Option other) noexcept;
+            Option& operator=(Option other) noexcept U_LIFETIME_BOUND;
             /**
              * Destructor.
              *
@@ -703,7 +703,7 @@ namespace message2 {
         public:
             U_I18N_API int32_t size() const;
             // Needs to take an error code b/c an earlier copy might have failed
-            U_I18N_API const Option& getOption(int32_t, UErrorCode&) const;
+            U_I18N_API const Option& getOption(int32_t, UErrorCode&) const U_LIFETIME_BOUND;
             U_I18N_API friend inline void swap(OptionMap& m1, OptionMap& m2) noexcept {
                 using std::swap;
 
@@ -713,7 +713,7 @@ namespace message2 {
             }
             U_I18N_API OptionMap() : len(0) {}
             U_I18N_API OptionMap(const OptionMap&);
-            U_I18N_API OptionMap& operator=(OptionMap);
+            U_I18N_API OptionMap& operator=(OptionMap) U_LIFETIME_BOUND;
             U_I18N_API std::vector<Option> getOptions() const {
                 return toStdVector<Option>(options.getAlias(), len);
             }
@@ -726,7 +726,7 @@ namespace message2 {
                     UVector* options;
                     bool checkDuplicates = true;
                 public:
-                    Builder& add(Option&& opt, UErrorCode&);
+                    Builder& add(Option&& opt, UErrorCode&) U_LIFETIME_BOUND;
                     Builder(UErrorCode&);
                     static Builder attributes(UErrorCode&);
                     // As this class is private, build() is destructive
@@ -739,7 +739,7 @@ namespace message2 {
 		    }
 		    Builder(Builder&&);
 		    Builder(const Builder&) = delete;
-		    Builder& operator=(Builder) noexcept;
+		    Builder& operator=(Builder) noexcept U_LIFETIME_BOUND;
 		    virtual ~Builder();
             }; // class OptionMap::Builder
         private:
@@ -775,7 +775,7 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            const FunctionName& getFunctionName() const;
+            const FunctionName& getFunctionName() const U_LIFETIME_BOUND;
             /**
              * Accesses function options.
              *
@@ -812,7 +812,7 @@ namespace message2 {
                  * @internal ICU 75 technology preview
                  * @deprecated This API is for technology preview only.
                  */
-                Builder& setFunctionName(FunctionName&& func);
+                Builder& setFunctionName(FunctionName&& func) U_LIFETIME_BOUND;
                 /**
                  * Sets this operator to be a function annotation and adds a
                  * single option.
@@ -825,7 +825,9 @@ namespace message2 {
                  * @internal ICU 75 technology preview
                  * @deprecated This API is for technology preview only.
                  */
-                Builder& addOption(const UnicodeString &key, Operand&& value, UErrorCode& status) noexcept;
+                Builder& addOption(const UnicodeString& key,
+                                   Operand&& value,
+                                   UErrorCode& status) noexcept U_LIFETIME_BOUND;
                 /**
                  * Constructs a new immutable `Operator` using the
                  * function name and options that were previously set.
@@ -891,7 +893,7 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            Operator& operator=(Operator) noexcept;
+            Operator& operator=(Operator) noexcept U_LIFETIME_BOUND;
             /**
              * Default constructor.
              * Puts the Operator into a valid but undefined state.
@@ -917,7 +919,7 @@ namespace message2 {
             // Function call constructor
             Operator(const FunctionName& f, const UVector& options, UErrorCode&);
 
-            const OptionMap& getOptionsInternal() const;
+            const OptionMap& getOptionsInternal() const U_LIFETIME_BOUND;
             Operator(const FunctionName&, const OptionMap&);
 
             /* const */ FunctionName name;
@@ -979,7 +981,7 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            const UnicodeString& getName() const { return name; }
+            const UnicodeString& getName() const U_LIFETIME_BOUND { return name; }
             /**
              * Gets the options of this markup
              *
@@ -1040,7 +1042,10 @@ namespace message2 {
                  * @internal ICU 75 technology preview
                  * @deprecated This API is for technology preview only.
                  */
-                Builder& setName(const UnicodeString& n) { name = n; return *this; }
+                Builder& setName(const UnicodeString& n) U_LIFETIME_BOUND {
+                    name = n;
+                    return *this;
+                }
                 /**
                  * Sets this to be an opening markup.
                  *
@@ -1049,7 +1054,7 @@ namespace message2 {
                  * @internal ICU 75 technology preview
                  * @deprecated This API is for technology preview only.
                  */
-                Builder& setOpen() { type = UMARKUP_OPEN; return *this; }
+                Builder& setOpen() U_LIFETIME_BOUND { type = UMARKUP_OPEN; return *this; }
                 /**
                  * Sets this to be an closing markup.
                  *
@@ -1058,7 +1063,7 @@ namespace message2 {
                  * @internal ICU 75 technology preview
                  * @deprecated This API is for technology preview only.
                  */
-                Builder& setClose() { type = UMARKUP_CLOSE; return *this; }
+                Builder& setClose() U_LIFETIME_BOUND { type = UMARKUP_CLOSE; return *this; }
                 /**
                  * Sets this to be a standalone markup.
                  *
@@ -1067,7 +1072,10 @@ namespace message2 {
                  * @internal ICU 75 technology preview
                  * @deprecated This API is for technology preview only.
                  */
-                Builder& setStandalone() { type = UMARKUP_STANDALONE; return *this; }
+                Builder& setStandalone() U_LIFETIME_BOUND {
+                    type = UMARKUP_STANDALONE;
+                    return *this;
+                }
                 /**
                  * Adds a single option.
                  *
@@ -1079,7 +1087,9 @@ namespace message2 {
                  * @internal ICU 75 technology preview
                  * @deprecated This API is for technology preview only.
                  */
-                Builder& addOption(const UnicodeString &key, Operand&& value, UErrorCode& status);
+                Builder& addOption(const UnicodeString& key,
+                                   Operand&& value,
+                                   UErrorCode& status) U_LIFETIME_BOUND;
                 /**
                  * Adds a single attribute.
                  *
@@ -1091,7 +1101,9 @@ namespace message2 {
                  * @internal ICU 75 technology preview
                  * @deprecated This API is for technology preview only.
                  */
-                Builder& addAttribute(const UnicodeString &key, Operand&& value, UErrorCode& status);
+                Builder& addAttribute(const UnicodeString& key,
+                                      Operand&& value,
+                                      UErrorCode& status) U_LIFETIME_BOUND;
                 /**
                  * Constructs a new immutable `Markup` using the name and type
                  * and (optionally) options and attributes that were previously set.
@@ -1142,8 +1154,8 @@ namespace message2 {
             UnicodeString name;
             OptionMap options;
             OptionMap attributes;
-            const OptionMap& getOptionsInternal() const { return options; }
-            const OptionMap& getAttributesInternal() const { return attributes; }
+            const OptionMap& getOptionsInternal() const U_LIFETIME_BOUND { return options; }
+            const OptionMap& getAttributesInternal() const U_LIFETIME_BOUND { return attributes; }
             Markup(UMarkupType, UnicodeString, OptionMap&&, OptionMap&&);
         }; // class Markup
 
@@ -1197,7 +1209,7 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            U_I18N_API const Operator* getOperator(UErrorCode& status) const;
+            U_I18N_API const Operator* getOperator(UErrorCode& status) const U_LIFETIME_BOUND;
             /**
              * Accesses the operand of this expression.
              *
@@ -1207,7 +1219,7 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            U_I18N_API const Operand& getOperand() const;
+            U_I18N_API const Operand& getOperand() const U_LIFETIME_BOUND;
             /**
              * Gets the attributes of this expression
              *
@@ -1245,7 +1257,7 @@ namespace message2 {
                  * @internal ICU 75 technology preview
                  * @deprecated This API is for technology preview only.
                  */
-                Builder& setOperand(Operand&& rAnd);
+                Builder& setOperand(Operand&& rAnd) U_LIFETIME_BOUND;
                 /**
                  * Sets the operator of this expression.
                  *
@@ -1255,7 +1267,7 @@ namespace message2 {
                  * @internal ICU 75 technology preview
                  * @deprecated This API is for technology preview only.
                  */
-                Builder& setOperator(Operator&& rAtor);
+                Builder& setOperator(Operator&& rAtor) U_LIFETIME_BOUND;
                 /**
                  * Adds a single attribute.
                  *
@@ -1267,7 +1279,9 @@ namespace message2 {
                  * @internal ICU 75 technology preview
                  * @deprecated This API is for technology preview only.
                  */
-                Builder& addAttribute(const UnicodeString &key, Operand&& value, UErrorCode& status);
+                Builder& addAttribute(const UnicodeString& key,
+                                      Operand&& value,
+                                      UErrorCode& status) U_LIFETIME_BOUND;
                 /**
                  * Constructs a new immutable `Expression` using the operand and operator that
                  * were previously set. If neither `setOperand()` nor `setOperator()` was
@@ -1336,7 +1350,7 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            U_I18N_API Expression& operator=(Expression) noexcept;
+            U_I18N_API Expression& operator=(Expression) noexcept U_LIFETIME_BOUND;
             /**
              * Default constructor.
              * Puts the Expression into a valid but undefined state.
@@ -1375,7 +1389,7 @@ namespace message2 {
             /* const */ std::optional<Operator> rator;
             /* const */ Operand rand;
             /* const */ OptionMap attributes;
-            const OptionMap& getAttributesInternal() const { return attributes; }
+            const OptionMap& getAttributesInternal() const U_LIFETIME_BOUND { return attributes; }
         }; // class Expression
 
       class Pattern;
@@ -1429,7 +1443,7 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            U_I18N_API const Expression& contents() const;
+            U_I18N_API const Expression& contents() const U_LIFETIME_BOUND;
             /**
              * Accesses the expression of the part.
              * Precondition: isMarkup()
@@ -1439,7 +1453,7 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            U_I18N_API const Markup& asMarkup() const;
+            U_I18N_API const Markup& asMarkup() const U_LIFETIME_BOUND;
             /**
              * Accesses the text contents of the part.
              * Precondition: isText()
@@ -1449,7 +1463,7 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            U_I18N_API const UnicodeString& asText() const;
+            U_I18N_API const UnicodeString& asText() const U_LIFETIME_BOUND;
             /**
              * Non-member swap function.
              * @param p1 will get p2's contents
@@ -1476,7 +1490,7 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            U_I18N_API PatternPart& operator=(PatternPart) noexcept;
+            U_I18N_API PatternPart& operator=(PatternPart) noexcept U_LIFETIME_BOUND;
             /**
              * Destructor.
              *
@@ -1555,7 +1569,7 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            U_I18N_API Iterator begin() const {
+            U_I18N_API Iterator begin() const U_LIFETIME_BOUND {
                 return Iterator(this, 0);
             }
             /**
@@ -1567,7 +1581,7 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            U_I18N_API Iterator end() const {
+            U_I18N_API Iterator end() const U_LIFETIME_BOUND {
                 return Iterator(this, len);
             }
             /**
@@ -1596,7 +1610,7 @@ namespace message2 {
                  * @internal ICU 75 technology preview
                  * @deprecated This API is for technology preview only.
                  */
-                Builder& add(Expression&& part, UErrorCode& status) noexcept;
+                Builder& add(Expression&& part, UErrorCode& status) noexcept U_LIFETIME_BOUND;
                 /**
                  * Adds a single markup part to the pattern.
                  *
@@ -1607,7 +1621,7 @@ namespace message2 {
                  * @internal ICU 75 technology preview
                  * @deprecated This API is for technology preview only.
                  */
-                Builder& add(Markup&& part, UErrorCode& status) noexcept;
+                Builder& add(Markup&& part, UErrorCode& status) noexcept U_LIFETIME_BOUND;
                 /**
                  * Adds a single text part to the pattern. Copies `part`.
                  *
@@ -1618,7 +1632,7 @@ namespace message2 {
                  * @internal ICU 75 technology preview
                  * @deprecated This API is for technology preview only.
                  */
-                Builder& add(UnicodeString&& part, UErrorCode& status) noexcept;
+                Builder& add(UnicodeString&& part, UErrorCode& status) noexcept U_LIFETIME_BOUND;
                 /**
                  * Constructs a new immutable `Pattern` using the list of parts
                  * set with previous `add()` calls.
@@ -1691,7 +1705,7 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            U_I18N_API Pattern& operator=(Pattern) noexcept;
+            U_I18N_API Pattern& operator=(Pattern) noexcept U_LIFETIME_BOUND;
             /**
              * Destructor.
              *
@@ -1718,7 +1732,7 @@ namespace message2 {
                 using reference = const value_type&;
 
                 friend class Pattern;
-                Iterator(const Pattern* p, int32_t i) : pos(i), pat(p) {}
+                Iterator(const Pattern* p U_LIFETIME_BOUND, int32_t i) : pos(i), pat(p) {}
                 friend bool operator== (const Iterator& a, const Iterator& b) { return (a.pat == b.pat && a.pos == b.pos); }
 
                 int32_t pos;
@@ -1788,12 +1802,14 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            const PatternPart& getPart(int32_t i) const;
+            const PatternPart& getPart(int32_t i) const U_LIFETIME_BOUND;
 
             // Gets around not being able to declare Pattern::Iterator as a friend
             // in PatternPart
             static const std::variant<UnicodeString, Expression, Markup>&
-                patternContents(const PatternPart& p) { return p.piece; }
+            patternContents(const PatternPart& p U_LIFETIME_BOUND) {
+                return p.piece;
+            }
         }; // class Pattern
 
         /**
@@ -1816,7 +1832,7 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            const Pattern& getPattern() const { return p; }
+            const Pattern& getPattern() const U_LIFETIME_BOUND { return p; }
             /**
              * Accesses the keys of the variant.
              *
@@ -1825,7 +1841,7 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            const SelectorKeys& getKeys() const { return k; }
+            const SelectorKeys& getKeys() const U_LIFETIME_BOUND { return k; }
             /**
              * Constructor. Returns a variant that formats to `pattern`
              * when `keys` match the selector expressions in the enclosing
@@ -1858,7 +1874,7 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            Variant& operator=(Variant other) noexcept;
+            Variant& operator=(Variant other) noexcept U_LIFETIME_BOUND;
             /**
              * Default constructor.
              * Returns a Variant in a valid but undefined state.
@@ -1906,7 +1922,7 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            const Expression& getValue() const;
+            const Expression& getValue() const U_LIFETIME_BOUND;
             /**
              * Accesses the left-hand side of the binding.
              *
@@ -1915,7 +1931,7 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            const VariableName& getVariable() const { return var; }
+            const VariableName& getVariable() const U_LIFETIME_BOUND { return var; }
             /**
              * Constructor for input binding.
              *
@@ -1981,7 +1997,7 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            Binding& operator=(Binding) noexcept;
+            Binding& operator=(Binding) noexcept U_LIFETIME_BOUND;
             /**
              * Default constructor.
              * Puts the Binding into a valid but undefined state.
@@ -2014,7 +2030,7 @@ namespace message2 {
             // (as long as there's no mutation)
             const Operator* annotation = nullptr;
 
-            const OptionMap& getOptionsInternal() const;
+            const OptionMap& getOptionsInternal() const U_LIFETIME_BOUND;
 
             bool hasAnnotation() const { return !local && (annotation != nullptr); }
             void updateAnnotation();
@@ -2025,7 +2041,7 @@ namespace message2 {
     #ifndef U_IN_DOXYGEN
     class U_I18N_API_CLASS Matcher : public UObject {
     public:
-        U_I18N_API Matcher& operator=(Matcher);
+        U_I18N_API Matcher& operator=(Matcher) U_LIFETIME_BOUND;
         U_I18N_API Matcher(const Matcher&);
         /**
          * Non-member swap function.
@@ -2188,7 +2204,7 @@ namespace message2 {
          * @internal ICU 75 technology preview
          * @deprecated This API is for technology preview only.
          */
-        U_I18N_API const Pattern& getPattern() const;
+        U_I18N_API const Pattern& getPattern() const U_LIFETIME_BOUND;
         /**
          * The mutable `MFDataModel::Builder` class allows the data model to be
          * constructed incrementally.
@@ -2234,7 +2250,7 @@ namespace message2 {
          * @internal ICU 75 technology preview
          * @deprecated This API is for technology preview only.
          */
-        U_I18N_API MFDataModel& operator=(MFDataModel) noexcept;
+        U_I18N_API MFDataModel& operator=(MFDataModel) noexcept U_LIFETIME_BOUND;
         /**
          * Copy constructor.
          *
@@ -2283,7 +2299,7 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            Builder& addBinding(Binding&& b, UErrorCode& status);
+            Builder& addBinding(Binding&& b, UErrorCode& status) U_LIFETIME_BOUND;
             /**
              * Adds a selector variable.
              * If a pattern was previously set, clears the pattern.
@@ -2295,7 +2311,7 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            Builder& addSelector(VariableName&& selector, UErrorCode& errorCode);
+            Builder& addSelector(VariableName&& selector, UErrorCode& errorCode) U_LIFETIME_BOUND;
             /**
              * Adds a single variant.
              * If a pattern was previously set using `setPattern()`, clears the pattern.
@@ -2308,7 +2324,9 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            Builder& addVariant(SelectorKeys&& keys, Pattern&& pattern, UErrorCode& errorCode) noexcept;
+            Builder& addVariant(SelectorKeys&& keys,
+                                Pattern&& pattern,
+                                UErrorCode& errorCode) noexcept U_LIFETIME_BOUND;
             /**
              * Sets the body of the message as a pattern.
              * If selectors and/or variants were previously set, clears them.
@@ -2320,7 +2338,7 @@ namespace message2 {
              * @internal ICU 75 technology preview
              * @deprecated This API is for technology preview only.
              */
-            Builder& setPattern(Pattern&& pattern);
+            Builder& setPattern(Pattern&& pattern) U_LIFETIME_BOUND;
             /**
              * Constructs a new immutable data model.
              * If `setPattern()` has not been called and if `addSelector()` and
@@ -2386,9 +2404,9 @@ namespace message2 {
         /* const */ LocalArray<Binding> bindings;
         int32_t bindingsLen = 0;
 
-        const Binding* getLocalVariablesInternal() const;
-        const VariableName* getSelectorsInternal() const;
-        const Variant* getVariantsInternal() const;
+        const Binding* getLocalVariablesInternal() const U_LIFETIME_BOUND;
+        const VariableName* getSelectorsInternal() const U_LIFETIME_BOUND;
+        const Variant* getVariantsInternal() const U_LIFETIME_BOUND;
 
         int32_t numSelectors() const {
             const Matcher* matcher = std::get_if<Matcher>(&body);
