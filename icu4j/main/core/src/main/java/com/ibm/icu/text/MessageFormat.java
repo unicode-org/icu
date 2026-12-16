@@ -78,7 +78,10 @@ import java.util.Set;
  *
  * <p>An argument might have a "complex" type with nested MessageFormat sub-patterns. During
  * formatting, one of these sub-messages is selected according to the argument value and recursively
- * formatted.
+ * formatted.<br>
+ * WARNING: recursivity is limited to a depth of 10. That is more than generous,
+ * as it results in thousands of combinations, and it is probably a red flag if
+ * you think you need more.
  *
  * <p>After construction, a custom Format object can be set for a top-level argument, overriding the
  * default formatting and parsing behavior for that argument. However, custom formatting can be

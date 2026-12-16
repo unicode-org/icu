@@ -818,7 +818,7 @@ public final class MessagePattern implements Cloneable, Freezable<MessagePattern
 
         private static final int MAX_LENGTH = 0xffff;
         private static final int MAX_VALUE = Short.MAX_VALUE;
-        private static final int MAX_NESTED_LEVELS = 0x03ff;
+        private static final int MAX_NESTED_LEVELS = 10;
 
         // Some fields are not final because they are modified during pattern parsing.
         // After pattern parsing, the parts are effectively immutable.
