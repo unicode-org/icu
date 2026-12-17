@@ -36,8 +36,8 @@
 
 U_NAMESPACE_BEGIN
 
-U_IO_API STD_OSTREAM & U_EXPORT2
-operator<<(STD_OSTREAM& stream, const UnicodeString& str)
+U_IO_API STD_OSTREAM& U_EXPORT2
+operator<<(STD_OSTREAM& stream U_LIFETIME_BOUND, const UnicodeString& str)
 {
     if(str.length() > 0) {
         char buffer[200];
@@ -69,8 +69,8 @@ operator<<(STD_OSTREAM& stream, const UnicodeString& str)
     return stream;
 }
 
-U_IO_API STD_ISTREAM & U_EXPORT2
-operator>>(STD_ISTREAM& stream, UnicodeString& str)
+U_IO_API STD_ISTREAM& U_EXPORT2
+operator>>(STD_ISTREAM& stream U_LIFETIME_BOUND, UnicodeString& str)
 {
     // This is like ICU status checking.
     if (stream.fail()) {
