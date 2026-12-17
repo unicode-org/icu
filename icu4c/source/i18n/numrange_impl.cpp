@@ -258,6 +258,7 @@ void NumberRangeFormatterImpl::formatApproximately (UFormattedNumberRangeData& d
         // Re-format using the approximately formatter:
         MicroProps microsAppx;
         fApproximatelyFormatter.preProcess(quantity, microsAppx, status);
+        if (U_FAILURE(status)) { return; }
         int32_t length = NumberFormatterImpl::writeNumber(microsAppx.simple, quantity, data.getStringRef(), 0, status);
         length += microsAppx.modInner->apply(data.getStringRef(), 0, length, status);
         length += microsAppx.modMiddle->apply(data.getStringRef(), 0, length, status);
@@ -380,7 +381,7 @@ void NumberRangeFormatterImpl::formatRange(UFormattedNumberRangeData& data,
             if (!PatternProps::isWhiteSpace(string.charAt(UPRV_INDEX_1))) {
                 lengthInfix += string.insertCodePoint(UPRV_INDEX_1, u'\u0020', kUndefinedField, status);
             }
-            if (!PatternProps::isWhiteSpace(string.charAt(UPRV_INDEX_2 - 1))) {
+            if (U_SUCCESS(status) && !PatternProps::isWhiteSpace(string.charAt(UPRV_INDEX_2 - 1))) {
                 lengthInfix += string.insertCodePoint(UPRV_INDEX_2, u'\u0020', kUndefinedField, status);
             }
         }

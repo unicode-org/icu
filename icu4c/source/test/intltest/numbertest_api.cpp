@@ -137,6 +137,7 @@ void NumberFormatterApiTest::runIndexedTest(int32_t index, UBool exec, const cha
         TESTCASE_AUTO(formatArbitraryConstant);
         TESTCASE_AUTO(TestPortionFormat);
         TESTCASE_AUTO(testIssue22378);
+        TESTCASE_AUTO(test23557_WriteNumberFailure);
     TESTCASE_AUTO_END;
 }
 
@@ -6351,6 +6352,68 @@ void NumberFormatterApiTest::testIssue22378() {
     assertEquals("Testing default -u-mu- for en-US", MeasureUnit::getFahrenheit().getIdentifier(), result);
     result = formatter.locale("fr-FR").formatDouble(value, status).getOutputUnit(status).getIdentifier();
     assertEquals("Testing default -u-mu- for fr-FR", MeasureUnit::getCelsius().getIdentifier(), result);
+}
+
+void NumberFormatterApiTest::test23557_WriteNumberFailure() {
+    IcuTestErrorCode status(*this, "test23557_WriteNumberFailure");
+
+    // In zh, meter-per-second with FULL_NAME uses a pattern with both prefix and suffix ("每秒{0}米").
+    // When writeNumber() fails with U_ILLEGAL_ARGUMENT_ERROR, applying modifiers must not trip
+    // U_ASSERT(index <= fLength) in FormattedStringBuilder::prepareForInsert().
+    // Test unsafe/formatStatic path (first call before compiled threshold):
+    {
+        LocalizedNumberFormatter lnf = NumberFormatter::withLocale("zh")
+                .unit(METER_PER_SECOND)
+                .unitWidth(UNUM_UNIT_WIDTH_FULL_NAME)
+                .precision(Precision::minSignificantDigits(1));
+        lnf.formatDecimal("-1e-1000000", status);
+        status.expectErrorAndReset(U_ILLEGAL_ARGUMENT_ERROR);
+    }
+
+    // Test safe/compiled format() path (after warming up past the compile threshold):
+    {
+        LocalizedNumberFormatter lnf = NumberFormatter::withLocale("zh")
+                .unit(METER_PER_SECOND)
+                .unitWidth(UNUM_UNIT_WIDTH_FULL_NAME)
+                .precision(Precision::minSignificantDigits(1));
+        for (int32_t i = 0; i < 4; i++) {
+            lnf.formatDecimal("-1", status);
+            assertSuccess("Warmup format", status);
+        }
+        lnf.formatDecimal("-1e-1000000", status);
+        status.expectErrorAndReset(U_ILLEGAL_ARGUMENT_ERROR);
+
+        lnf.formatDecimal("-1e1000000", status);
+        status.expectErrorAndReset(U_ILLEGAL_ARGUMENT_ERROR);
+    }
+
+    // Test padded path (Padder::padAndApply) and currency-spacing path on writeNumber() failure:
+    {
+        LocalizedNumberFormatter lnf = NumberFormatter::withLocale("zh")
+                .unit(METER_PER_SECOND)
+                .unitWidth(UNUM_UNIT_WIDTH_FULL_NAME)
+                .precision(Precision::minSignificantDigits(1))
+                .padding(Padder::codePoints(u' ', 20, UNUM_PAD_AFTER_SUFFIX));
+        lnf.formatDecimal("-1e-1000000", status);
+        status.expectErrorAndReset(U_ILLEGAL_ARGUMENT_ERROR);
+    }
+    {
+        LocalizedNumberFormatter lnf = NumberFormatter::withLocale("en")
+                .unit(USD)
+                .unitWidth(UNUM_UNIT_WIDTH_ISO_CODE)
+                .precision(Precision::minSignificantDigits(1))
+                .padding(Padder::codePoints(u' ', 20, UNUM_PAD_AFTER_PREFIX));
+        // Unsafe path:
+        lnf.formatDecimal("-1e-1000000", status);
+        status.expectErrorAndReset(U_ILLEGAL_ARGUMENT_ERROR);
+        // Compiled path (CurrencySpacingEnabledModifier after UNUM_PAD_AFTER_PREFIX):
+        for (int32_t i = 0; i < 4; i++) {
+            lnf.formatDecimal("1", status);
+            assertSuccess("Warmup padded currency format", status);
+        }
+        lnf.formatDecimal("-1e-1000000", status);
+        status.expectErrorAndReset(U_ILLEGAL_ARGUMENT_ERROR);
+    }
 }
 
 /* For skeleton comparisons: this checks the toSkeleton output for `f` and for
