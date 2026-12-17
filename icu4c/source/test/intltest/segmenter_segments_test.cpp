@@ -24,7 +24,6 @@ void SegmentsTest::runIndexedTest( int32_t index, UBool exec, const char* &name,
 
     TESTCASE_AUTO_BEGIN;
 
-    TESTCASE_AUTO(testHelloWorld);
     TESTCASE_AUTO(testMoveConstructor);
     TESTCASE_AUTO(testMoveAssignment);
     TESTCASE_AUTO(testEmptyRules);
@@ -53,22 +52,6 @@ SegmentsTest::~SegmentsTest() {
 //
 //---------------------------------------------
 
-void SegmentsTest::testHelloWorld() {
-    IcuTestErrorCode errorCode(*this, "testHelloWorld");
-
-    icu::segmenter::RuleBasedSegmenterBuilder<std::u16string_view> builder;
-    builder.setRules(u"[A-Za-züä]+;");
-    auto segmenter = builder.build(errorCode);
-
-    errorCode.errIfFailureAndReset();
-
-    auto segments = segmenter.segment(u"Kühlschränke kühlen Getränke", errorCode);
-
-    errorCode.errIfFailureAndReset();
-
-    assertTrue("Index 0 is boundary", segments->isBoundary(0));
-}
-
 void SegmentsTest::testEmptyRules() {
     IcuTestErrorCode errorCode(*this, "testEmptyRules");
 
@@ -87,19 +70,27 @@ void SegmentsTest::testMoveConstructor() {
     errorCode.errIfFailureAndReset();
     auto segments1 = segmenter1.segment(u"Kühlschränke kühlen Getränke", errorCode);
     errorCode.errIfFailureAndReset();
-    assertTrue( "Index 0  is a boundary",     segments1->isBoundary(0));
-    assertFalse("Index 1  is not a boundary", segments1->isBoundary(1));
-    assertFalse("Index 2  is not a boundary", segments1->isBoundary(2));
-    assertTrue( "Index 12 is a boundary",     segments1->isBoundary(12));
+    auto segment1a = segments1->segmentAt(1, errorCode);
+    errorCode.errIfFailureAndReset();
+    auto segment1b = segments1->segmentAt(14, errorCode);
+    errorCode.errIfFailureAndReset();
+    assertEquals("From segments1, segment at index 1, start index value", 0, segment1a.getStart());
+    assertEquals("From segments1, segment at index 1, limit index value", 12, segment1a.getLimit());
+    assertEquals("From segments1, segment at index 14, start index value", 13, segment1b.getStart());
+    assertEquals("From segments1, segment at index 14, limit index value", 19, segment1b.getLimit());
 
     auto segmenter2(std::move(segmenter1));
 
     auto segments2 = segmenter2.segment(u"Kühlschränke kühlen Getränke", errorCode);
     errorCode.errIfFailureAndReset();
-    assertTrue( "Index 0  is a boundary",     segments2->isBoundary(0));
-    assertFalse("Index 1  is not a boundary", segments2->isBoundary(1));
-    assertFalse("Index 2  is not a boundary", segments2->isBoundary(2));
-    assertTrue( "Index 12 is a boundary",     segments2->isBoundary(12));
+    auto segment2a = segments2->segmentAt(1, errorCode);
+    errorCode.errIfFailureAndReset();
+    auto segment2b = segments2->segmentAt(14, errorCode);
+    errorCode.errIfFailureAndReset();
+    assertEquals("From segments2, segment at index 1, start index value", 0, segment2a.getStart());
+    assertEquals("From segments2, segment at index 1, limit index value", 12, segment2a.getLimit());
+    assertEquals("From segments2, segment at index 14, start index value", 13, segment2b.getStart());
+    assertEquals("From segments2, segment at index 14, limit index value", 19, segment2b.getLimit());
 }
 
 void SegmentsTest::testMoveAssignment() {
@@ -111,10 +102,14 @@ void SegmentsTest::testMoveAssignment() {
     errorCode.errIfFailureAndReset();
     auto segments1 = segmenter1.segment(u"Kühlschränke kühlen Getränke", errorCode);
     errorCode.errIfFailureAndReset();
-    assertTrue( "Index 0  is a boundary",     segments1->isBoundary(0));
-    assertFalse("Index 1  is not a boundary", segments1->isBoundary(1));
-    assertFalse("Index 2  is not a boundary", segments1->isBoundary(2));
-    assertTrue( "Index 12 is a boundary",     segments1->isBoundary(12));
+    auto segment1a = segments1->segmentAt(1, errorCode);
+    errorCode.errIfFailureAndReset();
+    auto segment1b = segments1->segmentAt(14, errorCode);
+    errorCode.errIfFailureAndReset();
+    assertEquals("From segments1, segment at index 1, start index value", 0, segment1a.getStart());
+    assertEquals("From segments1, segment at index 1, limit index value", 12, segment1a.getLimit());
+    assertEquals("From segments1, segment at index 14, start index value", 13, segment1b.getStart());
+    assertEquals("From segments1, segment at index 14, limit index value", 19, segment1b.getLimit());
 
     icu::segmenter::RuleBasedSegmenterBuilder<std::u16string_view> builder2;
     builder2.setRules(u"[a-z]+;");
@@ -122,18 +117,26 @@ void SegmentsTest::testMoveAssignment() {
     errorCode.errIfFailureAndReset();
     auto segments2 = segmenter2.segment(u"Kühlschränke kühlen Getränke", errorCode);
     errorCode.errIfFailureAndReset();
-    assertTrue("Index 0  is a boundary", segments2->isBoundary(0));
-    assertTrue("Index 1  is a boundary", segments2->isBoundary(1));
-    assertTrue("Index 2  is a boundary", segments2->isBoundary(2));
-    assertTrue("Index 12 is a boundary", segments2->isBoundary(12));
+    auto segment2a = segments2->segmentAt(1, errorCode);
+    errorCode.errIfFailureAndReset();
+    auto segment2b = segments2->segmentAt(14, errorCode);
+    errorCode.errIfFailureAndReset();
+    assertEquals("From segments2, segment at index 1, start index value", 1, segment2a.getStart());
+    assertEquals("From segments2, segment at index 1, limit index value", 2, segment2a.getLimit());
+    assertEquals("From segments2, segment at index 14, start index value", 14, segment2b.getStart());
+    assertEquals("From segments2, segment at index 14, limit index value", 15, segment2b.getLimit());
 
     segmenter2 = std::move(segmenter1);
     segments2 = segmenter2.segment(u"Kühlschränke kühlen Getränke", errorCode);
     errorCode.errIfFailureAndReset();
-    assertTrue( "Index 0  is a boundary",     segments2->isBoundary(0));
-    assertFalse("Index 1  is not a boundary", segments2->isBoundary(1));
-    assertFalse("Index 2  is not a boundary", segments2->isBoundary(2));
-    assertTrue( "Index 12 is a boundary",     segments2->isBoundary(12));
+    auto segment2a2 = segments2->segmentAt(1, errorCode);
+    errorCode.errIfFailureAndReset();
+    auto segment2b2 = segments2->segmentAt(14, errorCode);
+    errorCode.errIfFailureAndReset();
+    assertEquals("From segments2 after move, segment at index 1, start index value", 0, segment2a2.getStart());
+    assertEquals("From segments2 after move, segment at index 1, limit index value", 12, segment2a2.getLimit());
+    assertEquals("From segments2 after move, segment at index 14, start index value", 13, segment2b2.getStart());
+    assertEquals("From segments2 after move, segment at index 14, limit index value", 19, segment2b2.getLimit());
 }
 
 // TODO: create tests for move {constructor, assignment} for LocalizedSegmenter, too

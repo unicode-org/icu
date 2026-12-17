@@ -16,8 +16,6 @@ public:
 
     void runIndexedTest( int32_t index, UBool exec, const char* &name, char* par = nullptr ) override;
 
-    void testHelloWorld();
-
     void testEmptyRules();
 
     void testMoveConstructor();

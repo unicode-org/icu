@@ -55,6 +55,10 @@ public:
         return std::make_unique<Segments<T>>(*breakIterPrototype_, s, errorCode);
     }
 
+    std::unique_ptr<Boundaries<T>> boundaries(T s, UErrorCode & errorCode) override {
+        return std::make_unique<Boundaries<T>>(*breakIterPrototype_, s, errorCode);
+    }
+
 private:
     friend class RuleBasedSegmenterBuilder<T>;
 

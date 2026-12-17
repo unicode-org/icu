@@ -143,11 +143,6 @@ public:
         setSourceStringInBreakIter(breakIterPrototype_, source_, errorCode);
     }
 
-    bool isBoundary(int32_t i) {
-        std::unique_ptr<BreakIterator> breakIter(breakIterPrototype_->clone());
-        return breakIter->isBoundary(i);
-    }
-
     Segment<T> segmentAt(int32_t i, UErrorCode &errorCode) {
         std::unique_ptr<BreakIterator> breakIter(breakIterPrototype_->clone());
         int32_t start;
@@ -244,6 +239,72 @@ inline void Segments<std::string_view>::setSourceStringInBreakIter(std::unique_p
 }
 
 // ---------------------------------------------
+// Boundaries
+// ---------------------------------------------
+
+template<typename T>
+class Boundaries {
+    public:
+        ~Boundaries() = default;
+
+        Boundaries() = default;
+
+        Boundaries(const BreakIterator & breakIter, T source, UErrorCode & errorCode) :
+                source_(source) {
+            breakIterPrototype_ = std::unique_ptr<BreakIterator>(breakIter.clone());
+            setSourceStringInBreakIter(breakIterPrototype_, source_, errorCode);
+        }
+
+        bool isBoundary(int32_t i) {
+            std::unique_ptr<BreakIterator> breakIter(breakIterPrototype_->clone());
+            return breakIter->isBoundary(i);
+        }
+
+    private:
+
+        // extracted the string-specific functionality into a single method so that
+        // template specialization can happen on this one single method
+        // per string type / code unit length rather than potentially having to
+        // write the full class's worth of methods for each string type / code unit
+        // despite a lot of duplicate code
+        void setSourceStringInBreakIter(std::unique_ptr<BreakIterator> & breakIter, T source, UErrorCode & errorCode);
+
+        T source_;
+        std::unique_ptr<BreakIterator> breakIterPrototype_;
+};
+
+
+//---------------------------------------------
+// Boundaries - std::u16string_view specialization
+//---------------------------------------------
+
+template<>
+inline void Boundaries<std::u16string_view>::setSourceStringInBreakIter(std::unique_ptr<BreakIterator> & breakIter, std::u16string_view source, UErrorCode & /*errorCode*/) {
+    UnicodeString tmpSource(UnicodeString::readOnlyAlias(source));
+    breakIter->setText(tmpSource);
+}
+
+//---------------------------------------------
+// Boundaries - std::string_view specialization
+//---------------------------------------------
+
+template<>
+inline void Boundaries<std::string_view>::setSourceStringInBreakIter(std::unique_ptr<BreakIterator> & breakIter, std::string_view source, UErrorCode & errorCode) {
+    if (! U_SUCCESS(errorCode)) {
+        return;
+    }
+
+    icu::StringPiece sp(source);  // implicit from std::string_view
+
+    UText ut = UTEXT_INITIALIZER;
+    // StringPiece::data() may be nullptr when empty, while utext_openUTF8 requires non-null s.
+    const char* data = sp.empty() ? "" : sp.data();
+    utext_openUTF8(&ut, data, sp.size(), &errorCode);
+    breakIter->setText(&ut, errorCode);
+    utext_close(&ut);  // Safe: setText() shallow-clones ut; underlying sv buffer must stay alive
+}
+
+// ---------------------------------------------
 // Segmenter
 // ---------------------------------------------
 
@@ -262,6 +323,8 @@ public:
     // so that we don't just return a copy of the
     // base class *slice* of the implementation.
     virtual std::unique_ptr<Segments<T>> segment(T s, UErrorCode &errorCode);
+
+    virtual std::unique_ptr<Boundaries<T>> boundaries(T s, UErrorCode &errorCode);
 protected:
     Segmenter() {}
     

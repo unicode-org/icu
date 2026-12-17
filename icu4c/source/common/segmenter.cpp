@@ -34,6 +34,22 @@ std::unique_ptr<Segments<std::string_view>> Segmenter<std::string_view>::segment
     return nullptr;
 }
 
+template<>
+std::unique_ptr<Boundaries<std::u16string_view>> Segmenter<std::u16string_view>::boundaries(std::u16string_view /*s*/, UErrorCode &errorCode) {
+    if (U_SUCCESS(errorCode)) {
+        errorCode = U_UNSUPPORTED_ERROR;
+    }
+    return nullptr;
+}
+
+template<>
+std::unique_ptr<Boundaries<std::string_view>> Segmenter<std::string_view>::boundaries(std::string_view /*s*/, UErrorCode &errorCode) {
+    if (U_SUCCESS(errorCode)) {
+        errorCode = U_UNSUPPORTED_ERROR;
+    }
+    return nullptr;
+}
+
 }  // namespace segmenter
 
 U_NAMESPACE_END
