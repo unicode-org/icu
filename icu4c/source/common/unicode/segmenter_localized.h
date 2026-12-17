@@ -72,7 +72,7 @@ public:
     }
 
     std::unique_ptr<Segments<T>> segment(T s, UErrorCode & errorCode) override {
-        return impl::createSegments(*breakIterPrototype_, s, errorCode);
+        return std::make_unique<Segments<T>>(*breakIterPrototype_, s, errorCode);
     }
 
 private:

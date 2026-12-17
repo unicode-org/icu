@@ -102,9 +102,7 @@ private:
 };
 
 //---------------------------------------------
-//
-// std::u16string_view specialization
-//
+// Segment - std::u16string_view specialization
 //---------------------------------------------
 
 template<>
@@ -117,9 +115,7 @@ inline Segment<std::u16string_view>::Segment() :
 
 
 //---------------------------------------------
-//
-// std::string_view specialization
-//
+// Segment - std::string_view specialization
 //---------------------------------------------
 
 template<>
@@ -134,30 +130,118 @@ inline Segment<std::string_view>::Segment() :
 // Segments
 // ---------------------------------------------
 
-// Q: Should Segments subclass UMemory according to this text?:
-//
-// (One minor note on oss/icu/icu4c/source/common/unicode/segmenter.h:138:
-// because Segments<T> doesn't currently inherit from UMemory,
-// new SegmentsImpl<T>(...) uses global ::operator new rather than ICU's
-// noexcept UMemory::operator new. Having class Segments : public UMemory both
-// makes the result == nullptr OOM check meaningful and prevents Windows
-// cross-DLL heap mismatches.)
-
 template<typename T>
 class Segments {
 public:
-    virtual ~Segments() = default;
+    ~Segments() = default;
 
-    virtual bool isBoundary(int32_t i) = 0;
+    Segments() = default;
 
-    virtual Segment<T> segmentAt(int32_t i, UErrorCode &errorCode) = 0;
+    Segments(const BreakIterator & breakIter, T source, UErrorCode & errorCode) :
+            source_(source) {
+        breakIterPrototype_ = std::unique_ptr<BreakIterator>(breakIter.clone());
+        setSourceStringInBreakIter(breakIterPrototype_, source_, errorCode);
+    }
 
-    virtual SegmentIterator<T> segmentsFrom(int32_t i) = 0;
+    bool isBoundary(int32_t i) {
+        std::unique_ptr<BreakIterator> breakIter(breakIterPrototype_->clone());
+        return breakIter->isBoundary(i);
+    }
 
-    virtual SegmentIterator<T> begin() = 0;
+    Segment<T> segmentAt(int32_t i, UErrorCode &errorCode) {
+        std::unique_ptr<BreakIterator> breakIter(breakIterPrototype_->clone());
+        int32_t start;
+        int32_t limit;
+        int32_t ruleStatus;
 
-    virtual SegmentIterator<T> end() = 0;
+        if (i < 0 || i >= static_cast<int32_t>(source_.length())) {
+            errorCode = U_INDEX_OUTOFBOUNDS_ERROR;
+            return Segment<T>::emptySegment();
+        }
+
+        bool isBoundary = breakIter->isBoundary(i);
+
+        if (isBoundary) {
+            start = i;
+            limit = breakIter->next();
+            ruleStatus = breakIter->getRuleStatus();
+        } else {
+            // BreakIterator.isBoundary(i) will advance forwards to the next boundary if the
+            // argument
+            // is not a boundary.
+            limit = breakIter->current();
+            ruleStatus = breakIter->getRuleStatus();
+            start = breakIter->previous();
+        }
+
+        if (start == BreakIterator::DONE || limit == BreakIterator::DONE) {
+            errorCode = U_INTERNAL_PROGRAM_ERROR;
+            return Segment<T>::emptySegment();
+        }
+
+        Segment<T> s(start, limit, ruleStatus, source_);
+
+        return s;
+    }
+
+    SegmentIterator<T> segmentsFrom(int32_t i) {
+        auto breakIter = std::unique_ptr<BreakIterator>(breakIterPrototype_->clone());
+        SegmentIterator<T> segIter(std::move(breakIter), i, source_);
+
+        return segIter;
+    }
+
+    SegmentIterator<T> begin() {
+        return segmentsFrom(0);
+    }
+
+    SegmentIterator<T> end() {
+        return segmentsFrom(this->source_.length());
+    }
+
+private:
+
+    // extracted the string-specific functionality into a single method so that
+    // template specialization can happen on this one single method
+    // per string type / code unit length rather than potentially having to
+    // write the full class's worth of methods for each string type / code unit
+    // despite a lot of duplicate code
+    void setSourceStringInBreakIter(std::unique_ptr<BreakIterator> & breakIter, T source, UErrorCode & errorCode);
+
+    T source_;
+    std::unique_ptr<BreakIterator> breakIterPrototype_;
 };
+
+
+//---------------------------------------------
+// Segments - std::u16string_view specialization
+//---------------------------------------------
+
+template<>
+inline void Segments<std::u16string_view>::setSourceStringInBreakIter(std::unique_ptr<BreakIterator> & breakIter, std::u16string_view source, UErrorCode & /*errorCode*/) {
+    UnicodeString tmpSource(UnicodeString::readOnlyAlias(source));
+    breakIter->setText(tmpSource);
+}
+
+//---------------------------------------------
+// Segments - std::string_view specialization
+//---------------------------------------------
+
+template<>
+inline void Segments<std::string_view>::setSourceStringInBreakIter(std::unique_ptr<BreakIterator> & breakIter, std::string_view source, UErrorCode & errorCode) {
+    if (! U_SUCCESS(errorCode)) {
+        return;
+    }
+
+    icu::StringPiece sp(source);  // implicit from std::string_view
+
+    UText ut = UTEXT_INITIALIZER;
+    // StringPiece::data() may be nullptr when empty, while utext_openUTF8 requires non-null s.
+    const char* data = sp.empty() ? "" : sp.data();
+    utext_openUTF8(&ut, data, sp.size(), &errorCode);
+    breakIter->setText(&ut, errorCode);
+    utext_close(&ut);  // Safe: setText() shallow-clones ut; underlying sv buffer must stay alive
+}
 
 // ---------------------------------------------
 // Segmenter
@@ -183,22 +267,6 @@ protected:
     
     ~Segmenter() {}
 };
-
-// ---------------------------------------------
-// namespace segmenter::impl
-// ---------------------------------------------
-
-namespace impl {
-// Do not guard with #ifndef U_HIDE_INTERNAL_API: called inline from public headers.
-/** @internal \cond */
-U_COMMON_API std::unique_ptr<Segments<std::u16string_view>>
-createSegments(const BreakIterator &breakIter, std::u16string_view source, UErrorCode &errorCode);
-
-U_COMMON_API std::unique_ptr<Segments<std::string_view>>
-createSegments(const BreakIterator &breakIter, std::string_view source, UErrorCode &errorCode);
-/** \endcond */
-}  // namespace segmenter::impl
-
 
 }  // namespace segmenter
 

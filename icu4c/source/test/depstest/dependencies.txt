@@ -239,7 +239,6 @@ group: breakiterator
 group: segmenter
     segmenter.o
     segmenter_segment_iter.o segmenter_segment_range.o
-    segmenter_segments_impl.o
     segmenter_localized.o segmenter_rulebased.o
   deps
     breakiterator
