@@ -9,6 +9,7 @@
 #include "unicode/segmenter.h"
 #include "unicode/segmenter_localized.h"
 #include "unicode/segmenter_rulebased.h"
+#include "unicode/segmenter_segment_iter.h"
 
 //---------------------------------------------
 //
@@ -26,6 +27,7 @@ void BoundariesTest::runIndexedTest( int32_t index, UBool exec, const char* &nam
     TESTCASE_AUTO(testHelloWorld);
     TESTCASE_AUTO(testMoveConstructor);
     TESTCASE_AUTO(testMoveAssignment);
+    TESTCASE_AUTO(testIsBoundary);
 
     TESTCASE_AUTO_END;
 }
@@ -121,6 +123,52 @@ void BoundariesTest::testMoveAssignment() {
     assertFalse("Index 1  is not a boundary", boundaries2->isBoundary(1));
     assertFalse("Index 2  is not a boundary", boundaries2->isBoundary(2));
     assertTrue( "Index 12 is a boundary",     boundaries2->isBoundary(12));
+}
+
+void BoundariesTest::testIsBoundary() {
+    IcuTestErrorCode errorCode(*this, "testIsBoundary");
+
+    icu::segmenter::LocalizedSegmenter<std::u16string_view> enWordSegmenter =
+        icu::segmenter::LocalizedSegmenterBuilder<std::u16string_view>()
+            .setLocale(Locale::getEnglish())
+            .setSegmentationType(icu::segmenter::SegmentationType::WORD)
+            .build(errorCode);
+    errorCode.errIfFailureAndReset();
+
+    std::u16string_view source1 = u"The quick brown fox jumped over the lazy dog.";
+
+    // Create new Segments for source1
+    auto segments1 = enWordSegmenter.segment(source1, errorCode);
+    errorCode.errIfFailureAndReset();
+
+    // Create new Boundaries for source1
+    auto boundaries1 = enWordSegmenter.boundaries(source1, errorCode);
+    errorCode.errIfFailureAndReset();
+
+    // Make space for n+1 possible boundary positions for an input of length n
+    size_t bitsetSize = static_cast<size_t>(source1.length() + 1);
+    std::vector<bool> actBoundaries;
+    actBoundaries.resize(bitsetSize, false);
+    for (auto segmentIter = segments1->begin(); segmentIter != segments1->end(); ++segmentIter) {
+        auto segment = *segmentIter;
+        actBoundaries[segment.getStart()] = true;
+        actBoundaries[segment.getLimit()] = true;
+    }
+
+    for (int32_t i = 0; i < static_cast<int32_t>(source1.length()) + 1; i++) {
+        if (actBoundaries[i]) {
+            UnicodeString desc(u"Detected ");
+            desc.append(i);
+            desc.append(u" as boundary");
+            assertTrue(desc, boundaries1->isBoundary(i));
+        }
+        else {
+            UnicodeString desc(u"Detected ");
+            desc.append(i);
+            desc.append(u" as not a boundary");
+            assertFalse(desc, boundaries1->isBoundary(i));
+        }
+    }
 }
 
 #endif /* #if !UCONFIG_NO_BREAK_ITERATION */

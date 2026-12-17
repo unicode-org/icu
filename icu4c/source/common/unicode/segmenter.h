@@ -44,6 +44,9 @@ namespace segmenter {
 template<typename T>
 class SegmentIterator;
 
+template<typename T>
+class BoundaryIterator;
+
 // ---------------------------------------------
 // Segment
 // ---------------------------------------------
@@ -143,7 +146,7 @@ public:
         setSourceStringInBreakIter(breakIterPrototype_, source_, errorCode);
     }
 
-    Segment<T> segmentAt(int32_t i, UErrorCode &errorCode) {
+    Segment<T> segmentAt(int32_t i, UErrorCode &errorCode) const {
         std::unique_ptr<BreakIterator> breakIter(breakIterPrototype_->clone());
         int32_t start;
         int32_t limit;
@@ -213,9 +216,14 @@ private:
 //---------------------------------------------
 
 template<>
-inline void Segments<std::u16string_view>::setSourceStringInBreakIter(std::unique_ptr<BreakIterator> & breakIter, std::u16string_view source, UErrorCode & /*errorCode*/) {
-    UnicodeString tmpSource(UnicodeString::readOnlyAlias(source));
-    breakIter->setText(tmpSource);
+inline void Segments<std::u16string_view>::setSourceStringInBreakIter(std::unique_ptr<BreakIterator> & breakIter, std::u16string_view source, UErrorCode & errorCode) {
+    if (U_FAILURE(errorCode)) {
+        return;
+    }
+    UText ut = UTEXT_INITIALIZER;
+    utext_openUChars(&ut, source.data(), static_cast<int64_t>(source.length()), &errorCode);
+    breakIter->setText(&ut, errorCode);
+    utext_close(&ut);
 }
 
 //---------------------------------------------
@@ -239,6 +247,15 @@ inline void Segments<std::string_view>::setSourceStringInBreakIter(std::unique_p
 }
 
 // ---------------------------------------------
+// enum BoundaryIterDirection
+// ---------------------------------------------
+
+enum BoundaryIterDirection {
+    BACKWARDS = -1,
+    FORWARDS = 1,
+};
+
+// ---------------------------------------------
 // Boundaries
 // ---------------------------------------------
 
@@ -255,12 +272,37 @@ class Boundaries {
             setSourceStringInBreakIter(breakIterPrototype_, source_, errorCode);
         }
 
-        bool isBoundary(int32_t i) {
+        bool isBoundary(int32_t i) const {
             std::unique_ptr<BreakIterator> breakIter(breakIterPrototype_->clone());
             return breakIter->isBoundary(i);
         }
 
+        // TODO: (before API proposal) do we need T for boundaries?
+        BoundaryIterator<T> boundariesAfter(int32_t i) {
+            return getBoundaryIterator(i, false, BoundaryIterDirection::FORWARDS);
+        }
+
+        BoundaryIterator<T> boundariesBackFrom(int32_t i) {
+            return getBoundaryIterator(i, false, BoundaryIterDirection::BACKWARDS);
+        }
+
+        BoundaryIterator<T> begin() {
+            return boundariesAfter(-1);
+        }
+
+        BoundaryIterator<T> end() {
+            return getBoundaryIterator(BreakIterator::DONE, true, BoundaryIterDirection::FORWARDS);
+        }
+
     private:
+
+        // TODO: (before API proposal) do we need T for boundaries?
+        BoundaryIterator<T> getBoundaryIterator(int32_t i, bool isDone, BoundaryIterDirection direction) {
+            auto breakIter = std::unique_ptr<BreakIterator>(breakIterPrototype_->clone());
+            BoundaryIterator<T> boundsIter(std::move(breakIter), i, source_, isDone, direction);
+
+            return boundsIter;
+        }
 
         // extracted the string-specific functionality into a single method so that
         // template specialization can happen on this one single method
@@ -279,9 +321,14 @@ class Boundaries {
 //---------------------------------------------
 
 template<>
-inline void Boundaries<std::u16string_view>::setSourceStringInBreakIter(std::unique_ptr<BreakIterator> & breakIter, std::u16string_view source, UErrorCode & /*errorCode*/) {
-    UnicodeString tmpSource(UnicodeString::readOnlyAlias(source));
-    breakIter->setText(tmpSource);
+inline void Boundaries<std::u16string_view>::setSourceStringInBreakIter(std::unique_ptr<BreakIterator> & breakIter, std::u16string_view source, UErrorCode & errorCode) {
+    if (U_FAILURE(errorCode)) {
+        return;
+    }
+    UText ut = UTEXT_INITIALIZER;
+    utext_openUChars(&ut, source.data(), static_cast<int64_t>(source.length()), &errorCode);
+    breakIter->setText(&ut, errorCode);
+    utext_close(&ut);
 }
 
 //---------------------------------------------

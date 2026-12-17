@@ -30,6 +30,8 @@ public:
 
     // void testSubstr();
 
+    void testIsBoundary();
+
 private:
     // Test parameters, from the test framework and test invocation.
     const char* fTestParams;

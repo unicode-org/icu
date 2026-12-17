@@ -1,8 +1,8 @@
 // © 2026 and later: Unicode, Inc. and others.
 // License & terms of use: https://www.unicode.org/copyright.html
 
-#ifndef SEGMENTER_SEGMENTITER_UTF8_TEST
-#define SEGMENTER_SEGMENTITER_UTF8_TEST
+#ifndef SEGMENTER_SEGMENT_ITER_UTF8_TEST
+#define SEGMENTER_SEGMENT_ITER_UTF8_TEST
 
 #include "intltest.h"
 #include "unicode/segmenter_segment_iter.h"

@@ -38,11 +38,6 @@ U_NAMESPACE_BEGIN
 
 namespace segmenter {
 
-
-// ---------------------------------------------
-// enums
-// ---------------------------------------------
-
 // ---------------------------------------------
 // SegmentIterator
 // ---------------------------------------------
@@ -249,12 +244,12 @@ private:
     std::unique_ptr<BreakIterator> breakIter_;
     mutable IterLogicalState iterLogicState_;
 
-    bool isCurrentSegmentValid() const {
-        return (
-            startIdx_ != BreakIterator::DONE
-                && limitIdx_ != BreakIterator::DONE
-        );
-    }
+    // bool isCurrentSegmentValid() const {
+    //     return (
+    //         startIdx_ != BreakIterator::DONE
+    //             && limitIdx_ != BreakIterator::DONE
+    //     );
+    // }
 };
 
 }  // namespace segmenter
