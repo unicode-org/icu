@@ -74,6 +74,7 @@ public class NumberFormatterApiTest extends CoreTestFmwk {
     private static final Currency TRY = Currency.getInstance("TRY");
     private static final Currency CNY = Currency.getInstance("CNY");
     private static final Currency EUR = Currency.getInstance("EUR");
+    private static final Currency CVE = Currency.getInstance("CVE");
 
     @Test
     public void notationSimple() {
@@ -2663,6 +2664,16 @@ public class NumberFormatterApiTest extends CoreTestFmwk {
                 ULocale.forLanguageTag("en-DE"),
                 12345.67,
                 "12.345,67 euros");
+
+        // CVE has its own decimal separator in pt-CV but no grouping separator of its own.
+        assertFormatSingle(
+                "Currency decimal separator without a currency grouping separator (ICU-23640)",
+                "currency/CVE unit-width-iso-code",
+                "currency/CVE unit-width-iso-code",
+                NumberFormatter.with().unit(CVE).unitWidth(UnitWidth.ISO_CODE),
+                ULocale.forLanguageTag("pt-CV"),
+                444444.55,
+                "444 444$55 CVE");
 
         assertFormatSingle(
                 "Currency spacing in suffix (ICU-20954)",

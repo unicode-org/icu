@@ -46,6 +46,7 @@ NumberFormatterApiTest::NumberFormatterApiTest(UErrorCode& status)
           TRY(u"TRY", status),
           CNY(u"CNY", status),
           EUR(u"EUR", status),
+          CVE(u"CVE", status),
           FRENCH_SYMBOLS(Locale::getFrench(), status),
           SWISS_SYMBOLS(Locale("de-CH"), status),
           MYANMAR_SYMBOLS(Locale("my"), status) {
@@ -2352,6 +2353,16 @@ void NumberFormatterApiTest::unitCurrency() {
             Locale("en-DE"),
             12345.67,
             u"12.345,67 euros");
+
+    // CVE has its own decimal separator in pt-CV but no grouping separator of its own.
+    assertFormatSingle(
+            u"Currency decimal separator without a currency grouping separator (ICU-23640)",
+            u"currency/CVE unit-width-iso-code",
+            u"currency/CVE unit-width-iso-code",
+            NumberFormatter::with().unit(CVE).unitWidth(UNUM_UNIT_WIDTH_ISO_CODE),
+            Locale("pt-CV"),
+            444444.55,
+            u"444 444$55 CVE");
 
     assertFormatSingle(
             u"Currency spacing in suffix (ICU-20954)",

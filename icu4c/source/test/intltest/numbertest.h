@@ -122,6 +122,7 @@ class NumberFormatterApiTest : public IntlTestWithFieldPosition {
     CurrencyUnit TRY;
     CurrencyUnit CNY;
     CurrencyUnit EUR;
+    CurrencyUnit CVE;
 
     MeasureUnit METER;
     MeasureUnit METER_PER_SECOND;
