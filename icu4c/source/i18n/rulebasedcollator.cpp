@@ -968,6 +968,58 @@ UCollationResult compareNFDIter(const Normalizer2Impl &nfcImpl,
     return UCOL_EQUAL;
 }
 
+/**
+ * Returns true if the code point starting at s[i] may map to a primary-ignorable first CE.
+ * Returns false at the end of the string.
+ */
+inline UBool mayStartWithPrimaryIgnorableAt(const CollationData *data, UBool numeric,
+                                            const char16_t *s, int32_t i, int32_t length) {
+    if(i == length) { return false; }
+    UChar32 c = s[i];
+    if(c == 0 && length < 0) { return false; }  // NUL terminator
+    char16_t c2;
+    if(U16_IS_LEAD(c) && (i + 1) != length && U16_IS_TRAIL(c2 = s[i + 1])) {
+        c = U16_GET_SUPPLEMENTARY(c, c2);
+    }
+    return data->mayStartWithPrimaryIgnorable(c, numeric);
+}
+
+/**
+ * Returns true if the code point at the current position of the iterator
+ * may map to a primary-ignorable first CE.
+ * Returns false at the end of the text.
+ * Does not change the iterator position.
+ */
+UBool mayStartWithPrimaryIgnorableAt(const CollationData *data, UBool numeric,
+                                     UCharIterator &iter) {
+    UChar32 c = iter.next(&iter);
+    if(c < 0) { return false; }
+    if(U16_IS_LEAD(c)) {
+        UChar32 c2 = iter.next(&iter);
+        if(c2 >= 0) {
+            if(U16_IS_TRAIL(c2)) {
+                c = U16_GET_SUPPLEMENTARY(c, c2);
+            }
+            iter.previous(&iter);
+        }
+    }
+    iter.previous(&iter);
+    return data->mayStartWithPrimaryIgnorable(c, numeric);
+}
+
+/**
+ * A boundary before a primary-ignorable is not safe as the end of an identical prefix
+ * when variable characters are shifted, because the prefix may have ended with a
+ * variable character, or when the secondary level is backward, because
+ * the backward secondary comparison works on segments that end at
+ * non-zero primaries, and such a boundary would split a segment
+ * whose secondaries are compared from the end.
+ */
+inline UBool isPrimaryIgnorableAfterPrefixNotOk(const CollationSettings &settings) {
+    return (settings.options &
+            (CollationSettings::ALTERNATE_MASK | CollationSettings::BACKWARD_SECONDARY)) != 0;
+}
+
 }  // namespace
 
 UCollationResult
@@ -1008,13 +1060,28 @@ RuleBasedCollator::doCompare(const char16_t *left, int32_t leftLength,
 
     UBool numeric = settings->isNumeric();
     if(equalPrefixLength > 0) {
+        UBool primaryIgnorableAfterPrefixNotOk = isPrimaryIgnorableAfterPrefixNotOk(*settings);
         if((equalPrefixLength != leftLength &&
                     data->isUnsafeBackward(left[equalPrefixLength], numeric)) ||
                 (equalPrefixLength != rightLength &&
-                    data->isUnsafeBackward(right[equalPrefixLength], numeric))) {
-            // Identical prefix: Back up to the start of a contraction or reordering sequence.
-            while(--equalPrefixLength > 0 &&
-                    data->isUnsafeBackward(left[equalPrefixLength], numeric)) {}
+                    data->isUnsafeBackward(right[equalPrefixLength], numeric)) ||
+                (primaryIgnorableAfterPrefixNotOk &&
+                    (mayStartWithPrimaryIgnorableAt(data, numeric,
+                                                    left, equalPrefixLength, leftLength) ||
+                    mayStartWithPrimaryIgnorableAt(data, numeric,
+                                                   right, equalPrefixLength, rightLength)))) {
+            // Identical prefix: Back up to the start of a contraction or reordering sequence,
+            // and, if necessary, to before primary-ignorables.
+            // (Check both sides for primary-ignorables in case a surrogate pair
+            // straddles the original boundary.)
+            do {
+                while(--equalPrefixLength > 0 &&
+                        data->isUnsafeBackward(left[equalPrefixLength], numeric)) {}
+            } while(primaryIgnorableAfterPrefixNotOk && equalPrefixLength > 0 &&
+                    (mayStartWithPrimaryIgnorableAt(data, numeric,
+                                                    left, equalPrefixLength, leftLength) ||
+                    mayStartWithPrimaryIgnorableAt(data, numeric,
+                                                   right, equalPrefixLength, rightLength)));
         }
         // Notes:
         // - A longer string can compare equal to a prefix of it if only ignorables follow.
@@ -1127,25 +1194,36 @@ RuleBasedCollator::doCompare(const uint8_t *left, int32_t leftLength,
 
     UBool numeric = settings->isNumeric();
     if(equalPrefixLength > 0) {
+        UBool primaryIgnorableAfterPrefixNotOk = isPrimaryIgnorableAfterPrefixNotOk(*settings);
         UBool unsafe = false;
         if(equalPrefixLength != leftLength) {
             int32_t i = equalPrefixLength;
             UChar32 c;
             U8_NEXT_OR_FFFD(left, i, leftLength, c);
-            unsafe = data->isUnsafeBackward(c, numeric);
+            unsafe = data->isUnsafeBackward(c, numeric) ||
+                (primaryIgnorableAfterPrefixNotOk && (c != 0 || leftLength >= 0) &&
+                    data->mayStartWithPrimaryIgnorable(c, numeric));
         }
         if(!unsafe && equalPrefixLength != rightLength) {
             int32_t i = equalPrefixLength;
             UChar32 c;
             U8_NEXT_OR_FFFD(right, i, rightLength, c);
-            unsafe = data->isUnsafeBackward(c, numeric);
+            unsafe = data->isUnsafeBackward(c, numeric) ||
+                (primaryIgnorableAfterPrefixNotOk && (c != 0 || rightLength >= 0) &&
+                    data->mayStartWithPrimaryIgnorable(c, numeric));
         }
         if(unsafe) {
-            // Identical prefix: Back up to the start of a contraction or reordering sequence.
+            // Identical prefix: Back up to the start of a contraction or reordering sequence,
+            // and, if necessary, to before primary-ignorables.
+            // (The prefix ends on a code point boundary,
+            // so c is the same on both sides.)
             UChar32 c;
             do {
-                U8_PREV_OR_FFFD(left, 0, equalPrefixLength, c);
-            } while(equalPrefixLength > 0 && data->isUnsafeBackward(c, numeric));
+                do {
+                    U8_PREV_OR_FFFD(left, 0, equalPrefixLength, c);
+                } while(equalPrefixLength > 0 && data->isUnsafeBackward(c, numeric));
+            } while(primaryIgnorableAfterPrefixNotOk && equalPrefixLength > 0 &&
+                    data->mayStartWithPrimaryIgnorable(c, numeric));
         }
         // See the notes in the UTF-16 version.
 
@@ -1239,14 +1317,23 @@ RuleBasedCollator::compare(UCharIterator &left, UCharIterator &right,
         if(rightUnit >= 0) { right.previous(&right); }
 
         if(equalPrefixLength > 0) {
+            UBool primaryIgnorableAfterPrefixNotOk = isPrimaryIgnorableAfterPrefixNotOk(*settings);
             if((leftUnit >= 0 && data->isUnsafeBackward(leftUnit, numeric)) ||
-                    (rightUnit >= 0 && data->isUnsafeBackward(rightUnit, numeric))) {
-                // Identical prefix: Back up to the start of a contraction or reordering sequence.
+                    (rightUnit >= 0 && data->isUnsafeBackward(rightUnit, numeric)) ||
+                    (primaryIgnorableAfterPrefixNotOk &&
+                        (mayStartWithPrimaryIgnorableAt(data, numeric, left) ||
+                        mayStartWithPrimaryIgnorableAt(data, numeric, right)))) {
+                // Identical prefix: Back up to the start of a contraction or reordering sequence,
+                // and, if necessary, to before primary-ignorables.
                 do {
-                    --equalPrefixLength;
-                    leftUnit = left.previous(&left);
-                    right.previous(&right);
-                } while(equalPrefixLength > 0 && data->isUnsafeBackward(leftUnit, numeric));
+                    do {
+                        --equalPrefixLength;
+                        leftUnit = left.previous(&left);
+                        right.previous(&right);
+                    } while(equalPrefixLength > 0 && data->isUnsafeBackward(leftUnit, numeric));
+                } while(primaryIgnorableAfterPrefixNotOk && equalPrefixLength > 0 &&
+                        (mayStartWithPrimaryIgnorableAt(data, numeric, left) ||
+                        mayStartWithPrimaryIgnorableAt(data, numeric, right)));
             }
             // See the notes in the UTF-16 version.
         }

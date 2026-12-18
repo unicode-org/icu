@@ -1813,4 +1813,57 @@ public class CollationTest extends CollationTestBase {
             }
         }
     }
+
+    // The identical-prefix optimization must not stop before a primary-ignorable
+    // when variable characters are shifted or the secondary level is backward.
+    @Test
+    public void TestPrimaryIgnorableAfterIdenticalPrefix() {
+        // locale, shifted, left, right, expected result at tertiary strength
+        Object[][] cases = {
+            // Backward secondary
+            {
+                "fr-CA",
+                false,
+                "\u0303\u0001\u0001\u0300\u0303",
+                "\u0303\u0001\u0001\u0001\u0303",
+                -1
+            },
+            {"fr-CA", false, "\u0303\u0001\u0001\u0001\u0303", "\u0303\u0001\u0001\u0300\u0303", 1},
+            // Shifted: U+0000 is completely ignorable, U+2E30 is variable,
+            // U+0C82 is primary-ignorable.
+            {"", true, "\u0000", "\u2E30\u0000", 0},
+            {"", true, "\u2E30\u0000", "\u2E30\u0C82", 0},
+            {"", true, "\u0000", "\u2E30\u0C82", 0},
+            {"", true, "\u2E30\u0000", "\u2E30\u0301", 0},
+            {"", true, "\uD800\uDC00\u2E30\u0000", "\uD800\uDC00\u2E30\u0C82", 0},
+        };
+        int[] strengths = {
+            Collator.PRIMARY,
+            Collator.SECONDARY,
+            Collator.TERTIARY,
+            Collator.QUATERNARY,
+            Collator.IDENTICAL
+        };
+        for (int i = 0; i < cases.length; ++i) {
+            Object[] c = cases[i];
+            RuleBasedCollator coll =
+                    (RuleBasedCollator) Collator.getInstance(ULocale.forLanguageTag((String) c[0]));
+            if ((Boolean) c[1]) {
+                coll.setAlternateHandlingShifted(true);
+            }
+            String left = (String) c[2];
+            String right = (String) c[3];
+            for (int strength : strengths) {
+                coll.setStrength(strength);
+                String msg = "case " + i + " strength " + strength + ": ";
+                int keyResult =
+                        Integer.signum(
+                                coll.getCollationKey(left).compareTo(coll.getCollationKey(right)));
+                if (strength == Collator.TERTIARY) {
+                    assertEquals(msg + "sort key", ((Integer) c[4]).intValue(), keyResult);
+                }
+                assertEquals(msg + "compare", keyResult, coll.compare(left, right));
+            }
+        }
+    }
 }

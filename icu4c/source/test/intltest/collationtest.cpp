@@ -91,6 +91,7 @@ public:
     void TestUCollatorPredicateTypes();
     void TestCollatorMap();
     void TestColItrInfiniteLoop22511();
+    void TestPrimaryIgnorableAfterIdenticalPrefix();
 
 private:
     void checkFCD(const char *name, CollationIterator &ci, CodePointIterator &cpi);
@@ -170,6 +171,7 @@ void CollationTest::runIndexedTest(int32_t index, UBool exec, const char *&name,
     TESTCASE_AUTO(TestUCollatorPredicateTypes);
     TESTCASE_AUTO(TestCollatorMap);
     TESTCASE_AUTO(TestColItrInfiniteLoop22511);
+    TESTCASE_AUTO(TestPrimaryIgnorableAfterIdenticalPrefix);
     TESTCASE_AUTO_END;
 }
 
@@ -2180,5 +2182,80 @@ void CollationTest::TestColItrInfiniteLoop22511() {
     }
 }
 
+// The identical-prefix optimization must not stop before a primary-ignorable
+// when variable characters are shifted or the secondary level is backward.
+void CollationTest::TestPrimaryIgnorableAfterIdenticalPrefix() {
+    IcuTestErrorCode errorCode(*this, "TestPrimaryIgnorableAfterIdenticalPrefix");
+    struct TestCase {
+        const char *locale;
+        UColAttributeValue alternate;
+        const char16_t *left;
+        int32_t leftLength;
+        const char16_t *right;
+        int32_t rightLength;
+        UCollationResult expected;
+    };
+    // Backward secondary: x < z, and the identical prefix must not change that.
+    static const char16_t x[] = { 0x303, 1, 1, 0x300, 0x303 };
+    static const char16_t z[] = { 0x303, 1, 1, 1, 0x303 };
+    // Shifted: U+0000 is completely ignorable, U+2E30 is variable,
+    // U+0C82 is primary-ignorable.
+    static const char16_t nul[] = { 0 };
+    static const char16_t punctNul[] = { 0x2e30, 0 };
+    static const char16_t punctAnusvara[] = { 0x2e30, 0xc82 };
+    static const char16_t punctAcute[] = { 0x2e30, 0x301 };
+    static const char16_t punctSuppAnusvara[] = { 0xd800, 0xdc00, 0x2e30, 0xc82 };
+    static const char16_t punctSuppNul[] = { 0xd800, 0xdc00, 0x2e30, 0 };
+    static const TestCase cases[] = {
+        { "fr-CA", UCOL_DEFAULT, x, UPRV_LENGTHOF(x), z, UPRV_LENGTHOF(z), UCOL_LESS },
+        { "fr-CA", UCOL_DEFAULT, z, UPRV_LENGTHOF(z), x, UPRV_LENGTHOF(x), UCOL_GREATER },
+        { "", UCOL_SHIFTED, nul, 1, punctNul, 2, UCOL_EQUAL },
+        { "", UCOL_SHIFTED, punctNul, 2, punctAnusvara, 2, UCOL_EQUAL },
+        { "", UCOL_SHIFTED, nul, 1, punctAnusvara, 2, UCOL_EQUAL },
+        { "", UCOL_SHIFTED, punctNul, 2, punctAcute, 2, UCOL_EQUAL },
+        { "", UCOL_SHIFTED, punctSuppNul, 4, punctSuppAnusvara, 4, UCOL_EQUAL },
+    };
+    for(int32_t i = 0; i < UPRV_LENGTHOF(cases); ++i) {
+        const TestCase &c = cases[i];
+        LocalPointer<Collator> coll(Collator::createInstance(Locale(c.locale), errorCode));
+        if(errorCode.errIfFailureAndReset("Collator::createInstance(%s)", c.locale)) {
+            continue;
+        }
+        if(c.alternate != UCOL_DEFAULT) {
+            coll->setAttribute(UCOL_ALTERNATE_HANDLING, c.alternate, errorCode);
+        }
+        UnicodeString left(false, c.left, c.leftLength);
+        UnicodeString right(false, c.right, c.rightLength);
+        for(int32_t strength = UCOL_PRIMARY; strength <= UCOL_IDENTICAL;
+                strength = strength == UCOL_QUATERNARY ? UCOL_IDENTICAL : strength + 1) {
+            coll->setAttribute(UCOL_STRENGTH, static_cast<UColAttributeValue>(strength), errorCode);
+            UnicodeString msg = UnicodeString("case ") + i + " strength " + strength + ": ";
+
+            CollationKey leftKey, rightKey;
+            coll->getCollationKey(left, leftKey, errorCode);
+            coll->getCollationKey(right, rightKey, errorCode);
+            UCollationResult keyResult = leftKey.compareTo(rightKey, errorCode);
+            if(strength == UCOL_TERTIARY) {
+                assertEquals(msg + "sort key", c.expected, keyResult);
+            }
+
+            assertEquals(msg + "UTF-16", keyResult,
+                         coll->compare(left, right, errorCode));
+
+            std::string left8, right8;
+            left.toUTF8String(left8);
+            right.toUTF8String(right8);
+            assertEquals(msg + "UTF-8", keyResult,
+                         coll->compareUTF8(left8, right8, errorCode));
+
+            UCharIterator leftIter, rightIter;
+            uiter_setString(&leftIter, c.left, c.leftLength);
+            uiter_setString(&rightIter, c.right, c.rightLength);
+            assertEquals(msg + "UCharIterator", keyResult,
+                         coll->compare(leftIter, rightIter, errorCode));
+            errorCode.errIfFailureAndReset("case %d strength %d", static_cast<int>(i), strength);
+        }
+    }
+}
 
 #endif  // !UCONFIG_NO_COLLATION
