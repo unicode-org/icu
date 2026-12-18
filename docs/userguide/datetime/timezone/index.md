@@ -175,7 +175,8 @@ zone resources in that file.
    you can get it by [downloading](https://github.com/unicode-org/icu/releases)
    and building ICU, following the instructions in the ReadMe file included in
    the download. Alternatively, on many Linux systems, "apt-get install
-   icu-devtools" will install the tool.
+   icu-devtools" (Debian/Ubuntu) or "zypper install icu" (openSUSE) will
+   install the tool.
 3. Locate the .dat file to be updated, and do the update. The commands below
    are for a .dat file named icudt55l.dat.
 
