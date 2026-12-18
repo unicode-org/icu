@@ -89,6 +89,13 @@ void RBBIDataWrapper::init0() {
     fDontFreeData = true;
 }
 
+// Returns true iff the byte range [off, off+len) lies entirely within
+// [0, total).  Written to avoid unsigned overflow on the off+len sum.
+static inline UBool validRange(uint32_t off, uint32_t len, uint32_t total) {
+    return off <= total && len <= total - off;
+}
+
+
 void RBBIDataWrapper::init(const RBBIDataHeader *data, UErrorCode &status) {
     if (U_FAILURE(status)) {
         return;
@@ -101,6 +108,20 @@ void RBBIDataWrapper::init(const RBBIDataHeader *data, UErrorCode &status) {
     // Note: in ICU version 3.2 and earlier, there was a formatVersion 1
     //       that is no longer supported.  At that time fFormatVersion was
     //       an int32_t field, rather than an array of 4 bytes.
+    // Reject any blob in which a subsection offset+length pair extends past
+    // the declared total image size.  Without these checks, the arithmetic
+    // below produces pointers outside the caller-supplied buffer.
+    const uint32_t total = fHeader->fLength;
+    if (!validRange(0,                     (uint32_t)sizeof(RBBIDataHeader), total) ||
+        !validRange(fHeader->fFTable,      fHeader->fFTableLen,              total) ||
+        !validRange(fHeader->fRTable,      fHeader->fRTableLen,              total) ||
+        !validRange(fHeader->fTrie,        fHeader->fTrieLen,                total) ||
+        !validRange(fHeader->fRuleSource,  fHeader->fRuleSourceLen,          total) ||
+        !validRange(fHeader->fStatusTable, fHeader->fStatusTableLen,         total) ||
+        (fHeader->fStatusTableLen % sizeof(int32_t)) != 0) {
+        status = U_INVALID_FORMAT_ERROR;
+        return;
+    }
 
     fDontFreeData = false;
     if (data->fFTableLen != 0) {
