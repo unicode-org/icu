@@ -124,6 +124,9 @@ typedef size_t uintptr_t;
 #elif defined(__GLIBC__)
     // glibc
 #   define U_TIMEZONE __timezone
+#elif defined(__LLVM_LIBC__)
+    // llvm-libc
+#   define U_TIMEZONE timezone
 #elif U_PLATFORM_IS_LINUX_BASED
     // not defined
 #elif U_PLATFORM_USES_ONLY_WIN32_API
