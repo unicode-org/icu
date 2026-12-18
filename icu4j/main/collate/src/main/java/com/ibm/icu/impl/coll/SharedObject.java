@@ -14,7 +14,6 @@
 package com.ibm.icu.impl.coll;
 
 import com.ibm.icu.util.ICUCloneNotSupportedException;
-import java.lang.ref.Cleaner;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -32,20 +31,56 @@ import java.util.concurrent.atomic.AtomicInteger;
  *     public clone() { ... }
  * }
  *
- * // Use the nest class Reference (which costs an extra allocation),
+ * // Either use the nest class Reference (which costs an extra allocation),
+ * // or duplicate its code in the class that uses S
+ * // (which duplicates code and is more error-prone).
  * class U {
  *     // For read-only access, use s.readOnly().
  *     // For writable access, use S ownedS = s.copyOnWrite();
  *     private SharedObject.Reference&lt;S&gt; s;
- *     public U(Reference&lt;U&gt; ref) {
- *         ...
- *     }
  *     // Returns a writable version of s.
  *     // If there is exactly one owner, then s itself is returned.
  *     // If there are multiple owners, then s is replaced with a clone,
  *     // and that is returned.
  *     private S getOwnedS() {
  *         return s.copyOnWrite();
+ *     }
+ *     public U clone() {
+ *         ...
+ *         c.s = s.clone();
+ *         ...
+ *     }
+ * }
+ *
+ * class V {
+ *     // For read-only access, use s directly.
+ *     // For writable access, use S ownedS = getOwnedS();
+ *     private S s;
+ *     // Returns a writable version of s.
+ *     // If there is exactly one owner, then s itself is returned.
+ *     // If there are multiple owners, then s is replaced with a clone,
+ *     // and that is returned.
+ *     private S getOwnedS() {
+ *         if(s.getRefCount() > 1) {
+ *             S ownedS = s.clone();
+ *             s.removeRef();
+ *             s = ownedS;
+ *             ownedS.addRef();
+ *         }
+ *         return s;
+ *     }
+ *     public U clone() {
+ *         ...
+ *         s.addRef();
+ *         ...
+ *     }
+ *     protected void finalize() {
+ *         ...
+ *         if(s != null) {
+ *             s.removeRef();
+ *             s = null;
+ *         }
+ *         ...
  *     }
  * }
  * </pre>
@@ -57,94 +92,66 @@ import java.util.concurrent.atomic.AtomicInteger;
  * model.
  */
 public class SharedObject implements Cloneable {
-    /**
-     * A class wrapping SharedObject. We need a final field in Reference class to access a
-     * SharedObject. This class implements Runnable interface which will be used for clean up a
-     * SharedObject with no references.
-     */
-    private static final class SharedObjectHolder<T extends SharedObject> implements Runnable {
-        private T sharedObj;
+    /** Similar to a smart pointer, basically a port of the static methods of C++ SharedObject. */
+    public static final class Reference<T extends SharedObject> implements Cloneable {
+        private T ref;
 
-        SharedObjectHolder(T so) {
-            this.sharedObj = so;
+        public Reference(T r) {
+            ref = r;
+            if (r != null) {
+                r.addRef();
+            }
         }
 
-        void set(T otherSo) {
-            this.sharedObj = otherSo;
-        }
-
-        T get() {
-            return sharedObj;
-        }
-
-        /*
-         * This method is triggered by the Cleaner in Reference class below.
-         */
+        @SuppressWarnings("unchecked")
         @Override
-        public void run() {
-            if (sharedObj != null) {
-                sharedObj.removeRef();
-                sharedObj = null;
+        public Reference<T> clone() {
+            Reference<T> c;
+            try {
+                c = (Reference<T>) super.clone();
+            } catch (CloneNotSupportedException e) {
+                // Should never happen.
+                throw new ICUCloneNotSupportedException(e);
             }
-        }
-    }
-
-    public static final class Reference<T extends SharedObject> implements AutoCloseable {
-        private static final Cleaner CLEANER = Cleaner.create();
-
-        // We need a final field to reach the SharedObject to be cleaned when
-        // it is no longer used.
-        private final SharedObjectHolder<T> sharedObjectHolder;
-        private final Cleaner.Cleanable cleanable;
-
-        public Reference(T so) {
-            this.sharedObjectHolder = new SharedObjectHolder<T>(so);
-            if (so != null) {
-                so.addRef();
+            if (ref != null) {
+                ref.addRef();
             }
-            // Registers this object to the CLEANER with a sharedObjectHolder implementing
-            // Runnable used for clean up action.
-            this.cleanable = CLEANER.register(this, sharedObjectHolder);
-        }
-
-        /**
-         * Copy constructor. Previously this class implemented Cloneable and had clone() method.
-         * Cloning an object with a final field which require modification is tricky (need to use
-         * reflection to force updating the field) and discouraged. The new implementation uses this
-         * copy constructor instead of clone().
-         *
-         * @param ref A Reference object pointing a SharedObject. This constructor automatically
-         *     increment reference count of the SharedObject.
-         */
-        public Reference(Reference<T> ref) {
-            this(ref.readOnly());
+            return c;
         }
 
         public T readOnly() {
-            return sharedObjectHolder.get();
-        }
-
-        public T copyOnWrite() {
-            T so = sharedObjectHolder.get();
-            if (so.getRefCount() <= 1) {
-                return so;
-            }
-            @SuppressWarnings("unchecked")
-            T cso = (T) so.clone();
-            so.removeRef();
-            cso.addRef();
-            sharedObjectHolder.set(cso);
-            return cso;
+            return ref;
         }
 
         /**
-         * It's recommended to implement AutoCloseable in a class utilizing Java Cleaner. Although
-         * it's currently not used by ICU4J implementation, this design allow ICU4J developer to use
-         * try-with-resource statement to close the resource automatically.
+         * Returns a writable version of the reference. If there is exactly one owner, then the
+         * reference itself is returned. If there are multiple owners, then the reference is
+         * replaced with a clone, and that is returned.
          */
+        public T copyOnWrite() {
+            T r = ref;
+            if (r.getRefCount() <= 1) {
+                return r;
+            }
+            @SuppressWarnings("unchecked")
+            T r2 = (T) r.clone();
+            r.removeRef();
+            ref = r2;
+            r2.addRef();
+            return r2;
+        }
+
+        public void clear() {
+            if (ref != null) {
+                ref.removeRef();
+                ref = null;
+            }
+        }
+
         @Override
-        public void close() throws Exception {
-            cleanable.clean();
+        protected void finalize() throws Throwable {
+            super.finalize();
+            clear();
         }
     }
 
