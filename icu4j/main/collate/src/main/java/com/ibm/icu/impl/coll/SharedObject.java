@@ -14,7 +14,11 @@
 package com.ibm.icu.impl.coll;
 
 import com.ibm.icu.util.ICUCloneNotSupportedException;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.lang.ref.PhantomReference;
+import java.lang.ref.ReferenceQueue;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * Base class for shared, reference-counted, auto-deleted objects. Java subclasses are mutable and
@@ -51,55 +55,20 @@ import java.util.concurrent.atomic.AtomicInteger;
  *         ...
  *     }
  * }
- *
- * class V {
- *     // For read-only access, use s directly.
- *     // For writable access, use S ownedS = getOwnedS();
- *     private S s;
- *     // Returns a writable version of s.
- *     // If there is exactly one owner, then s itself is returned.
- *     // If there are multiple owners, then s is replaced with a clone,
- *     // and that is returned.
- *     private S getOwnedS() {
- *         if(s.getRefCount() > 1) {
- *             S ownedS = s.clone();
- *             s.removeRef();
- *             s = ownedS;
- *             ownedS.addRef();
- *         }
- *         return s;
- *     }
- *     public U clone() {
- *         ...
- *         s.addRef();
- *         ...
- *     }
- *     protected void finalize() {
- *         ...
- *         if(s != null) {
- *             s.removeRef();
- *             s = null;
- *         }
- *         ...
- *     }
- * }
  * </pre>
- *
- * Either use only Java memory management, or use addRef()/removeRef(). Sharing requires
- * reference-counting.
- *
- * <p>TODO: Consider making this more widely available inside ICU, or else adopting a different
- * model.
  */
 public class SharedObject implements Cloneable {
     /** Similar to a smart pointer, basically a port of the static methods of C++ SharedObject. */
     public static final class Reference<T extends SharedObject> implements Cloneable {
         private T ref;
+        // PhantomReference of this object. SharedObject class tracks which Reference object
+        // still have active reference by this PhantomReference.
+        private java.lang.ref.Reference<Reference<? extends SharedObject>> pref;
 
         public Reference(T r) {
             ref = r;
             if (r != null) {
-                r.addRef();
+                pref = r.addRef(this);
             }
         }
 
@@ -114,7 +83,7 @@ public class SharedObject implements Cloneable {
                 throw new ICUCloneNotSupportedException(e);
             }
             if (ref != null) {
-                ref.addRef();
+                ref.addRef(c);
             }
             return c;
         }
@@ -135,23 +104,10 @@ public class SharedObject implements Cloneable {
             }
             @SuppressWarnings("unchecked")
             T r2 = (T) r.clone();
-            r.removeRef();
+            r.removeRef(pref);
             ref = r2;
-            r2.addRef();
+            pref = r2.addRef(this);
             return r2;
-        }
-
-        public void clear() {
-            if (ref != null) {
-                ref.removeRef();
-                ref = null;
-            }
-        }
-
-        @Override
-        protected void finalize() throws Throwable {
-            super.finalize();
-            clear();
         }
     }
 
@@ -168,32 +124,58 @@ public class SharedObject implements Cloneable {
             // Should never happen.
             throw new ICUCloneNotSupportedException(e);
         }
-        c.refCount = new AtomicInteger();
+        c.queue = new ReferenceQueue<>();
+        c.prefList = Collections.synchronizedList(new ArrayList<>());
         return c;
     }
 
     /** Increments the number of references to this object. Thread-safe. */
-    public final void addRef() {
-        refCount.incrementAndGet();
+    public final java.lang.ref.Reference<Reference<? extends SharedObject>> addRef(
+            Reference<? extends SharedObject> referrer) {
+        processRefQueue();
+        PhantomReference<Reference<? extends SharedObject>> pref =
+                new PhantomReference<>(referrer, queue);
+        prefList.add(pref);
+        return pref;
     }
 
     /**
      * Decrements the number of references to this object, and auto-deletes "this" if the number
      * becomes 0. Thread-safe.
      */
-    public final void removeRef() {
-        // Deletion in Java is up to the garbage collector.
-        refCount.decrementAndGet();
+    public final void removeRef(java.lang.ref.Reference<Reference<? extends SharedObject>> pref) {
+        processRefQueue();
+        prefList.remove(pref);
     }
 
     /** Returns the reference counter. Uses a memory barrier. */
     public final int getRefCount() {
-        return refCount.get();
+        processRefQueue();
+        return prefList.size();
     }
 
-    public final void deleteIfZeroRefCount() {
-        // Deletion in Java is up to the garbage collector.
+    /* Check PhantomReference of SharedObject.Reference queued as GC ready */
+    private void processRefQueue() {
+        java.lang.ref.Reference<? extends Reference<? extends SharedObject>> pref;
+        List<java.lang.ref.Reference<? extends Reference<? extends SharedObject>>> removeList =
+                new ArrayList<>();
+        while ((pref = queue.poll()) != null) {
+            removeList.add(pref);
+        }
+        if (!removeList.isEmpty()) {
+            prefList.removeAll(removeList);
+        }
     }
 
-    private AtomicInteger refCount = new AtomicInteger();
+    // ReferenceQueue queuing PhantomReference created for SharedObject.Ref object.
+    // When a SharedObject.Ref object is ready for garbage collection, the linked
+    // PhantomReference object is added to this queue.
+    private ReferenceQueue<Reference<? extends SharedObject>> queue = new ReferenceQueue<>();
+
+    // A list of Reference (PhantomReference) objects linked to SharedObject.Ref objects.
+    // When a new SharedObject.Ref object is created, or an existing SharedObject.Ref
+    // is modified to refer this SharedObject, a PhantomReference linked to the SharedObject
+    // is added to this list.
+    private List<java.lang.ref.Reference<? extends Reference<? extends SharedObject>>> prefList =
+            Collections.synchronizedList(new ArrayList<>());
 }
