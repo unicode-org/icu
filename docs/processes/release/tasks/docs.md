@@ -74,7 +74,7 @@ On ICU4J, run
 (see file for instructions). This requires a JDK with javadoc available, i.e, JDK11. The
 tool will need to change to reflect the release number to search for.
 
-To check the API status changes, run the script `releases_tools/api_reports.sh` to generate the
+To check the API status changes, run the script `releases_tools/api_reports.py` to generate the
 report of updates since the previous official release. The resulting file is found in target/icu4j_compare_XX_YY.html.
 
 Make sure **@internal APIs** are also marked as @deprecated:
@@ -116,7 +116,7 @@ Andy's method (from email 2019-sep-05):
 ### **ICU4J**
 
 1.  Create a new GitHub branch.
-2.  In directory icu/icu4j, run this script: `releases_tools/api_reports.sh`
+2.  In directory icu/icu4j, run this script: `releases_tools/api_reports.py`
 3.  This script generates a tab-separated values file at target/draftAPIs.tsv.
 4.  Import the TSV file to a Google spreadsheet - for example, "ICU4J 74 Draft API
     Promotion."
@@ -135,7 +135,7 @@ Andy's method (from email 2019-sep-05):
 8.  Update API comments in ICU4J source code. In this case, @draft is replaced
     with @stable (do not change ICU version, for example, "@draft ICU 72" will
     be changed to "@stable ICU 72").
-9.  Now, rerun target to generate an API change report html: `releases_tools/api_reports.sh`.
+9.  Now, rerun target to generate an API change report html: `releases_tools/api_reports.py`.
 10. Review the report, sent the report file and the link of the spread sheet to
     ICU technical committee members for review.
 11. Once ICU TC approves the proposed change, create a pull request (PR), wait
@@ -166,7 +166,7 @@ This work is done in the root of icu4j:
     *   `export JAVA_HOME=/usr/lib/jvm/jdk-11.0.24+8`
 2.  Now in `<icu4j_root>`, create a change report:
     *   `mvn clean`
-    *   `releases_tools/api_reports.sh`
+    *   `releases_tools/api_reports.py`
     *   # Note that some errors may be shown. This is normal.
 3.  Above will produce API change report file
     `<icu4j_root>/<b>target</b>/icu4j_compare_xxx_yyy.html`
@@ -187,7 +187,7 @@ Once APIs are frozen for a reference release, we should check in the API
 signature data file into the repository. The data file will be used for future
 API change report.
 
-1.  Run `releases_tools/api_reports.sh` at `<icu4j_root>`
+1.  Run `releases_tools/api_reports.py` at `<icu4j_root>`
 2.  Resolve any warnings before proceeding.
 3.  The output file `icu4j<ver>.api3.gz` is created in `<icu4j_root>/target` directory.
 4.  Copy the output .gz file to `<icu4j_root>/tools/build` directory and check in the
