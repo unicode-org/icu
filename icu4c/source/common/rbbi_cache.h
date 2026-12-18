@@ -101,6 +101,7 @@ class RuleBasedBreakIterator::BreakCache: public UMemory {
                                 fBufIdx = modChunkSize(fBufIdx + 1);
                                 fTextIdx = fBI->fPosition = fBoundaries[fBufIdx];
                                 fBI->fRuleStatusIndex = fStatuses[fBufIdx];
+                                fBI->fDone = false;
                             }
                 }
 

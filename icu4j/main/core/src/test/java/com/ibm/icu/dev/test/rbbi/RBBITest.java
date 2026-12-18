@@ -342,6 +342,14 @@ public class RBBITest extends CoreTestFmwk {
      */
     @Test
     public void TestFirst() {
+        BreakIterator chars = BreakIterator.getCharacterInstance(Locale.ENGLISH);
+        chars.setText("ab");
+        assertEquals("advance", 1, chars.next());
+        assertEquals("preceding start", BreakIterator.DONE, chars.preceding(0));
+        assertEquals("advance after preceding", 1, chars.next());
+        while (chars.previous() != BreakIterator.DONE) {}
+        assertEquals("advance after previous", 1, chars.next());
+
         RuleBasedBreakIterator rbbi = new RuleBasedBreakIterator(".;");
         // Tests when "if (fText == null)" is true
         rbbi.setText((CharacterIterator) null);
