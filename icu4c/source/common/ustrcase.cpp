@@ -1495,10 +1495,6 @@ static int32_t _cmpFold(
     /* points to the end of match + 1 */
     const char16_t *m1, *m2;
 
-    /* case folding variables */
-    const char16_t *p;
-    int32_t length;
-
     /* stacks of previous-level start/current/limit */
     CmpEquivLevel stack1[2], stack2[2];
 
@@ -1510,6 +1506,45 @@ static int32_t _cmpFold(
 
     /* current code units, and code points for lookups */
     UChar32 c1, c2, cp1, cp2;
+
+    /* Helper to push a case folding onto level 1 and fetch its first code unit. */
+    auto foldAndFetch = [options](
+            const char16_t *&start, const char16_t *&s, const char16_t *&limit,
+            CmpEquivLevel stack[2], char16_t fold[UCASE_MAX_STRING_LENGTH + 1],
+            int32_t &level, UChar32 &c, UChar32 cp, bool isLeadPair) -> bool {
+        const char16_t *p;
+        int32_t length;
+        if (level != 0 || (length = ucase_toFullFolding(cp, &p, options)) < 0) {
+            return false;
+        }
+        /* cp case-folds to the code point "length" or to p[length] */
+        if (isLeadPair) {
+            /* advance beyond source surrogate pair if it case-folds */
+            ++s;
+        }
+        /* push current level pointers */
+        stack[0].start = start;
+        stack[0].s = s;
+        stack[0].limit = limit;
+        ++level;
+
+        /* copy the folding result to fold[] */
+        if (length <= UCASE_MAX_STRING_LENGTH) {
+            u_memcpy(fold, p, length);
+        } else {
+            int32_t i = 0;
+            U16_APPEND_UNSAFE(fold, i, length);
+            length = i;
+        }
+
+        /* set next level pointers to case folding and fetch first code unit */
+        start = fold;
+        s = fold;
+        limit = fold + length;
+        U_ASSERT(s < limit);
+        c = *s++;
+        return true;
+    };
 
     /* no argument error checking because this itself is not an API */
 
@@ -1655,148 +1690,101 @@ static int32_t _cmpFold(
             }
             c1=c2=-1;       /* make us fetch new code units */
             continue;
-        } else if(c1<0) {
-            cmpRes=-1;      /* string 1 ends before string 2 */
-            break;
-        } else if(c2<0) {
-            cmpRes=1;       /* string 2 ends before string 1 */
-            break;
         }
-        /* c1!=c2 && c1>=0 && c2>=0 */
+        /* c1!=c2, at most one of c1, c2 is -1 */
 
-        /* get complete code points for c1, c2 for lookups if either is a surrogate */
+        /*
+         * Get complete code points for c1, c2 for lookups if either is a surrogate,
+         * and track whether each side is on the lead or trail surrogate of a pair.
+         * Note: Check this before returning on c1<0 or c2<0, because if one string
+         * ended right after an unpaired lead surrogate while the other has a
+         * supplementary code point with that same lead surrogate that case-folds to
+         * a different lead unit (e.g. "\ud837" vs. "\U0001df95" -> "ss"), folding
+         * changes the comparison result.
+         */
+        bool isLeadPair1 = false, isTrailPair1 = false;
         cp1=c1;
-        if(U_IS_SURROGATE(c1)) {
+        if(c1>=0 && U_IS_SURROGATE(c1)) {
             char16_t c;
 
             if(U_IS_SURROGATE_LEAD(c1)) {
                 if(s1!=limit1 && U16_IS_TRAIL(c=*s1)) {
                     /* advance ++s1; only below if cp1 decomposes/case-folds */
                     cp1=U16_GET_SUPPLEMENTARY(c1, c);
+                    isLeadPair1=true;
                 }
             } else /* isTrail(c1) */ {
-                if(start1<=(s1-2) && U16_IS_LEAD(c=*(s1-2))) {
+                if((s1-start1)>=2 && U16_IS_LEAD(c=*(s1-2))) {
                     cp1=U16_GET_SUPPLEMENTARY(c, c1);
+                    isTrailPair1=true;
                 }
             }
         }
 
+        bool isLeadPair2 = false, isTrailPair2 = false;
         cp2=c2;
-        if(U_IS_SURROGATE(c2)) {
+        if(c2>=0 && U_IS_SURROGATE(c2)) {
             char16_t c;
 
             if(U_IS_SURROGATE_LEAD(c2)) {
                 if(s2!=limit2 && U16_IS_TRAIL(c=*s2)) {
                     /* advance ++s2; only below if cp2 decomposes/case-folds */
                     cp2=U16_GET_SUPPLEMENTARY(c2, c);
+                    isLeadPair2=true;
                 }
             } else /* isTrail(c2) */ {
-                if(start2<=(s2-2) && U16_IS_LEAD(c=*(s2-2))) {
+                if((s2-start2)>=2 && U16_IS_LEAD(c=*(s2-2))) {
                     cp2=U16_GET_SUPPLEMENTARY(c, c2);
+                    isTrailPair2=true;
                 }
             }
         }
 
         /*
-         * go down one level for each string
-         * continue with the main loop as soon as there is a real change
+         * Try to fold both sides together so we preserve surrogate alignment context,
+         * immediately fetching the first folded code unit and re-comparing.
+         *
+         * First try folding any side on the trail surrogate of a pair (whose code point
+         * started at the previously matched lead surrogate). If one side folds and the
+         * other does not, rewind the other side to its own preceding lead surrogate.
          */
-
-        if( level1==0 &&
-            (length = ucase_toFullFolding(cp1, &p, options)) >= 0
-        ) {
-            /* cp1 case-folds to the code point "length" or to p[length] */
-            if(U_IS_SURROGATE(c1)) {
-                if(U_IS_SURROGATE_LEAD(c1)) {
-                    /* advance beyond source surrogate pair if it case-folds */
-                    ++s1;
-                } else /* isTrail(c1) */ {
-                    /*
-                     * we got a supplementary code point when hitting its trail surrogate,
-                     * therefore the lead surrogate must have been the same as in the other string;
-                     * compare this decomposition with the lead surrogate in the other string
-                     * remember that this simulates bulk text replacement:
-                     * the decomposition would replace the entire code point
-                     *
-                     * Read the shared lead surrogate from *(s1-2) rather than *(s2-1)
-                     * (kept symmetric with the level2 block below).
-                     */
+        bool folded1 = isTrailPair1 &&
+            foldAndFetch(start1, s1, limit1, stack1, fold1, level1, c1, cp1, false);
+        bool folded2 = isTrailPair2 &&
+            foldAndFetch(start2, s2, limit2, stack2, fold2, level2, c2, cp2, false);
+        if (folded1 || folded2) {
+            if (!folded2) {
+                if (c2 >= 0) {
                     --s2;
-                    c2=*(s1-2);
                 }
-            }
-
-            /* push current level pointers */
-            stack1[0].start=start1;
-            stack1[0].s=s1;
-            stack1[0].limit=limit1;
-            ++level1;
-
-            /* copy the folding result to fold1[] */
-            if(length<=UCASE_MAX_STRING_LENGTH) {
-                u_memcpy(fold1, p, length);
-            } else {
-                int32_t i=0;
-                U16_APPEND_UNSAFE(fold1, i, length);
-                length=i;
-            }
-
-            /* set next level pointers to case folding */
-            start1=s1=fold1;
-            limit1=fold1+length;
-
-            /* get ready to read from decomposition, continue with loop */
-            c1=-1;
-            continue;
-        }
-
-        if( level2==0 &&
-            (length = ucase_toFullFolding(cp2, &p, options)) >= 0
-        ) {
-            /* cp2 case-folds to the code point "length" or to p[length] */
-            if(U_IS_SURROGATE(c2)) {
-                if(U_IS_SURROGATE_LEAD(c2)) {
-                    /* advance beyond source surrogate pair if it case-folds */
-                    ++s2;
-                } else /* isTrail(c2) */ {
-                    /*
-                     * we got a supplementary code point when hitting its trail surrogate,
-                     * therefore the lead surrogate must have been the same as in the other string;
-                     * compare this decomposition with the lead surrogate in the other string
-                     * remember that this simulates bulk text replacement:
-                     * the decomposition would replace the entire code point
-                     *
-                     * Read the shared lead surrogate from *(s2-2) rather than *(s1-1)
-                     * because string 1 may already be at the start of fold1[] (level1==1),
-                     * where --s1 sets s1=fold1 and *(s1-1) would underflow fold1[].
-                     */
+                U_ASSERT(s2 > start2);
+                c2 = *(s2 - 1);
+            } else if (!folded1) {
+                if (c1 >= 0) {
                     --s1;
-                    c1=*(s2-2);
                 }
+                U_ASSERT(s1 > start1);
+                c1 = *(s1 - 1);
             }
-
-            /* push current level pointers */
-            stack2[0].start=start2;
-            stack2[0].s=s2;
-            stack2[0].limit=limit2;
-            ++level2;
-
-            /* copy the folding result to fold2[] */
-            if(length<=UCASE_MAX_STRING_LENGTH) {
-                u_memcpy(fold2, p, length);
-            } else {
-                int32_t i=0;
-                U16_APPEND_UNSAFE(fold2, i, length);
-                length=i;
+            if (c1 == c2) {
+                continue;
             }
-
-            /* set next level pointers to case folding */
-            start2=s2=fold2;
-            limit2=fold2+length;
-
-            /* get ready to read from decomposition, continue with loop */
-            c2=-1;
-            continue;
+        } else {
+            if (c1 < 0) {
+                cmpRes = -1;    /* string 1 ends before string 2 */
+                break;
+            }
+            if (c2 < 0) {
+                cmpRes = 1;     /* string 2 ends before string 1 */
+                break;
+            }
+            folded1 = !isTrailPair1 &&
+                foldAndFetch(start1, s1, limit1, stack1, fold1, level1, c1, cp1, isLeadPair1);
+            folded2 = !isTrailPair2 &&
+                foldAndFetch(start2, s2, limit2, stack2, fold2, level2, c2, cp2, isLeadPair2);
+            if ((folded1 || folded2) && c1 == c2) {
+                continue;
+            }
         }
 
         /*

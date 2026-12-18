@@ -1902,6 +1902,12 @@ void StringCaseTest::TestCmpFoldStackBufferUnderflow() {
         // Block 1 isTrail(c1) followed by Block 2 isTrail(c2):
         {u"\\U00010400",        u"\\U00010401",   -1, -1},
         {u"ab\\U00010400",      u"ab\\U00010401", -1, -1},
+        // Unpaired lead surrogate at end of string vs. folding supplementary character:
+        {u"\\ud837",            u"\\U0001df95",    1,  1},
+        {u"\\ud801",            u"\\U00010401",   -1, -1},
+        {u"\\u00df\\ud837",     u"ss\\U0001df95",  1,  1},
+        // Unpaired lead surrogate + supplementary with a different lead surrogate:
+        {u"\\ud801\\U0001e900", u"\\U00010401",   -1, -1},
     };
 
     auto signOf = [](int32_t v) -> int32_t {
