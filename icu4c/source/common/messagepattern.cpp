@@ -443,7 +443,7 @@ MessagePattern::parseMessage(int32_t index, int32_t msgStartLength,
         return 0;
     }
     if(nestingLevel>Part::MAX_NESTED_LEVELS) {
-        errorCode=U_INDEX_OUTOFBOUNDS_ERROR;
+        errorCode=U_ILLEGAL_ARGUMENT_ERROR;
         return 0;
     }
     int32_t msgStart=partsLength;
