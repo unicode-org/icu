@@ -74,6 +74,9 @@ final class ResultSpec {
     // Matcher for "&foo_bar(a,b,c)" which captures function name and complete argument list.
     private static final Pattern FUNCTION = Pattern.compile("&(\\w++)\\(([^)]++)\\)");
 
+    // The fallback specification for one empty value (two double quotes: fallback="").
+    private static final String EMPTY_FALLBACK = "\"\"";
+
     // Resource bundle path specification with placeholders (e.g. "/foo/$1/bar") exactly as it
     // appears in the configuration file.
     private final String rbPathSpec;
@@ -268,8 +271,8 @@ final class ResultSpec {
     /**
      * Returns a fallback function if this specification has the "fallback=" instruction. The
      * function takes a resolved resource bundle path and returns the possible fallback values for
-     * it. Note that currently fallback values do not support either quoting or grouping (but they
-     * easily could).
+     * it. Note that currently fallback values do not support either quoting (other than {@code ""}
+     * for one empty value) or grouping (but they easily could).
      */
     Optional<BiFunction<RbPath, DynamicVars, Optional<Result>>> getFallbackFunction() {
         VarString fallbackSpec = instructions.get(Instruction.FALLBACK);
@@ -311,6 +314,12 @@ final class ResultSpec {
         String specStr = fallbackSpec.apply(dynamicVarFn.andThen(varFn)).get();
         if (matcher.groupCount() > 0) {
             specStr = substituteArgs(specStr, n -> matcher.group(n + 1), matcher.groupCount());
+        }
+
+        // A fallback of exactly "" is one empty value. Splitting on whitespace cannot give an
+        // empty value, and this is the only quoting that fallbacks have.
+        if (specStr.equals(EMPTY_FALLBACK)) {
+            return Optional.of(new FallbackResult(rbPath, ImmutableList.of("")));
         }
 
         // Split the fallback value _without_ considering quoting. This matches the original
