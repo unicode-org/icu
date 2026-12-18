@@ -369,6 +369,7 @@ lb{
         "meta:British"{
             ld{"Britesch Summerzäit"}
             lg{"Britesch-zäit"}
+            ls{"Mëttler Greenwich-Zäit"}
         }
         "meta:Brunei"{
             ls{"Brunei-Zäit"}
@@ -542,6 +543,7 @@ lb{
         "meta:Irish"{
             ld{"Iresch Summerzäit"}
             lg{"Iresch-zäit"}
+            ls{"Mëttler Greenwich-Zäit"}
         }
         "meta:Irkutsk"{
             ld{"Irkutsk-Summerzäit"}

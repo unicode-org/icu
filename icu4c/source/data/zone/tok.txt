@@ -3,7 +3,13 @@
 // Generated using tools/cldr/cldr-to-icu/
 tok{
     zoneStrings{
+        "meta:British"{
+            ls{"tenpo pi ma Keni"}
+        }
         "meta:GMT"{
+            ls{"tenpo pi ma Keni"}
+        }
+        "meta:Irish"{
             ls{"tenpo pi ma Keni"}
         }
         gmtFormat{"tenpo GMT{0}"}

@@ -287,6 +287,7 @@ id{
         "meta:British"{
             ld{"Waktu Musim Panas Inggris"}
             lg{"Waktu Inggris"}
+            ls{"Waktu Greenwich"}
         }
         "meta:Brunei"{
             ls{"Waktu Brunei Darussalam"}
@@ -474,6 +475,7 @@ id{
         "meta:Irish"{
             ld{"Waktu Standar Irlandia"}
             lg{"Waktu Irlandia"}
+            ls{"Waktu Greenwich"}
         }
         "meta:Irkutsk"{
             ld{"Waktu Musim Panas Irkutsk"}

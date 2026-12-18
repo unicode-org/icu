@@ -6,7 +6,13 @@ lmo{
         "Etc:UTC"{
             ls{"Temp Universàl Coordinàa"}
         }
+        "meta:British"{
+            ls{"Temp Medi de Greenwich"}
+        }
         "meta:GMT"{
+            ls{"Temp Medi de Greenwich"}
+        }
+        "meta:Irish"{
             ls{"Temp Medi de Greenwich"}
         }
     }

@@ -435,6 +435,7 @@ fi{
         "meta:British"{
             ld{"Ison-Britannian kesäaika"}
             lg{"Ison-Britannian aika"}
+            ls{"Greenwichin normaaliaika"}
         }
         "meta:Brunei"{
             ls{"Brunein aika"}
@@ -619,6 +620,7 @@ fi{
         "meta:Irish"{
             ld{"Irlannin kesäaika"}
             lg{"Irlannin aika"}
+            ls{"Greenwichin normaaliaika"}
         }
         "meta:Irkutsk"{
             ld{"Irkutskin kesäaika"}

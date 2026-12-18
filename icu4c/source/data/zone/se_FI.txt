@@ -258,6 +258,7 @@ se_FI{
         }
         "meta:British"{
             ld{"Brihtalaš geasseáigi"}
+            ls{"Greenwicha áigi"}
         }
         "meta:Brunei"{
             ls{"Brunei Darussalama áigi"}
@@ -433,6 +434,7 @@ se_FI{
         }
         "meta:Irish"{
             ld{"Irlánddalaš dálveáigi"}
+            ls{"Greenwicha áigi"}
         }
         "meta:Irkutsk"{
             ld{"Irkucka geasseáigi"}

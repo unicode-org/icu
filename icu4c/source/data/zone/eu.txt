@@ -452,6 +452,7 @@ eu{
         "meta:British"{
             ld{"Britainia Handiko udako ordua"}
             lg{"Britainia Handiko ordua"}
+            ls{"Greenwichko meridianoaren ordua"}
         }
         "meta:Brunei"{
             ls{"Brunei Darussalamgo ordua"}
@@ -646,6 +647,7 @@ eu{
         "meta:Irish"{
             ld{"Irlandako ordu estandarra"}
             lg{"Irlandako ordua"}
+            ls{"Greenwichko meridianoaren ordua"}
         }
         "meta:Irkutsk"{
             ld{"Irkutskeko udako ordua"}

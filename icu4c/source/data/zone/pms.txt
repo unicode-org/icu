@@ -6,7 +6,13 @@ pms{
         "Etc:UTC"{
             ls{"Temp Universal Coordinà"}
         }
+        "meta:British"{
+            ls{"Ora dë Greenwich"}
+        }
         "meta:GMT"{
+            ls{"Ora dë Greenwich"}
+        }
+        "meta:Irish"{
             ls{"Ora dë Greenwich"}
         }
         regionFormat{"Ora {0}"}

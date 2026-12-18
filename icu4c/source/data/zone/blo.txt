@@ -1378,6 +1378,7 @@ blo{
         "meta:British"{
             ld{"Gagɛɛshɩtǝna kaakɔŋkɔŋɔ̀ gafʊbaka"}
             lg{"Gagɛɛshɩtǝna kaakɔŋkɔŋɔ̀"}
+            ls{"Griinwish kaakɔŋkɔŋɔ̀"}
         }
         "meta:Brunei"{
             ls{"Brunɛɩ kaakɔŋkɔŋɔ̀"}
@@ -1560,6 +1561,7 @@ blo{
         "meta:Irish"{
             ld{"Irlanɖ kaakɔŋkɔŋɔ̀ deidei"}
             lg{"Irlanɖ kaakɔŋkɔŋɔ̀"}
+            ls{"Griinwish kaakɔŋkɔŋɔ̀"}
         }
         "meta:Irkutsk"{
             ld{"Irkut kaakɔŋkɔŋɔ̀ gafʊbaka"}

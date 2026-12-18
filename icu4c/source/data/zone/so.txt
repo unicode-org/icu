@@ -771,6 +771,7 @@ so{
         "meta:British"{
             ld{"Waqtiga Xagaaga ee Ingiriiska"}
             lg{"Waqtiga Ingiriiska"}
+            ls{"Wakhtiga Giriinwij"}
         }
         "meta:Brunei"{
             ls{"Wakhtiga Brunei"}
@@ -952,6 +953,7 @@ so{
         "meta:Irish"{
             ld{"Waqtiga Caadiga Ah ee Ayrishka"}
             lg{"Waqtiga Ayrishka"}
+            ls{"Wakhtiga Giriinwij"}
         }
         "meta:Irkutsk"{
             ld{"Waqtiga Xagaaga ee Irkutsik"}

@@ -1377,6 +1377,7 @@ kxv{
         }
         "meta:British"{
             ld{"briṭis karã masa belā"}
+            ls{"grinwic mīn belā"}
         }
         "meta:Brunei"{
             ls{"bruneti dārusālām belā"}
@@ -1552,6 +1553,7 @@ kxv{
         }
         "meta:Irish"{
             ld{"aairis manaka belā"}
+            ls{"grinwic mīn belā"}
         }
         "meta:Irkutsk"{
             ld{"īrkustak kār~ā belā"}
