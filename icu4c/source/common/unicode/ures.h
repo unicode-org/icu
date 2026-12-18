@@ -185,8 +185,10 @@ ures_open(const char*    packageName,
  *                if NULL, the default locale will be used. If strlen(locale) == 0
  *                root locale will be used.
  *
- * @param status fills in the outgoing error code. Either U_ZERO_ERROR or U_MISSING_RESOURCE_ERROR
- * @return      a newly allocated resource bundle or NULL if it doesn't exist.
+ * @param status fills in the outgoing error code. U_INVALID_FORMAT_ERROR is returned
+ *               if an ICU language bundle such as nb or nn requires fallback
+ *               to a non-root explicit parent.
+ * @return      a newly allocated resource bundle or NULL on failure.
  * @see ures_close
  * @stable ICU 2.0
  */
