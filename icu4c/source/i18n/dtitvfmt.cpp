@@ -1239,21 +1239,8 @@ DateIntervalFormat::setSeparateDateTimePtn(
     int8_t differenceInfo = 0;
     const UnicodeString* bestSkeleton = fInfo->getBestSkeleton(*skeleton,
                                                                differenceInfo);
-    /* best skeleton could be nullptr.
-       For example: in "ca" resource file,
-       interval format is defined as following
-           intervalFormats{
-                fallback{"{0} - {1}"}
-            }
-       there is no skeletons/interval patterns defined,
-       and the best skeleton match could be nullptr
-     */
-    if ( bestSkeleton == nullptr ) {
-        return false;
-    }
-
     // Set patterns for fallback use, need to do this
-    // before returning if differenceInfo == -1
+    // before returning if bestSkeleton == nullptr or differenceInfo == -1
     UErrorCode status;
     if ( dateSkeleton.length() != 0) {
         status = U_ZERO_ERROR;
@@ -1268,6 +1255,9 @@ DateIntervalFormat::setSeparateDateTimePtn(
         // no way to report OOM. :(
     }
 
+    /* best skeleton could be nullptr when no intervalFormatItem skeletons are defined
+       (e.g. for locales without their own intervalFormatItem data).
+     */
     // difference:
     // 0 means the best matched skeleton is the same as input skeleton
     // 1 means the fields are the same, but field width are different
@@ -1275,8 +1265,8 @@ DateIntervalFormat::setSeparateDateTimePtn(
     // -1 means there are other fields difference
     // (this will happen, for instance, if the supplied skeleton has seconds,
     //  but no skeletons in the intervalFormats data do)
-    if ( differenceInfo == -1 ) {
-        // skeleton has different fields, not only  v/z difference
+    if ( bestSkeleton == nullptr || differenceInfo == -1 ) {
+        // no interval skeleton available, or skeleton has different fields
         return false;
     }
 
@@ -1629,7 +1619,8 @@ DateIntervalFormat::fallbackFormat(Calendar& fromCalendar,
         return appendTo;
     }
 
-    UBool formatDatePlusTimeRange = (fromToOnSameDay && fDatePattern && fTimePattern);
+    UBool formatDatePlusTimeRange =
+            (fromToOnSameDay && fDatePattern && fTimePattern && fDateTimeFormat);
     if (formatDatePlusTimeRange) {
         SimpleFormatter sf(*fDateTimeFormat, 2, 2, status);
         if (U_FAILURE(status)) {
