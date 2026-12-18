@@ -2840,6 +2840,54 @@ public class RbnfTest extends CoreTestFmwk {
     }
 
     @Test
+    public void TestPluralQuotientBeyondInt32_23663() {
+        // ICU-23663: ICU4C cast the quotient for the plural part of a rule to int32_t.
+        // Check that quotients outside the int32_t range choose the right plural form and
+        // print the right number, with the plural pattern alone and after a substitution.
+        RuleBasedNumberFormat formatter =
+                new RuleBasedNumberFormat(
+                        "%pluralrule:\n"
+                                + "0: =#,##0=;\n"
+                                + "1000: $(cardinal,one{# thousand}other{# thousands})$;\n"
+                                + "%normal:\n"
+                                + "0: =#,##0=;\n"
+                                + "1000: <#,##0< $(cardinal,one{thousand}other{thousands})$;\n",
+                        ULocale.ENGLISH);
+        Object[][] cases = {
+            {1000L, "1 thousand"},
+            {2500L, "2 thousands"},
+            {2147483647000L, "2,147,483,647 thousands"},
+            {2147483648000L, "2,147,483,648 thousands"},
+            {4294967297000L, "4,294,967,297 thousands"},
+            {-2500L, "-2 thousands"},
+            {-4294967297000L, "-4,294,967,297 thousands"},
+        };
+        for (String ruleSet : new String[] {"%pluralrule", "%normal"}) {
+            for (Object[] c : cases) {
+                long number = (Long) c[0];
+                String expected = (String) c[1];
+                assertEquals(
+                        "long " + ruleSet + " " + number,
+                        expected,
+                        formatter.format(number, ruleSet));
+                assertEquals(
+                        "double " + ruleSet + " " + number,
+                        expected,
+                        formatter.format((double) number, ruleSet));
+            }
+            // Far outside the long range
+            String result = formatter.format(1e300, ruleSet);
+            assertTrue(
+                    ruleSet + " 1e300 ends with thousands: " + result,
+                    result.endsWith(" thousands"));
+        }
+        // The quotient -0.9995 is truncated to 0, not to -0.
+        assertEquals(
+                "double %pluralrule -999.5",
+                "0 thousands", formatter.format(-999.5, "%pluralrule"));
+    }
+
+    @Test
     public void TestChineseYearDigitsData23653() {
         // ICU-23653: zh formats the years from 1000 to 9999 one digit at a time with
         //     %%spellout-numbering-year-digits:
