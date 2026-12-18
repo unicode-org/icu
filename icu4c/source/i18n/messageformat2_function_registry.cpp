@@ -62,7 +62,7 @@ MFFunctionRegistry MFFunctionRegistry::Builder::build() {
 MFFunctionRegistry::Builder&
 MFFunctionRegistry::Builder::adoptFunction(const FunctionName& functionName,
                                            Function* function,
-                                           UErrorCode& errorCode) {
+                                           UErrorCode& errorCode) U_LIFETIME_BOUND {
     if (U_SUCCESS(errorCode)) {
         U_ASSERT(functions != nullptr);
         functions->put(functionName, function, errorCode);
@@ -73,7 +73,7 @@ MFFunctionRegistry::Builder::adoptFunction(const FunctionName& functionName,
 MFFunctionRegistry::Builder&
 MFFunctionRegistry::Builder::setDefaultFormatterNameByType(const UnicodeString& type,
                                                            const FunctionName& functionName,
-                                                           UErrorCode& errorCode) {
+                                                           UErrorCode& errorCode) U_LIFETIME_BOUND {
     if (U_SUCCESS(errorCode)) {
         U_ASSERT(formattersByType != nullptr);
         FunctionName* f = create<FunctionName>(FunctionName(functionName), errorCode);
@@ -107,7 +107,8 @@ MFFunctionRegistry::Builder::~Builder() {
 }
 
 // Returns non-owned pointer. Returns pointer rather than reference because it can fail.
-const Function* MFFunctionRegistry::getFunction(const FunctionName& functionName) const {
+const Function*
+MFFunctionRegistry::getFunction(const FunctionName& functionName) const U_LIFETIME_BOUND {
     U_ASSERT(functions != nullptr);
     return static_cast<const Function*>(functions->get(functionName));
 }
@@ -227,7 +228,8 @@ MFFunctionRegistry::MFFunctionRegistry(FunctionMap* f, Hashtable* byType)
     U_ASSERT(byType != nullptr);
 }
 
-MFFunctionRegistry& MFFunctionRegistry::operator=(MFFunctionRegistry&& other) noexcept {
+MFFunctionRegistry&
+MFFunctionRegistry::operator=(MFFunctionRegistry&& other) noexcept U_LIFETIME_BOUND {
     cleanup();
 
     functions = other.functions;

@@ -49,7 +49,7 @@ UnicodeString BaseValue::formatToString(UErrorCode& errorCode) const {
     return formattableToString(locale, innerValue, errorCode);
 }
 
-BaseValue& BaseValue::operator=(BaseValue&& other) noexcept {
+BaseValue& BaseValue::operator=(BaseValue&& other) noexcept U_LIFETIME_BOUND {
     innerValue = std::move(other.innerValue);
     opts = std::move(other.opts);
     dir = other.dir;
@@ -68,14 +68,15 @@ BaseValue::BaseValue(BaseValue&& other) {
 // VariableValue
 // -------------
 
-VariableValue::VariableValue(const FunctionValue* v) : underlyingValue(std::move(v)) {}
+VariableValue::VariableValue(const FunctionValue* v U_LIFETIME_BOUND)
+    : underlyingValue(std::move(v)) {}
 
-/* static */ VariableValue* VariableValue::create(const FunctionValue* v,
+/* static */ VariableValue* VariableValue::create(const FunctionValue* v U_LIFETIME_BOUND,
                                                   UErrorCode& errorCode) {
     return message2::create<VariableValue>(VariableValue(std::move(v)), errorCode);
 }
 
-VariableValue& VariableValue::operator=(VariableValue&& other) noexcept {
+VariableValue& VariableValue::operator=(VariableValue&& other) noexcept U_LIFETIME_BOUND {
     underlyingValue = other.underlyingValue;
 
     return *this;
@@ -97,15 +98,15 @@ ResolvedFunctionOption::ResolvedFunctionOption(ResolvedFunctionOption&& other) {
 }
 
 ResolvedFunctionOption::ResolvedFunctionOption(const UnicodeString& n,
-                                               const FunctionValue& f,
+                                               const FunctionValue& f U_LIFETIME_BOUND,
                                                bool b) : name(n), value(&f), thisWasMerged(b) {}
 
 ResolvedFunctionOption::~ResolvedFunctionOption() {
     value = nullptr; // value is not owned
 }
 
-
-const ResolvedFunctionOption* FunctionOptions::getResolvedFunctionOptions(int32_t& len) const {
+const ResolvedFunctionOption*
+FunctionOptions::getResolvedFunctionOptions(int32_t& len) const U_LIFETIME_BOUND {
     len = functionOptionsLen;
     U_ASSERT(len == 0 || options != nullptr);
     return options;
@@ -174,7 +175,7 @@ UnicodeString FunctionOptions::getStringFunctionOption(std::u16string_view key) 
     return result;
 }
 
-FunctionOptions& FunctionOptions::operator=(FunctionOptions other) noexcept {
+FunctionOptions& FunctionOptions::operator=(FunctionOptions other) noexcept U_LIFETIME_BOUND {
     swap(*this, other);
     return *this;
 }
@@ -249,7 +250,7 @@ FunctionOptions FunctionOptions::mergeOptions(const FunctionOptions& other,
 
 InternalValue::~InternalValue() {}
 
-InternalValue& InternalValue::operator=(InternalValue&& other) {
+InternalValue& InternalValue::operator=(InternalValue&& other) U_LIFETIME_BOUND {
     fallbackString = other.fallbackString;
     val = std::move(other.val);
     return *this;
@@ -276,7 +277,7 @@ InternalValue::InternalValue(FunctionValue* v, const UnicodeString& fb)
     val = LocalPointer<FunctionValue>(v);
 }
 
-const FunctionValue* InternalValue::getValue(UErrorCode& status) const {
+const FunctionValue* InternalValue::getValue(UErrorCode& status) const U_LIFETIME_BOUND {
     if (U_FAILURE(status)) {
         return nullptr;
     }
@@ -297,7 +298,7 @@ const FunctionValue* InternalValue::getValue(UErrorCode& status) const {
     return (*result).getAlias();
 }
 
-FunctionValue* InternalValue::wrapInVariableValue(UErrorCode& status) const {
+FunctionValue* InternalValue::wrapInVariableValue(UErrorCode& status) const U_LIFETIME_BOUND {
     if (U_FAILURE(status)) {
         return nullptr;
     }
@@ -414,12 +415,12 @@ PrioritizedVariant::~PrioritizedVariant() {}
         return result;
     }
 
-    InternalValue& EmptyEnvironment::lookup(const VariableName&) {
+    InternalValue& EmptyEnvironment::lookup(const VariableName&) U_LIFETIME_BOUND {
         U_ASSERT(false);
         UPRV_UNREACHABLE_EXIT;
     }
 
-    InternalValue& NonEmptyEnvironment::lookup(const VariableName& v) {
+    InternalValue& NonEmptyEnvironment::lookup(const VariableName& v) U_LIFETIME_BOUND {
         if (v == var) {
             return rhs;
         }
@@ -438,7 +439,7 @@ PrioritizedVariant::~PrioritizedVariant() {}
         return parent->has(v);
     }
 
-    InternalValue& EmptyEnvironment::createNull(UErrorCode& status) {
+    InternalValue& EmptyEnvironment::createNull(UErrorCode& status) U_LIFETIME_BOUND {
         if (U_FAILURE(status)) {
             return bogus();
         }
@@ -446,7 +447,8 @@ PrioritizedVariant::~PrioritizedVariant() {}
         return addUnnamedValue(std::move(val), status);
     }
 
-    InternalValue& EmptyEnvironment::createFallback(const UnicodeString& s, UErrorCode& status) {
+    InternalValue& EmptyEnvironment::createFallback(const UnicodeString& s,
+                                                    UErrorCode& status) U_LIFETIME_BOUND {
         if (U_FAILURE(status)) {
             return bogus();
         }
@@ -454,7 +456,8 @@ PrioritizedVariant::~PrioritizedVariant() {}
         return addUnnamedValue(std::move(val), status);
     }
 
-    InternalValue& EmptyEnvironment::createUnnamed(InternalValue&& v, UErrorCode& status) {
+    InternalValue& EmptyEnvironment::createUnnamed(InternalValue&& v,
+                                                   UErrorCode& status) U_LIFETIME_BOUND {
         if (U_FAILURE(status)) {
             return bogus();
         }
@@ -465,20 +468,22 @@ PrioritizedVariant::~PrioritizedVariant() {}
         return addUnnamedValue(std::move(val), status);
     }
 
-    InternalValue& NonEmptyEnvironment::createNull(UErrorCode& status) {
+    InternalValue& NonEmptyEnvironment::createNull(UErrorCode& status) U_LIFETIME_BOUND {
         return parent->createNull(status);
     }
 
-    InternalValue& NonEmptyEnvironment::createFallback(const UnicodeString& s, UErrorCode& status) {
+    InternalValue& NonEmptyEnvironment::createFallback(const UnicodeString& s,
+                                                       UErrorCode& status) U_LIFETIME_BOUND {
         return parent->createFallback(s, status);
     }
 
-    InternalValue& NonEmptyEnvironment::createUnnamed(InternalValue&& v, UErrorCode& status) {
+    InternalValue& NonEmptyEnvironment::createUnnamed(InternalValue&& v,
+                                                      UErrorCode& status) U_LIFETIME_BOUND {
         return parent->createUnnamed(std::move(v), status);
     }
 
     InternalValue& EmptyEnvironment::addUnnamedValue(LocalPointer<InternalValue> val,
-                                             UErrorCode& status) {
+                                                     UErrorCode& status) U_LIFETIME_BOUND {
         if (U_FAILURE(status)) {
             return bogus();
         }
@@ -496,7 +501,8 @@ PrioritizedVariant::~PrioritizedVariant() {}
     NonEmptyEnvironment::~NonEmptyEnvironment() {}
     EmptyEnvironment::~EmptyEnvironment() {}
 
-    /* static */ Closure* Closure::create(const Expression& expr, Environment& env,
+    /* static */ Closure* Closure::create(const Expression& expr U_LIFETIME_BOUND,
+                                          Environment& env U_LIFETIME_BOUND,
                                           UErrorCode& status) {
         NULL_ON_ERROR(status);
 
@@ -521,8 +527,8 @@ PrioritizedVariant::~PrioritizedVariant() {}
        return arguments.getArgument(v, errorCode);
     }
 
-    MessageContext::MessageContext(const MessageArguments& args,
-                                   const StaticErrors& e,
+    MessageContext::MessageContext(const MessageArguments& args U_LIFETIME_BOUND,
+                                   const StaticErrors& e U_LIFETIME_BOUND,
                                    UErrorCode& status) : arguments(args), errors(e, status) {}
 
     MessageContext::~MessageContext() {}

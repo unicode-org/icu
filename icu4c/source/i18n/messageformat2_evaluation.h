@@ -91,12 +91,12 @@ namespace message2 {
         bool isClosure() const;
         virtual bool isSelectable() const;
 
-        Closure& asClosure() {
+        Closure& asClosure() U_LIFETIME_BOUND {
             U_ASSERT(isClosure());
             return **std::get_if<LocalPointer<Closure>>(&val);
         }
-        const FunctionValue* getValue(UErrorCode& status) const;
-        FunctionValue* wrapInVariableValue(UErrorCode& status) const;
+        const FunctionValue* getValue(UErrorCode& status) const U_LIFETIME_BOUND;
+        FunctionValue* wrapInVariableValue(UErrorCode& status) const U_LIFETIME_BOUND;
 
         UnicodeString asFallback() const { return fallbackString; }
 
@@ -112,7 +112,7 @@ namespace message2 {
 
         InternalValue() : val(UnicodeString()) {}
         explicit InternalValue(FunctionValue* v, const UnicodeString& fb);
-        InternalValue& operator=(InternalValue&&);
+        InternalValue& operator=(InternalValue&&) U_LIFETIME_BOUND;
         InternalValue(InternalValue&&);
         virtual ~InternalValue();
     private:
@@ -144,7 +144,7 @@ namespace message2 {
             UBool wasCreatedFromLiteral() const override { return fromLiteral; }
             BaseValue() {}
             BaseValue(BaseValue&&);
-            BaseValue& operator=(BaseValue&&) noexcept;
+            BaseValue& operator=(BaseValue&&) noexcept U_LIFETIME_BOUND;
        private:
             Locale locale;
             bool fromLiteral = false;
@@ -165,7 +165,7 @@ namespace message2 {
     // which will always return false for this method.
     class VariableValue : public FunctionValue {
         public:
-            static VariableValue* create(const FunctionValue*, UErrorCode&);
+            static VariableValue* create(const FunctionValue* v U_LIFETIME_BOUND, UErrorCode&);
             UBool wasCreatedFromLiteral() const override { return false; }
             UnicodeString formatToString(UErrorCode& status) const override { return underlyingValue->formatToString(status); }
             const Formattable& unwrap() const override { return underlyingValue->unwrap(); }
@@ -184,11 +184,11 @@ namespace message2 {
             VariableValue() {}
             virtual ~VariableValue();
             VariableValue(VariableValue&&);
-            VariableValue& operator=(VariableValue&&) noexcept;
+            VariableValue& operator=(VariableValue&&) noexcept U_LIFETIME_BOUND;
         private:
             const FunctionValue* underlyingValue;
 
-            VariableValue(const FunctionValue*);
+            VariableValue(const FunctionValue* v U_LIFETIME_BOUND);
     }; // class VariableValue
 
     // PrioritizedVariant
@@ -239,12 +239,16 @@ namespace message2 {
             return env;
         }
         Closure(Closure&&) = default;
-        static Closure* create(const Expression&, Environment&, UErrorCode&);
+        static Closure* create(const Expression& expr U_LIFETIME_BOUND,
+                               Environment& env U_LIFETIME_BOUND,
+                               UErrorCode&);
 
         virtual ~Closure();
     private:
 
-        Closure(const Expression& expression, Environment& environment) : expr(expression), env(environment) {}
+        Closure(const Expression& expression U_LIFETIME_BOUND,
+                Environment& environment U_LIFETIME_BOUND)
+            : expr(expression), env(environment) {}
 
         // An unevaluated expression
         const Expression& expr;
@@ -261,14 +265,15 @@ namespace message2 {
     class Environment : public UMemory {
         public:
             virtual bool has(const VariableName&) const = 0;
-            virtual InternalValue& lookup(const VariableName&) = 0;
-            virtual InternalValue& bogus() = 0;
+            virtual InternalValue& lookup(const VariableName&) U_LIFETIME_BOUND = 0;
+            virtual InternalValue& bogus() U_LIFETIME_BOUND = 0;
             // For convenience so that InternalValue::getValue() can return a reference
             // in error cases
-            FunctionValue& bogusFunctionValue() { return bogusFunctionVal; }
-            virtual InternalValue& createFallback(const UnicodeString&, UErrorCode&) = 0;
-            virtual InternalValue& createNull(UErrorCode&) = 0;
-            virtual InternalValue& createUnnamed(InternalValue&&, UErrorCode&) = 0;
+            FunctionValue& bogusFunctionValue() U_LIFETIME_BOUND { return bogusFunctionVal; }
+            virtual InternalValue& createFallback(const UnicodeString&,
+                                                  UErrorCode&) U_LIFETIME_BOUND = 0;
+            virtual InternalValue& createNull(UErrorCode&) U_LIFETIME_BOUND = 0;
+            virtual InternalValue& createUnnamed(InternalValue&&, UErrorCode&) U_LIFETIME_BOUND = 0;
             static Environment* create(UErrorCode&);
             static Environment* create(const VariableName&, Closure*, const UnicodeString&,
                                        Environment*, UErrorCode&);
@@ -292,20 +297,20 @@ namespace message2 {
         friend class Environment;
 
         bool has(const VariableName&) const override;
-        InternalValue& lookup(const VariableName&) override;
-        InternalValue& bogus() override { return bogusValue; }
+        InternalValue& lookup(const VariableName&) U_LIFETIME_BOUND override;
+        InternalValue& bogus() U_LIFETIME_BOUND override { return bogusValue; }
         static EmptyEnvironment* create(UErrorCode&);
         static NonEmptyEnvironment* create(const VariableName&, InternalValue,
                                            Environment*, UErrorCode&);
 
         // Creates a fallback value owned by this Environment
-        InternalValue& createFallback(const UnicodeString&, UErrorCode&) override;
+        InternalValue& createFallback(const UnicodeString&, UErrorCode&) U_LIFETIME_BOUND override;
         // Creates a null operand owned by this Environment
-        InternalValue& createNull(UErrorCode&) override;
+        InternalValue& createNull(UErrorCode&) U_LIFETIME_BOUND override;
         // Creates an arbitrary value owned by this Environment
-        InternalValue& createUnnamed(InternalValue&&, UErrorCode&) override;
+        InternalValue& createUnnamed(InternalValue&&, UErrorCode&) U_LIFETIME_BOUND override;
 
-        InternalValue& addUnnamedValue(LocalPointer<InternalValue>, UErrorCode&);
+        InternalValue& addUnnamedValue(LocalPointer<InternalValue>, UErrorCode&) U_LIFETIME_BOUND;
 
         InternalValue bogusValue; // Used in place of `nullptr` in error conditions
         UVector unnamedValues;
@@ -318,8 +323,8 @@ namespace message2 {
         friend class Environment;
 
         bool has(const VariableName&) const override;
-        InternalValue& lookup(const VariableName&) override;
-        InternalValue& bogus() override { return parent->bogus(); }
+        InternalValue& lookup(const VariableName&) U_LIFETIME_BOUND override;
+        InternalValue& bogus() U_LIFETIME_BOUND override { return parent->bogus(); }
         static NonEmptyEnvironment* create(const VariableName&, Closure&&, const Environment*, UErrorCode&);
         virtual ~NonEmptyEnvironment();
     private:
@@ -327,9 +332,9 @@ namespace message2 {
 
         NonEmptyEnvironment(const VariableName& v, InternalValue c, Environment* e) : var(v), rhs(std::move(c)), parent(e) {}
 
-        InternalValue& createFallback(const UnicodeString&, UErrorCode&) override;
-        InternalValue& createNull(UErrorCode&) override;
-        InternalValue& createUnnamed(InternalValue&&, UErrorCode&) override;
+        InternalValue& createFallback(const UnicodeString&, UErrorCode&) U_LIFETIME_BOUND override;
+        InternalValue& createNull(UErrorCode&) U_LIFETIME_BOUND override;
+        InternalValue& createUnnamed(InternalValue&&, UErrorCode&) U_LIFETIME_BOUND override;
 
         // Maps VariableName onto Closure*
         // Chain of linked environments
@@ -345,13 +350,15 @@ namespace message2 {
 
     class MessageContext : public UMemory {
     public:
-        MessageContext(const MessageArguments&, const StaticErrors&, UErrorCode&);
+        MessageContext(const MessageArguments& args U_LIFETIME_BOUND,
+                       const StaticErrors& e U_LIFETIME_BOUND,
+                       UErrorCode&);
 
         const Formattable* getGlobal(const VariableName&, UErrorCode&) const;
 
         // If any errors were set, update `status` accordingly
         void checkErrors(UErrorCode& status) const;
-        DynamicErrors& getErrors() { return errors; }
+        DynamicErrors& getErrors() U_LIFETIME_BOUND { return errors; }
 
         virtual ~MessageContext();
 
