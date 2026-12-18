@@ -45,6 +45,7 @@ NumberFormatterApiTest::NumberFormatterApiTest(UErrorCode& status)
           TWD(u"TWD", status),
           TRY(u"TRY", status),
           CNY(u"CNY", status),
+          EUR(u"EUR", status),
           FRENCH_SYMBOLS(Locale::getFrench(), status),
           SWISS_SYMBOLS(Locale("de-CH"), status),
           MYANMAR_SYMBOLS(Locale("my"), status) {
@@ -2322,6 +2323,35 @@ void NumberFormatterApiTest::unitCurrency() {
             Locale("tr-TR"),
             5.43,
             u"5,4 Türk lirası");
+
+    // EUR has its own pattern in en-150 but no separators of its own.
+    assertFormatSingle(
+            u"Currency pattern without currency separators (ICU-23640, Control)",
+            u"currency/EUR",
+            u"currency/EUR",
+            NumberFormatter::with().unit(EUR),
+            Locale("en-150"),
+            12345.67,
+            u"€12,345.67");
+
+    // en-DE inherits the pattern from en-150 and formats with its own separators.
+    assertFormatSingle(
+            u"Currency pattern without currency separators (ICU-23640, Test)",
+            u"currency/EUR",
+            u"currency/EUR",
+            NumberFormatter::with().unit(EUR),
+            Locale("en-DE"),
+            12345.67,
+            u"€12.345,67");
+
+    assertFormatSingle(
+            u"Currency pattern without currency separators (ICU-23640, Test Long Name)",
+            u"currency/EUR unit-width-full-name",
+            u"currency/EUR unit-width-full-name",
+            NumberFormatter::with().unit(EUR).unitWidth(UNUM_UNIT_WIDTH_FULL_NAME),
+            Locale("en-DE"),
+            12345.67,
+            u"12.345,67 euros");
 
     assertFormatSingle(
             u"Currency spacing in suffix (ICU-20954)",

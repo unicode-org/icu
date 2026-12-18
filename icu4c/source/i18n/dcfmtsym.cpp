@@ -554,8 +554,14 @@ void DecimalFormatSymbols::setCurrency(const char16_t* currency, UErrorCode& sta
         UnicodeString groupingSep =
             ures_getUnicodeStringByIndex(rb.getAlias(), static_cast<int32_t>(2), &localStatus);
         if(U_SUCCESS(localStatus)){
-            fSymbols[kMonetaryGroupingSeparatorSymbol] = groupingSep;
-            fSymbols[kMonetarySeparatorSymbol] = decimalSep;
+            // An empty separator means that the currency does not have its own one,
+            // so the separator of the locale stays.
+            if (!groupingSep.isEmpty()) {
+                fSymbols[kMonetaryGroupingSeparatorSymbol] = groupingSep;
+            }
+            if (!decimalSep.isEmpty()) {
+                fSymbols[kMonetarySeparatorSymbol] = decimalSep;
+            }
             //pattern.setTo(true, currPattern, currPatternLen);
         } else {
             // TODO: At this point we should reset the pattern and the separators to the

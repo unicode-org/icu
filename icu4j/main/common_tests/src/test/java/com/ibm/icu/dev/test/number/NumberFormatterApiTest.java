@@ -73,6 +73,7 @@ public class NumberFormatterApiTest extends CoreTestFmwk {
     private static final Currency TWD = Currency.getInstance("TWD");
     private static final Currency TRY = Currency.getInstance("TRY");
     private static final Currency CNY = Currency.getInstance("CNY");
+    private static final Currency EUR = Currency.getInstance("EUR");
 
     @Test
     public void notationSimple() {
@@ -2633,6 +2634,35 @@ public class NumberFormatterApiTest extends CoreTestFmwk {
                 ULocale.forLanguageTag("tr-TR"),
                 5.43,
                 "5,4 Türk lirası");
+
+        // EUR has its own pattern in en-150 but no separators of its own.
+        assertFormatSingle(
+                "Currency pattern without currency separators (ICU-23640, Control)",
+                "currency/EUR",
+                "currency/EUR",
+                NumberFormatter.with().unit(EUR),
+                ULocale.forLanguageTag("en-150"),
+                12345.67,
+                "€12,345.67");
+
+        // en-DE inherits the pattern from en-150 and formats with its own separators.
+        assertFormatSingle(
+                "Currency pattern without currency separators (ICU-23640, Test)",
+                "currency/EUR",
+                "currency/EUR",
+                NumberFormatter.with().unit(EUR),
+                ULocale.forLanguageTag("en-DE"),
+                12345.67,
+                "€12.345,67");
+
+        assertFormatSingle(
+                "Currency pattern without currency separators (ICU-23640, Test Long Name)",
+                "currency/EUR unit-width-full-name",
+                "currency/EUR unit-width-full-name",
+                NumberFormatter.with().unit(EUR).unitWidth(UnitWidth.FULL_NAME),
+                ULocale.forLanguageTag("en-DE"),
+                12345.67,
+                "12.345,67 euros");
 
         assertFormatSingle(
                 "Currency spacing in suffix (ICU-20954)",

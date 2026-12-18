@@ -425,6 +425,21 @@ public class RegexTransformerTest {
     }
 
     @Test
+    public void testFallbacks_emptyValue() {
+        PathValueTransformer transformer =
+                transformer(
+                        "%W=[\\w\\-/]++",
+                        "//ldml/numbers/currencies/currency[@type=\"(%W)\"]/decimal"
+                                + " ; /Currencies/$1/<FORMAT> ; fallback=\"\"");
+
+        RbPath rbPath = RbPath.parse("/Currencies/EUR/<FORMAT>");
+        ImmutableList<Result> fallbacks = transformer.getFallbackResultsFor(rbPath, p -> null);
+        // The one exception to the lack of quoting: a fallback of exactly "" is one empty value
+        // (and not the two quote characters).
+        assertSingleResult(fallbacks, rbPath, "");
+    }
+
+    @Test
     public void testHiddenLabelsAndMetazones() {
         PathValueTransformer transformer =
                 transformer(

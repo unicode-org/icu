@@ -92,6 +92,20 @@ public class AbstractPathValueMapperTest {
     }
 
     @Test
+    public void testFallbackResults_emptyValue() {
+        Result explicit1 = FakeResult.of("foo/bar", 1, false, "one");
+        Result fallback2 = FakeResult.fallback("foo/bar", 2, "");
+        Result fallback3 = FakeResult.fallback("foo/bar", 3, "<THREE>");
+
+        FakeTransformer transformer = new FakeTransformer();
+        transformer.addFallbacks("foo/bar", fallback2, fallback3);
+
+        // An empty fallback value is kept, so that the values after it stay at their index.
+        IcuData icuData = new FakeMapper(transformer).addResult(explicit1).addIcuData("foo");
+        assertThat(icuData).hasValuesFor("foo/bar", singletonValues("one", "", "<THREE>"));
+    }
+
+    @Test
     public void testAliases_ungrouped() {
         FakeMapper mapper = new FakeMapper();
         mapper.addUngroupedResult("foo/default", "start", "/alias/target", "end");
