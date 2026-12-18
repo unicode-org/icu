@@ -79,6 +79,25 @@ public final class CharsetProviderICU extends CharsetProvider {
             // get the canonical name
             String icuCanonicalName = getICUCanonicalName(charsetName);
 
+            // Some options (such as UTF-7,version=1) are not listed as separate entries in
+            // convrtrs.txt; fall back to resolving the base name while preserving the option.
+            if (icuCanonicalName == null || icuCanonicalName.length() == 0) {
+                int optionIndex = charsetName.indexOf(UConverterConstants.OPTION_VERSION_STRING);
+                if (optionIndex > 0
+                        && optionIndex + UConverterConstants.OPTION_VERSION_STRING.length() + 1
+                                == charsetName.length()) {
+                    char versionChar = charsetName.charAt(charsetName.length() - 1);
+                    if (versionChar >= '0' && versionChar <= '9') {
+                        String baseCanonicalName =
+                                getICUCanonicalName(charsetName.substring(0, optionIndex));
+                        if (baseCanonicalName != null && baseCanonicalName.length() > 0) {
+                            icuCanonicalName = baseCanonicalName;
+                            optionsString = charsetName.substring(optionIndex) + optionsString;
+                        }
+                    }
+                }
+            }
+
             // create the converter object and return it
             if (icuCanonicalName == null || icuCanonicalName.length() == 0) {
                 // Try the original name, may be something added and not in the alias table.
