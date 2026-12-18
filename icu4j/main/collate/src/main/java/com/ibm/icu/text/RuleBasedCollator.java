@@ -267,7 +267,7 @@ public final class RuleBasedCollator extends Collator implements Cloneable {
         if (tailoring.maxExpansions != null) {
             return;
         }
-        synchronized (tailoring) {
+        synchronized (tailoringSync) {
             if (tailoring.maxExpansions == null) {
                 tailoring.maxExpansions =
                         CollationElementIterator.computeMaxExpansions(tailoring.data);
@@ -1971,7 +1971,10 @@ public final class RuleBasedCollator extends Collator implements Cloneable {
 
     CollationData data;
     SharedObject.Reference<CollationSettings> settings; // reference-counted
-    CollationTailoring tailoring; // C++: reference-counted
+    // This "protects" tailoring, because synchronizing on non-final fields is not safe.
+    // See errorprone https://errorprone.info/bugpattern/SynchronizeOnNonFinalField
+    private final Object tailoringSync = new Object();
+    CollationTailoring tailoring; // C++: reference-counted, use tailoringSync to synchronize
     private ULocale validLocale;
     // Note: No need in Java to track which attributes have been set explicitly.
     // int or EnumSet  explicitlySetAttributes;
