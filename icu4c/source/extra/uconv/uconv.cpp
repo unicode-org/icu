@@ -453,7 +453,7 @@ getChunkLimit(const UnicodeString &prev, const UnicodeString &s) {
         if (
             ((c < uSP) && (c == uCR || c == uLF)) ||
             (c == uNL) ||
-            ((c & uLS) == uLS)
+            ((c & 0xfffe) == uLS)  // LS or PS
         ) {
             if (c == uCR) {
                 // check for CRLF
