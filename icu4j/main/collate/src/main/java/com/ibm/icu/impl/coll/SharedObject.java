@@ -14,8 +14,11 @@
 package com.ibm.icu.impl.coll;
 
 import com.ibm.icu.util.ICUCloneNotSupportedException;
-import java.lang.ref.Cleaner;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.lang.ref.PhantomReference;
+import java.lang.ref.ReferenceQueue;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * Base class for shared, reference-counted, auto-deleted objects. Java subclasses are mutable and
@@ -32,14 +35,13 @@ import java.util.concurrent.atomic.AtomicInteger;
  *     public clone() { ... }
  * }
  *
- * // Use the nest class Reference (which costs an extra allocation),
+ * // Either use the nest class Reference (which costs an extra allocation),
+ * // or duplicate its code in the class that uses S
+ * // (which duplicates code and is more error-prone).
  * class U {
  *     // For read-only access, use s.readOnly().
  *     // For writable access, use S ownedS = s.copyOnWrite();
  *     private SharedObject.Reference&lt;S&gt; s;
- *     public U(Reference&lt;U&gt; ref) {
- *         ...
- *     }
  *     // Returns a writable version of s.
  *     // If there is exactly one owner, then s itself is returned.
  *     // If there are multiple owners, then s is replaced with a clone,
@@ -47,104 +49,65 @@ import java.util.concurrent.atomic.AtomicInteger;
  *     private S getOwnedS() {
  *         return s.copyOnWrite();
  *     }
+ *     public U clone() {
+ *         ...
+ *         c.s = s.clone();
+ *         ...
+ *     }
  * }
  * </pre>
- *
- * Either use only Java memory management, or use addRef()/removeRef(). Sharing requires
- * reference-counting.
- *
- * <p>TODO: Consider making this more widely available inside ICU, or else adopting a different
- * model.
  */
 public class SharedObject implements Cloneable {
-    /**
-     * A class wrapping SharedObject. We need a final field in Reference class to access a
-     * SharedObject. This class implements Runnable interface which will be used for clean up a
-     * SharedObject with no references.
-     */
-    private static final class SharedObjectHolder<T extends SharedObject> implements Runnable {
-        private T sharedObj;
+    /** Similar to a smart pointer, basically a port of the static methods of C++ SharedObject. */
+    public static final class Reference<T extends SharedObject> implements Cloneable {
+        private T ref;
+        // PhantomReference of this object. SharedObject class tracks which Reference object
+        // still have active reference by this PhantomReference.
+        private java.lang.ref.Reference<Reference<? extends SharedObject>> pref;
 
-        SharedObjectHolder(T so) {
-            this.sharedObj = so;
+        public Reference(T r) {
+            ref = r;
+            if (r != null) {
+                pref = r.addRef(this);
+            }
         }
 
-        void set(T otherSo) {
-            this.sharedObj = otherSo;
-        }
-
-        T get() {
-            return sharedObj;
-        }
-
-        /*
-         * This method is triggered by the Cleaner in Reference class below.
-         */
+        @SuppressWarnings("unchecked")
         @Override
-        public void run() {
-            if (sharedObj != null) {
-                sharedObj.removeRef();
-                sharedObj = null;
+        public Reference<T> clone() {
+            Reference<T> c;
+            try {
+                c = (Reference<T>) super.clone();
+            } catch (CloneNotSupportedException e) {
+                // Should never happen.
+                throw new ICUCloneNotSupportedException(e);
             }
-        }
-    }
-
-    public static final class Reference<T extends SharedObject> implements AutoCloseable {
-        private static final Cleaner CLEANER = Cleaner.create();
-
-        // We need a final field to reach the SharedObject to be cleaned when
-        // it is no longer used.
-        private final SharedObjectHolder<T> sharedObjectHolder;
-        private final Cleaner.Cleanable cleanable;
-
-        public Reference(T so) {
-            this.sharedObjectHolder = new SharedObjectHolder<T>(so);
-            if (so != null) {
-                so.addRef();
+            if (ref != null) {
+                ref.addRef(c);
             }
-            // Registers this object to the CLEANER with a sharedObjectHolder implementing
-            // Runnable used for clean up action.
-            this.cleanable = CLEANER.register(this, sharedObjectHolder);
-        }
-
-        /**
-         * Copy constructor. Previously this class implemented Cloneable and had clone() method.
-         * Cloning an object with a final field which require modification is tricky (need to use
-         * reflection to force updating the field) and discouraged. The new implementation uses this
-         * copy constructor instead of clone().
-         *
-         * @param ref A Reference object pointing a SharedObject. This constructor automatically
-         *     increment reference count of the SharedObject.
-         */
-        public Reference(Reference<T> ref) {
-            this(ref.readOnly());
+            return c;
         }
 
         public T readOnly() {
-            return sharedObjectHolder.get();
-        }
-
-        public T copyOnWrite() {
-            T so = sharedObjectHolder.get();
-            if (so.getRefCount() <= 1) {
-                return so;
-            }
-            @SuppressWarnings("unchecked")
-            T cso = (T) so.clone();
-            so.removeRef();
-            cso.addRef();
-            sharedObjectHolder.set(cso);
-            return cso;
+            return ref;
         }
 
         /**
-         * It's recommended to implement AutoCloseable in a class utilizing Java Cleaner. Although
-         * it's currently not used by ICU4J implementation, this design allow ICU4J developer to use
-         * try-with-resource statement to close the resource automatically.
+         * Returns a writable version of the reference. If there is exactly one owner, then the
+         * reference itself is returned. If there are multiple owners, then the reference is
+         * replaced with a clone, and that is returned.
          */
-        @Override
-        public void close() throws Exception {
-            cleanable.clean();
+        public T copyOnWrite() {
+            T r = ref;
+            if (r.getRefCount() <= 1) {
+                return r;
+            }
+            @SuppressWarnings("unchecked")
+            T r2 = (T) r.clone();
+            r.removeRef(pref);
+            ref = r2;
+            pref = r2.addRef(this);
+            return r2;
         }
     }
 
@@ -161,32 +124,58 @@ public class SharedObject implements Cloneable {
             // Should never happen.
             throw new ICUCloneNotSupportedException(e);
         }
-        c.refCount = new AtomicInteger();
+        c.queue = new ReferenceQueue<>();
+        c.prefList = Collections.synchronizedList(new ArrayList<>());
         return c;
     }
 
     /** Increments the number of references to this object. Thread-safe. */
-    public final void addRef() {
-        refCount.incrementAndGet();
+    public final java.lang.ref.Reference<Reference<? extends SharedObject>> addRef(
+            Reference<? extends SharedObject> referrer) {
+        processRefQueue();
+        PhantomReference<Reference<? extends SharedObject>> pref =
+                new PhantomReference<>(referrer, queue);
+        prefList.add(pref);
+        return pref;
     }
 
     /**
      * Decrements the number of references to this object, and auto-deletes "this" if the number
      * becomes 0. Thread-safe.
      */
-    public final void removeRef() {
-        // Deletion in Java is up to the garbage collector.
-        refCount.decrementAndGet();
+    public final void removeRef(java.lang.ref.Reference<Reference<? extends SharedObject>> pref) {
+        processRefQueue();
+        prefList.remove(pref);
     }
 
     /** Returns the reference counter. Uses a memory barrier. */
     public final int getRefCount() {
-        return refCount.get();
+        processRefQueue();
+        return prefList.size();
     }
 
-    public final void deleteIfZeroRefCount() {
-        // Deletion in Java is up to the garbage collector.
+    /* Check PhantomReference of SharedObject.Reference queued as GC ready */
+    private void processRefQueue() {
+        java.lang.ref.Reference<? extends Reference<? extends SharedObject>> pref;
+        List<java.lang.ref.Reference<? extends Reference<? extends SharedObject>>> removeList =
+                new ArrayList<>();
+        while ((pref = queue.poll()) != null) {
+            removeList.add(pref);
+        }
+        if (!removeList.isEmpty()) {
+            prefList.removeAll(removeList);
+        }
     }
 
-    private AtomicInteger refCount = new AtomicInteger();
+    // ReferenceQueue queuing PhantomReference created for SharedObject.Ref object.
+    // When a SharedObject.Ref object is ready for garbage collection, the linked
+    // PhantomReference object is added to this queue.
+    private ReferenceQueue<Reference<? extends SharedObject>> queue = new ReferenceQueue<>();
+
+    // A list of Reference (PhantomReference) objects linked to SharedObject.Ref objects.
+    // When a new SharedObject.Ref object is created, or an existing SharedObject.Ref
+    // is modified to refer this SharedObject, a PhantomReference linked to the SharedObject
+    // is added to this list.
+    private List<java.lang.ref.Reference<? extends Reference<? extends SharedObject>>> prefList =
+            Collections.synchronizedList(new ArrayList<>());
 }
