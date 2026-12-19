@@ -10,6 +10,8 @@
 #ifndef __CSRSBCS_H
 #define __CSRSBCS_H
 
+#include <array>
+
 #include "unicode/uobject.h"
 
 #if !UCONFIG_NO_CONVERSION
@@ -18,30 +20,33 @@
 
 U_NAMESPACE_BEGIN
 
+using NGramTable = std::array<int32_t, 64>;
+using NGramByteMap = std::array<uint8_t, 256>;
+
 class NGramParser : public UMemory
 {
 private:
     int32_t ngram;
-    const int32_t *ngramList;    
+    const NGramTable& ngramList;
 
     int32_t ngramCount;
     int32_t hitCount;
 
 protected:
 	int32_t byteIndex;
-    const uint8_t *charMap;
+    const NGramByteMap& charMap;
 
 	void addByte(int32_t b);
 
 public:
-    NGramParser(const int32_t *theNgramList, const uint8_t *theCharMap);
+    NGramParser(const NGramTable& theNgramList, const NGramByteMap& theCharMap);
     virtual ~NGramParser();
 
 private:
     /*
     * Binary search for value in table, which must have exactly 64 entries.
     */
-    int32_t search(const int32_t *table, int32_t value);
+    int32_t search(const NGramTable& table, int32_t value);
 
     void lookup(int32_t thisNgram);
     
@@ -57,7 +62,7 @@ public:
 class NGramParser_IBM420 : public NGramParser
 {
 public:
-    NGramParser_IBM420(const int32_t *theNgramList, const uint8_t *theCharMap);
+    NGramParser_IBM420(const NGramTable& theNgramList, const NGramByteMap& theCharMap);
     ~NGramParser_IBM420();
 
 private:
@@ -76,7 +81,8 @@ public:
     virtual ~CharsetRecog_sbcs();
     virtual const char *getName() const override = 0;
     virtual UBool match(InputText *det, CharsetMatch *results) const override = 0;
-    virtual int32_t match_sbcs(InputText *det, const int32_t ngrams[], const uint8_t charMap[]) const;
+    virtual int32_t match_sbcs(InputText *det, const NGramTable& ngrams,
+                               const NGramByteMap& charMap) const;
 };
 
 class CharsetRecog_8859_1 : public CharsetRecog_sbcs
@@ -267,7 +273,8 @@ public:
     virtual ~CharsetRecog_IBM420_ar();
 
     const char *getLanguage() const override;
-	int32_t match_sbcs(InputText *det, const int32_t ngrams[], const uint8_t charMap[]) const override;
+    int32_t match_sbcs(InputText *det, const NGramTable& ngrams,
+                       const NGramByteMap& charMap) const override;
     
 };
 
