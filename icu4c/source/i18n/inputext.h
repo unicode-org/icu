@@ -19,6 +19,8 @@
  */
 
 
+#include <string_view>
+
 #include "unicode/uobject.h"
 
 #if !UCONFIG_NO_CONVERSION
@@ -37,6 +39,10 @@ public:
     void setDeclaredEncoding(const char *encoding, int32_t len, UErrorCode &status);
     UBool isSet() const; 
     void MungeInput(UBool fStripTags);
+
+    std::string_view inputBytes() const {
+        return {reinterpret_cast<const char*>(fInputBytes), static_cast<size_t>(fInputLen)};
+    }
 
     // The text to be checked.  Markup will have been
     //   removed if appropriate.

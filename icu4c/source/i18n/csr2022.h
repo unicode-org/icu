@@ -10,6 +10,9 @@
 #ifndef __CSR2022_H
 #define __CSR2022_H
 
+#include <initializer_list>
+#include <string_view>
+
 #include "unicode/utypes.h"
 
 #if !UCONFIG_NO_CONVERSION
@@ -39,21 +42,14 @@ public:
 protected:
 
     /**
-     * Matching function shared among the 2022 detectors JP, CN and KR
-     * Counts up the number of legal an unrecognized escape sequences in
-     * the sample of text, and computes a score based on the total number &
-     * the proportion that fit the encoding.
-     * 
-     * 
-     * @param text the byte buffer containing text to analyse
-     * @param textLen  the size of the text in the byte.
-     * @param escapeSequences the byte escape sequences to test for.
-     * @return match quality, in the range of 0-100.
+     * Score the input based on known escape sequences and shift bytes.
+     *
+     * @param text the input bytes after optional markup filtering.
+     * @param escapeSequences the known escape sequences for this encoding.
+     * @return match quality from 0 to 100.
      */
-    int32_t match_2022(const uint8_t *text,
-                       int32_t textLen,
-                       const uint8_t escapeSequences[][5],
-                       int32_t escapeSequences_length) const;
+    int32_t match_2022(std::string_view text,
+                       std::initializer_list<std::string_view> escapeSequences) const;
 
 };
 
