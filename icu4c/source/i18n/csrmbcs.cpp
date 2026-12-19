@@ -7,6 +7,10 @@
  **********************************************************************
  */
 
+#include <algorithm>
+#include <initializer_list>
+#include <math.h>
+
 #include "unicode/utypes.h"
 
 #if !UCONFIG_NO_CONVERSION
@@ -15,13 +19,11 @@
 #include "csmatch.h"
 #include "csrmbcs.h"
 
-#include <math.h>
-
 U_NAMESPACE_BEGIN
 
 #define min(x,y) (((x)<(y))?(x):(y))
 
-static const uint16_t commonChars_sjis [] = {
+static constexpr std::initializer_list<uint16_t> commonChars_sjis = {
 // TODO:  This set of data comes from the character frequency-
 //        of-occurrence analysis tool.  The data needs to be moved
 //        into a resource and loaded from there.
@@ -32,7 +34,7 @@ static const uint16_t commonChars_sjis [] = {
 0x8343, 0x834e, 0x834f, 0x8358, 0x835e, 0x8362, 0x8367, 0x8375, 0x8376, 0x8389,
 0x838a, 0x838b, 0x838d, 0x8393, 0x8e96, 0x93fa, 0x95aa};
 
-static const uint16_t commonChars_euc_jp[] = {
+static constexpr std::initializer_list<uint16_t> commonChars_euc_jp = {
 // TODO:  This set of data comes from the character frequency-
 //        of-occurrence analysis tool.  The data needs to be moved
 //        into a resource and loaded from there.
@@ -47,7 +49,7 @@ static const uint16_t commonChars_euc_jp[] = {
 0xa5e5, 0xa5e9, 0xa5ea, 0xa5eb, 0xa5ec, 0xa5ed, 0xa5f3, 0xb8a9, 0xb9d4, 0xbaee,
 0xbbc8, 0xbef0, 0xbfb7, 0xc4ea, 0xc6fc, 0xc7bd, 0xcab8, 0xcaf3, 0xcbdc, 0xcdd1};
 
-static const uint16_t commonChars_euc_kr[] = {
+static constexpr std::initializer_list<uint16_t> commonChars_euc_kr = {
 // TODO:  This set of data comes from the character frequency-
 //        of-occurrence analysis tool.  The data needs to be moved
 //        into a resource and loaded from there.
@@ -62,7 +64,7 @@ static const uint16_t commonChars_euc_kr[] = {
 0xc0da, 0xc0e5, 0xc0fb, 0xc0fc, 0xc1a4, 0xc1a6, 0xc1b6, 0xc1d6, 0xc1df, 0xc1f6,
 0xc1f8, 0xc4a1, 0xc5cd, 0xc6ae, 0xc7cf, 0xc7d1, 0xc7d2, 0xc7d8, 0xc7e5, 0xc8ad};
 
-static const uint16_t commonChars_big5[] = {
+static constexpr std::initializer_list<uint16_t> commonChars_big5 = {
 // TODO:  This set of data comes from the character frequency-
 //        of-occurrence analysis tool.  The data needs to be moved
 //        into a resource and loaded from there.
@@ -77,7 +79,7 @@ static const uint16_t commonChars_big5[] = {
 0xb5a5, 0xb5bd, 0xb5d0, 0xb5d8, 0xb671, 0xb7ed, 0xb867, 0xb944, 0xbad8, 0xbb44,
 0xbba1, 0xbdd1, 0xc2c4, 0xc3b9, 0xc440, 0xc45f};
 
-static const uint16_t commonChars_gb_18030[] = {
+static constexpr std::initializer_list<uint16_t> commonChars_gb_18030 = {
 // TODO:  This set of data comes from the character frequency-
 //        of-occurrence analysis tool.  The data needs to be moved
 //        into a resource and loaded from there.
@@ -91,28 +93,6 @@ static const uint16_t commonChars_gb_18030[] = {
 0xcad0, 0xcad6, 0xcaf5, 0xcafd, 0xccec, 0xcdf8, 0xceaa, 0xcec4, 0xced2, 0xcee5,
 0xcfb5, 0xcfc2, 0xcfd6, 0xd0c2, 0xd0c5, 0xd0d0, 0xd0d4, 0xd1a7, 0xd2aa, 0xd2b2,
 0xd2b5, 0xd2bb, 0xd2d4, 0xd3c3, 0xd3d0, 0xd3fd, 0xd4c2, 0xd4da, 0xd5e2, 0xd6d0};
-
-static int32_t binarySearch(const uint16_t *array, int32_t len, uint16_t value)
-{
-    int32_t start = 0, end = len-1;
-    int32_t mid = (start+end)/2;
-
-    while(start <= end) {
-        if(array[mid] == value) {
-            return mid;
-        }
-
-        if(array[mid] < value){
-            start = mid+1;
-        } else {
-            end = mid-1;
-        }
-
-        mid = (start+end)/2;
-    }
-
-    return -1;
-}
 
 IteratedChar::IteratedChar() : 
 charValue(0), index(-1), nextIndex(0), error(false), done(false)
@@ -145,12 +125,14 @@ CharsetRecog_mbcs::~CharsetRecog_mbcs()
     // nothing to do.
 }
 
-int32_t CharsetRecog_mbcs::match_mbcs(InputText *det, const uint16_t commonChars[], int32_t commonCharsLen) const {
+int32_t CharsetRecog_mbcs::match_mbcs(InputText *det,
+                                      std::initializer_list<uint16_t> commonChars) const {
     int32_t doubleByteCharCount = 0;
     int32_t commonCharCount     = 0;
     int32_t badCharCount        = 0;
     int32_t totalCharCount      = 0;
     int32_t confidence          = 0;
+    const bool haveCommonChars = commonChars.size() != 0;
     IteratedChar iter;
 
     while (nextChar(&iter, det)) {
@@ -162,10 +144,9 @@ int32_t CharsetRecog_mbcs::match_mbcs(InputText *det, const uint16_t commonChars
             if (iter.charValue > 0xFF) {
                 doubleByteCharCount++;
 
-                if (commonChars != nullptr) {
-                    if (binarySearch(commonChars, commonCharsLen, static_cast<uint16_t>(iter.charValue)) >= 0){
-                        commonCharCount += 1;
-                    }
+                if (haveCommonChars && std::binary_search(commonChars.begin(), commonChars.end(),
+                                                          static_cast<uint16_t>(iter.charValue))) {
+                    commonCharCount += 1;
                 }
             }
         }
@@ -205,7 +186,7 @@ int32_t CharsetRecog_mbcs::match_mbcs(InputText *det, const uint16_t commonChars
         return confidence;
     }
 
-    if (commonChars == nullptr) {
+    if (!haveCommonChars) {
         // We have no statistics on frequently occurring characters.
         //  Assess confidence purely on having a reasonable number of
         //  multi-byte characters (the more the better)
@@ -267,7 +248,7 @@ UBool CharsetRecog_sjis::nextChar(IteratedChar* it, InputText* det) const {
 }
 
 UBool CharsetRecog_sjis::match(InputText* det, CharsetMatch *results) const {
-    int32_t confidence = match_mbcs(det, commonChars_sjis, UPRV_LENGTHOF(commonChars_sjis));
+    int32_t confidence = match_mbcs(det, commonChars_sjis);
     results->set(det, this, confidence);
     return (confidence > 0);
 }
@@ -368,7 +349,7 @@ const char *CharsetRecog_euc_jp::getLanguage() const
 
 UBool CharsetRecog_euc_jp::match(InputText *det, CharsetMatch *results) const
 {
-    int32_t confidence = match_mbcs(det, commonChars_euc_jp, UPRV_LENGTHOF(commonChars_euc_jp));
+    int32_t confidence = match_mbcs(det, commonChars_euc_jp);
     results->set(det, this, confidence);
     return (confidence > 0);
 }
@@ -390,7 +371,7 @@ const char *CharsetRecog_euc_kr::getLanguage() const
 
 UBool CharsetRecog_euc_kr::match(InputText *det, CharsetMatch *results) const
 {
-    int32_t confidence =  match_mbcs(det, commonChars_euc_kr, UPRV_LENGTHOF(commonChars_euc_kr));
+    int32_t confidence = match_mbcs(det, commonChars_euc_kr);
     results->set(det, this, confidence);
     return (confidence > 0);
 }
@@ -442,7 +423,7 @@ const char *CharsetRecog_big5::getLanguage() const
 
 UBool CharsetRecog_big5::match(InputText *det, CharsetMatch *results) const
 {
-    int32_t confidence = match_mbcs(det, commonChars_big5, UPRV_LENGTHOF(commonChars_big5));
+    int32_t confidence = match_mbcs(det, commonChars_big5);
     results->set(det, this, confidence);
     return (confidence > 0);
 }
@@ -518,7 +499,7 @@ const char *CharsetRecog_gb_18030::getLanguage() const
 
 UBool CharsetRecog_gb_18030::match(InputText *det, CharsetMatch *results) const
 {
-    int32_t confidence = match_mbcs(det, commonChars_gb_18030, UPRV_LENGTHOF(commonChars_gb_18030));
+    int32_t confidence = match_mbcs(det, commonChars_gb_18030);
     results->set(det, this, confidence);
     return (confidence > 0);
 }
