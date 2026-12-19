@@ -10,6 +10,8 @@
 #ifndef __CSRUCODE_H
 #define __CSRUCODE_H
 
+#include <string_view>
+
 #include "unicode/utypes.h"
 
 #if !UCONFIG_NO_CONVERSION
@@ -67,7 +69,7 @@ public:
 class CharsetRecog_UTF_32 : public CharsetRecog_Unicode
 {
 protected:
-    virtual int32_t getChar(const uint8_t *input, int32_t index) const = 0;
+    virtual uint32_t getChar(std::string_view input) const = 0;
 public:
 
     virtual ~CharsetRecog_UTF_32();
@@ -81,7 +83,7 @@ public:
 class CharsetRecog_UTF_32_BE : public CharsetRecog_UTF_32
 {
 protected:
-    int32_t getChar(const uint8_t *input, int32_t index) const override;
+    uint32_t getChar(std::string_view input) const override;
 
 public:
 
@@ -94,7 +96,7 @@ public:
 class CharsetRecog_UTF_32_LE : public CharsetRecog_UTF_32
 {
 protected:
-    int32_t getChar(const uint8_t *input, int32_t index) const override;
+    uint32_t getChar(std::string_view input) const override;
 
 public:
     virtual ~CharsetRecog_UTF_32_LE();
