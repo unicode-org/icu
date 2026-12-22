@@ -21,6 +21,7 @@
 static void TestAPI(void);
 static void Testj2269(void);
 static void TestSerialized(void);
+static void TestSerializedEmptyParts(void);
 static void TestNonInvariantPattern(void);
 static void TestBadPattern(void);
 static void TestFreezable(void);
@@ -44,6 +45,7 @@ addUSetTest(TestNode** root) {
     TEST(TestAPI);
     TEST(Testj2269);
     TEST(TestSerialized);
+    TEST(TestSerializedEmptyParts);
     TEST(TestNonInvariantPattern);
     TEST(TestBadPattern);
     TEST(TestFreezable);
@@ -575,6 +577,80 @@ TestSerialized(void) {
     }
 
     uset_close(set);
+}
+
+/*
+ * Regression test for out-of-bounds reads in uset_serializedContains()
+ * when a serialized set has an empty BMP part (bmpLength==0) or an empty
+ * supplementary part (length==bmpLength). The serialization is copied into
+ * an exactly-sized heap buffer so that any read past its end is caught by
+ * AddressSanitizer or valgrind. Before the fix, querying a BMP-only set with
+ * a supplementary code point read past the end of the array (and could loop
+ * forever), and querying an empty set read array[0] out of bounds.
+ */
+static void
+TestSerializedEmptyParts(void) {
+    static const struct {
+        const char *pattern;
+        UChar32 query;
+    } cases[]={
+        { "[a-z]", 0x10000 },                   /* BMP-only set, supplementary query (not contained) */
+        { "[^a]", 0x10000 },                    /* open-ended last BMP range: supplementary IS contained */
+        { "[a-\\U0010FFFF]", 0x10FFFF },        /* open-ended range into supplementary (contained) */
+        { "[\\U00010000-\\U0001000F]", 0x41 },  /* supplementary-only set, BMP query */
+        { "[]", 0x41 },                         /* empty set, BMP query */
+        { "[]", 0x10000 }                       /* empty set, supplementary query */
+    };
+    int32_t i;
+
+    for(i=0; i<UPRV_LENGTHOF(cases); ++i) {
+        UErrorCode errorCode=U_ZERO_ERROR;
+        UChar upattern[32];
+        USet *set;
+        int32_t length;
+        uint16_t stackBuffer[64];
+        uint16_t *exact;
+        USerializedSet sset;
+        UBool expected, actual;
+
+        u_unescape(cases[i].pattern, upattern, UPRV_LENGTHOF(upattern));
+        set=uset_openPattern(upattern, -1, &errorCode);
+        if(U_FAILURE(errorCode)) {
+            log_data_err("uset_openPattern(%s) failed - %s (Are you missing data?)\n",
+                         cases[i].pattern, u_errorName(errorCode));
+            return;
+        }
+
+        length=uset_serialize(set, stackBuffer, UPRV_LENGTHOF(stackBuffer), &errorCode);
+        if(U_FAILURE(errorCode)) {
+            log_err("uset_serialize(%s) failed - %s\n", cases[i].pattern, u_errorName(errorCode));
+            uset_close(set);
+            return;
+        }
+
+        /* Copy into an exactly-sized buffer so an out-of-bounds read is detectable.
+           Allocate at least one unit so malloc(0) behaviour does not matter. */
+        exact=(uint16_t *)malloc((length>0 ? (size_t)length : 1)*sizeof(uint16_t));
+        if(exact==NULL) {
+            log_err("TestSerializedEmptyParts: out of memory\n");
+            uset_close(set);
+            return;
+        }
+        if(length>0) {
+            memcpy(exact, stackBuffer, (size_t)length*sizeof(uint16_t));
+        }
+
+        uset_getSerializedSet(&sset, exact, length);
+        expected=uset_contains(set, cases[i].query);
+        actual=uset_serializedContains(&sset, cases[i].query);
+        if(expected!=actual) {
+            log_err("uset_serializedContains(%s, U+%04lX)=%d, expected %d\n",
+                    cases[i].pattern, (long)cases[i].query, actual, expected);
+        }
+
+        free(exact);
+        uset_close(set);
+    }
 }
 
 /**
