@@ -1123,6 +1123,18 @@ the following helps a lot.
 First, if you can stack-allocate an object (for example, a `UnicodeString` or
 `UnicodeSet`), do so. It is the easiest way to manage object lifetime.
 
+Use `U_LIFETIME_BOUND` to annotate function parameters or implicit object
+parameters to indicate that objects that are referred to by those parameters
+may also be referred to by the return value of the annotated function (or, for
+a parameter of a constructor, by the value of the constructed object):
+
+* https://clang.llvm.org/docs/AttributeReference.html#lifetimebound
+* https://learn.microsoft.com/en-us/cpp/code-quality/c26816?view=msvc-170
+
+When such annotations are used, compilers that have support for this feature
+can then warn (`-Wdangling`) already at compile time about code that
+erroneously uses a returned pointer or reference to a temporary object.
+
 Inside functions, avoid raw pointers to owned objects. Instead, use
 [LocalPointer](https://unicode-org.github.io/icu-docs/apidoc/released/icu4c/localpointer_8h.html)`<UnicodeString>`
 or `LocalUResouceBundlePointer` etc., which is ICU's "smart pointer"
