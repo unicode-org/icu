@@ -1265,7 +1265,9 @@ public class IslamicCalendar extends Calendar {
 
     /** Determine whether a year is a leap year in the Islamic civil calendar */
     private static final boolean civilLeapYear(int year) {
-        return (14 + 11 * year) % 30 < 11;
+        int[] remainder = new int[1];
+        floorDivide(14 + 11 * year, 30, remainder);
+        return remainder[0] < 11;
     }
 
     /**

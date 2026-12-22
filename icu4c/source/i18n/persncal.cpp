@@ -160,7 +160,7 @@ UBool PersianCalendar::isLeapYear(int32_t year)
         return true;
     }
     int64_t y = static_cast<int64_t>(year) * 25LL + 11LL;
-    bool res = (y % 33L < 8);
+    bool res = ((y % 33L) + 33L) % 33L < 8;
     return res;
 }
     

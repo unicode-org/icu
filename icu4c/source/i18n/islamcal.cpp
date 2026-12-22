@@ -300,7 +300,9 @@ static const int8_t umAlQuraYrStartEstimateFix[] = {
 * Determine whether a year is a leap year in the Islamic civil calendar
 */
 inline bool civilLeapYear(int32_t year) {
-    return (14 + 11 * year) % 30 < 11;
+    int32_t r;
+    ClockMath::floorDivide(14 + 11 * year, 30, &r);
+    return r < 11;
 }
 
 int32_t trueMonthStart(int32_t month, UErrorCode& status);
