@@ -308,6 +308,7 @@ da{
         "meta:British"{
             ld{"Britisk sommertid"}
             lg{"Britisk tid"}
+            ls{"GMT"}
         }
         "meta:Brunei"{
             ls{"Brunei Darussalam-tid"}
@@ -498,6 +499,7 @@ da{
         "meta:Irish"{
             ld{"Irsk normaltid"}
             lg{"Irsk tid"}
+            ls{"GMT"}
         }
         "meta:Irkutsk"{
             ld{"Irkutsk-sommertid"}

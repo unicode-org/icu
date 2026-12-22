@@ -19,7 +19,13 @@ ki{
         "meta:Africa_Western"{
             ls{"Mathaa ma Abirika ya Ithũĩro"}
         }
+        "meta:British"{
+            ls{"GMT"}
+        }
         "meta:GMT"{
+            ls{"GMT"}
+        }
+        "meta:Irish"{
             ls{"GMT"}
         }
     }

@@ -380,6 +380,7 @@ hsb{
         }
         "meta:British"{
             ld{"Britiski lětni čas"}
+            ls{"Greenwichski čas"}
         }
         "meta:Brunei"{
             ls{"bruneiski čas"}
@@ -569,6 +570,7 @@ hsb{
         }
         "meta:Irish"{
             ld{"Irski lětni čas"}
+            ls{"Greenwichski čas"}
         }
         "meta:Irkutsk"{
             ld{"Irkutski lětni čas"}

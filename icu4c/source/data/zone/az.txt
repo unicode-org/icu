@@ -1074,6 +1074,7 @@ az{
         "meta:British"{
             ld{"Britaniya Yay Vaxtı"}
             lg{"Britaniya vaxtı"}
+            ls{"Qrinviç Orta Vaxtı"}
         }
         "meta:Brunei"{
             ls{"Brunei Darussalam vaxtı"}
@@ -1255,6 +1256,7 @@ az{
         "meta:Irish"{
             ld{"İrlandiya Yay Vaxtı"}
             lg{"İrlandiya vaxtı"}
+            ls{"Qrinviç Orta Vaxtı"}
         }
         "meta:Irkutsk"{
             ld{"İrkutsk Yay Vaxtı"}

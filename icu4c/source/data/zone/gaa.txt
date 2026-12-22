@@ -9,6 +9,7 @@ gaa{
         "meta:British"{
             ld{"Be Ni Britainbii Kɛtsuɔ Nii Yɛ Latsa Beiaŋ"}
             lg{"Britin Be tsɔɔmɔ"}
+            ls{"Greenwich Be Tsɔɔmɔ"}
         }
         "meta:GMT"{
             ls{"Greenwich Be Tsɔɔmɔ"}
@@ -24,6 +25,7 @@ gaa{
         "meta:Irish"{
             ld{"Be Ni Irelandbii Kɛtsuɔ Nii"}
             lg{"Ireland Be tsɔɔmɔ"}
+            ls{"Greenwich Be Tsɔɔmɔ"}
         }
         regionFormat{"{0} Be"}
         regionFormatDaylight{"{0} Be Yɛ Latsa Beiaŋ"}

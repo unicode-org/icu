@@ -256,6 +256,7 @@ fo{
         "meta:British"{
             ld{"Bretsk summartíð"}
             lg{"Bretsk tíð"}
+            ls{"Greenwich Mean tíð"}
         }
         "meta:Brunei"{
             ls{"Brunei tíð"}
@@ -432,6 +433,7 @@ fo{
         "meta:Irish"{
             ld{"Írsk vanlig tíð"}
             lg{"Írsk tíð"}
+            ls{"Greenwich Mean tíð"}
         }
         "meta:Irkutsk"{
             ld{"Irkutsk summartíð"}

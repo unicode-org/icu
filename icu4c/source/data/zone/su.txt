@@ -34,6 +34,9 @@ su{
             lg{"Waktu Atlantik"}
             ls{"Waktu Standar Atlantik"}
         }
+        "meta:British"{
+            ls{"Waktu Greenwich"}
+        }
         "meta:Colombia"{
             ld{"Waktu Usum Panas Kolombia"}
             lg{"Waktu Kolombia"}
@@ -59,6 +62,9 @@ su{
         }
         "meta:Galapagos"{
             ls{"Waktu Galapagos"}
+        }
+        "meta:Irish"{
+            ls{"Waktu Greenwich"}
         }
     }
 }

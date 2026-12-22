@@ -374,6 +374,7 @@ dsb{
         }
         "meta:British"{
             ld{"Britiski lěśojski cas"}
+            ls{"Greenwichski cas"}
         }
         "meta:Brunei"{
             ls{"Bruneiski cas"}
@@ -563,6 +564,7 @@ dsb{
         }
         "meta:Irish"{
             ld{"Iriski lěśojski cas"}
+            ls{"Greenwichski cas"}
         }
         "meta:Irkutsk"{
             ld{"Irkutski lěśojski cas"}

@@ -484,6 +484,7 @@ ast{
         }
         "meta:British"{
             ld{"Hora braniega británica"}
+            ls{"Hora media de Greenwich"}
         }
         "meta:Brunei"{
             ls{"Hora de Brunéi Darussalam"}
@@ -663,6 +664,7 @@ ast{
         }
         "meta:Irish"{
             ld{"Hora estándar irlandesa"}
+            ls{"Hora media de Greenwich"}
         }
         "meta:Irkutsk"{
             ld{"Hora braniega d’Irkutsk"}
