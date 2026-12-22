@@ -7,6 +7,9 @@
  **********************************************************************
  */
 
+#include <stddef.h>
+#include <string_view>
+
 #include "unicode/utypes.h"
 
 #if !UCONFIG_NO_CONVERSION
@@ -54,13 +57,14 @@ static int32_t adjustConfidence(char16_t codeUnit, int32_t confidence) {
 
 UBool CharsetRecog_UTF_16_BE::match(InputText* textIn, CharsetMatch *results) const
 {
-    const uint8_t *input = textIn->fRawInput;
+    const std::string_view input = textIn->rawInputBytes();
     int32_t confidence = 10;
-    int32_t length = textIn->fRawLength;
+    const int32_t length = static_cast<int32_t>(input.size());
 
     int32_t bytesToCheck = (length > 30) ? 30 : length;
     for (int32_t charIndex=0; charIndex<bytesToCheck-1; charIndex+=2) {
-        char16_t codeUnit = (input[charIndex] << 8) | input[charIndex + 1];
+        char16_t codeUnit = (static_cast<uint8_t>(input[charIndex]) << 8) |
+                            static_cast<uint8_t>(input[charIndex + 1]);
         if (charIndex == 0 && codeUnit == 0xFEFF) {
             confidence = 100;
             break;
@@ -89,13 +93,14 @@ const char *CharsetRecog_UTF_16_LE::getName() const
 
 UBool CharsetRecog_UTF_16_LE::match(InputText* textIn, CharsetMatch *results) const
 {
-    const uint8_t *input = textIn->fRawInput;
+    const std::string_view input = textIn->rawInputBytes();
     int32_t confidence = 10;
-    int32_t length = textIn->fRawLength;
+    const int32_t length = static_cast<int32_t>(input.size());
 
     int32_t bytesToCheck = (length > 30) ? 30 : length;
     for (int32_t charIndex=0; charIndex<bytesToCheck-1; charIndex+=2) {
-        char16_t codeUnit = input[charIndex] | (input[charIndex + 1] << 8);
+        char16_t codeUnit = static_cast<uint8_t>(input[charIndex]) |
+                            (static_cast<uint8_t>(input[charIndex + 1]) << 8);
         if (charIndex == 0 && codeUnit == 0xFEFF) {
             confidence = 100;     // UTF-16 BOM
             if (length >= 4 && input[2] == 0 && input[3] == 0) {
@@ -122,27 +127,26 @@ CharsetRecog_UTF_32::~CharsetRecog_UTF_32()
 
 UBool CharsetRecog_UTF_32::match(InputText* textIn, CharsetMatch *results) const
 {
-    const uint8_t *input = textIn->fRawInput;
-    int32_t limit = (textIn->fRawLength / 4) * 4;
+    const std::string_view input = textIn->rawInputBytes();
+    const size_t limit = (input.size() / 4) * 4;
     int32_t numValid = 0;
     int32_t numInvalid = 0;
     bool hasBOM = false;
     int32_t confidence = 0;
 
-    if (limit > 0 && getChar(input, 0) == 0x0000FEFFUL) {
+    if (limit > 0 && getChar(input.substr(0, 4)) == 0x0000FEFFUL) {
         hasBOM = true;
     }
 
-    for(int32_t i = 0; i < limit; i += 4) {
-        int32_t ch = getChar(input, i);
+    for (size_t i = 0; i < limit; i += 4) {
+        uint32_t ch = getChar(input.substr(i, 4));
 
-        if (ch < 0 || ch >= 0x10FFFF || (ch >= 0xD800 && ch <= 0xDFFF)) {
+        if (ch >= 0x10FFFF || (ch >= 0xD800 && ch <= 0xDFFF)) {
             numInvalid += 1;
         } else {
             numValid += 1;
         }
     }
-
 
     // Cook up some sort of confidence score, based on presence of a BOM
     //    and the existence of valid and/or invalid multi-byte sequences.
@@ -173,11 +177,11 @@ const char *CharsetRecog_UTF_32_BE::getName() const
     return "UTF-32BE";
 }
 
-int32_t CharsetRecog_UTF_32_BE::getChar(const uint8_t *input, int32_t index) const
-{
-    return input[index + 0] << 24 | input[index + 1] << 16 |
-           input[index + 2] <<  8 | input[index + 3];
-} 
+uint32_t CharsetRecog_UTF_32_BE::getChar(std::string_view input) const {
+    return static_cast<uint32_t>(static_cast<uint8_t>(input[0])) << 24 |
+           static_cast<uint8_t>(input[1]) << 16 | static_cast<uint8_t>(input[2]) << 8 |
+           static_cast<uint8_t>(input[3]);
+}
 
 CharsetRecog_UTF_32_LE::~CharsetRecog_UTF_32_LE()
 {
@@ -189,10 +193,10 @@ const char *CharsetRecog_UTF_32_LE::getName() const
     return "UTF-32LE";
 }
 
-int32_t CharsetRecog_UTF_32_LE::getChar(const uint8_t *input, int32_t index) const
-{
-    return input[index + 3] << 24 | input[index + 2] << 16 |
-           input[index + 1] <<  8 | input[index + 0];
+uint32_t CharsetRecog_UTF_32_LE::getChar(std::string_view input) const {
+    return static_cast<uint32_t>(static_cast<uint8_t>(input[3])) << 24 |
+           static_cast<uint8_t>(input[2]) << 16 | static_cast<uint8_t>(input[1]) << 8 |
+           static_cast<uint8_t>(input[0]);
 }
 
 U_NAMESPACE_END

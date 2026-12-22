@@ -7,6 +7,9 @@
  **********************************************************************
  */
 
+#include <stddef.h>
+#include <string_view>
+
 #include "unicode/utypes.h"
 
 #if !UCONFIG_NO_CONVERSION
@@ -26,23 +29,18 @@ const char *CharsetRecog_UTF8::getName() const
     return "UTF-8";
 }
 
-UBool CharsetRecog_UTF8::match(InputText* input, CharsetMatch *results) const {
-    bool hasBOM = false;
+UBool CharsetRecog_UTF8::match(InputText *input, CharsetMatch *results) const {
     int32_t numValid = 0;
     int32_t numInvalid = 0;
-    const uint8_t *inputBytes = input->fRawInput;
-    int32_t i;
+    const std::string_view bytes = input->rawInputBytes();
     int32_t trailBytes = 0;
     int32_t confidence;
 
-    if (input->fRawLength >= 3 && 
-        inputBytes[0] == 0xEF && inputBytes[1] == 0xBB && inputBytes[2] == 0xBF) {
-            hasBOM = true;
-    }
+    const bool hasBOM = bytes.substr(0, 3) == "\xEF\xBB\xBF";
 
     // Scan for multi-byte sequences
-    for (i=0; i < input->fRawLength; i += 1) {
-        int32_t b = inputBytes[i];
+    for (size_t i = 0; i < bytes.size(); ++i) {
+        int32_t b = static_cast<uint8_t>(bytes[i]);
 
         if ((b & 0x80) == 0) {
             continue;   // ASCII
@@ -64,11 +62,11 @@ UBool CharsetRecog_UTF8::match(InputText* input, CharsetMatch *results) const {
         for (;;) {
             i += 1;
 
-            if (i >= input->fRawLength) {
+            if (i >= bytes.size()) {
                 break;
             }
 
-            b = inputBytes[i];
+            b = static_cast<uint8_t>(bytes[i]);
 
             if ((b & 0xC0) != 0x080) {
                 numInvalid += 1;

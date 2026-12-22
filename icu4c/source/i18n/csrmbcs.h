@@ -10,6 +10,8 @@
 #ifndef __CSRMBCS_H
 #define __CSRMBCS_H
 
+#include <initializer_list>
+
 #include "unicode/utypes.h"
 
 #if !UCONFIG_NO_CONVERSION
@@ -49,18 +51,13 @@ class CharsetRecog_mbcs : public CharsetRecognizer {
 
 protected:
     /**
-     * Test the match of this charset with the input text data
-     *      which is obtained via the CharsetDetector object.
+     * Score the input for this charset.
      *
-     * @param det  The CharsetDetector, which contains the input text
-     *             to be checked for being in this charset.
-     * @return     Two values packed into one int  (Damn java, anyhow)
-     *             <br/>
-     *             bits 0-7:  the match confidence, ranging from 0-100
-     *             <br/>
-     *             bits 8-15: The match reason, an enum-like value.
+     * @param det the input text.
+     * @param commonChars the sorted table of frequent character values.
+     * @return match confidence from 0 to 100.
      */
-    int32_t match_mbcs(InputText* det, const uint16_t commonChars[], int32_t commonCharsLen) const;
+    int32_t match_mbcs(InputText* det, std::initializer_list<uint16_t> commonChars) const;
 
 public:
 
