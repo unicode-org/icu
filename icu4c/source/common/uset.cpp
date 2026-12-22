@@ -480,6 +480,12 @@ uset_serializedContains(const USerializedSet* set, UChar32 c) {
         /* find c in the BMP part */
         int32_t lo = 0;
         int32_t hi = set->bmpLength-1;
+        if (hi < 0) {
+            /* The BMP part is empty: no BMP code point is in the set.
+               Without this guard array[0] and array[hi] would be read
+               out of bounds (e.g. for the serialization of an empty set). */
+            return false;
+        }
         if (c < array[0]) {
             hi = 0;
         } else if (c < array[hi]) {
@@ -503,6 +509,16 @@ uset_serializedContains(const USerializedSet* set, UChar32 c) {
         int32_t base = set->bmpLength;
         int32_t lo = 0;
         int32_t hi = set->length - 2 - base;
+        if (hi < 0) {
+            /* The supplementary part is empty. A supplementary code point is
+               greater than every BMP boundary, so it is in the set iff the
+               number of BMP boundaries is odd, i.e. the last BMP range is
+               open-ended (extends to U+10FFFF). Without this guard array[base]
+               and array[base+1] would be read out of bounds, and the search
+               below could loop forever (e.g. for a BMP-only set, or for a set
+               such as [^a] whose serialization drops the trailing U+110000). */
+            return (base&1)!=0;
+        }
         if (high < array[base] || (high==array[base] && low<array[base+1])) {
             hi = 0;
         } else if (high < array[base+hi] || (high==array[base+hi] && low<array[base+hi+1])) {
