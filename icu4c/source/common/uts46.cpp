@@ -597,7 +597,11 @@ UTS46::processUnicode(const UnicodeString& src,
                 destArray=dest.getBuffer();
                 // All deviation characters have been mapped, no need to check for them again.
                 doMapDevChars=false;
-                // Do not increment labelLimit in case c was removed.
+                // The mapping may have shortened the label, so re-scan it from
+                // the start. Deviation characters are not mapped again because
+                // doMapDevChars is now false. Keeping the stale labelLimit
+                // corrupted the following label separator (ICU-NNNNN).
+                labelLimit=labelStart;
                 continue;
             }
         } else if(U16_IS_SURROGATE(c)) {

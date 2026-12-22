@@ -45,6 +45,7 @@ public:
     void TestDefaultNontransitional();
     void TestTooLong();
     void TestSomeCases();
+    void TestDeviationThenDot();
     void IdnaTest();
 
     void checkIdnaTestResult(const char *line, const char *type,
@@ -92,6 +93,7 @@ void UTS46Test::runIndexedTest(int32_t index, UBool exec, const char *&name, cha
     TESTCASE_AUTO(TestDefaultNontransitional);
     TESTCASE_AUTO(TestTooLong);
     TESTCASE_AUTO(TestSomeCases);
+    TESTCASE_AUTO(TestDeviationThenDot);
     TESTCASE_AUTO(IdnaTest);
     TESTCASE_AUTO_END;
 }
@@ -741,6 +743,27 @@ const TestCase testCases[] = {
 };
 
 }  // namespace
+
+void UTS46Test::TestDeviationThenDot() {
+    // ICU-NNNNN regression test: a label that contains an IDNA deviation
+    // character (here ZWNJ, U+200C) and becomes shorter after transitional
+    // mapping must not corrupt the following label separator. The first label
+    // "l U+0304 U+200C U+0323" maps (ZWNJ removed, NFC) to U+1E39, so the name
+    // "...\u0323.de" must become "\u1E39.de". Before the fix the stale scan
+    // index turned the '.' into U+FFFD and raised UIDNA_ERROR_LABEL_HAS_DOT.
+    IcuTestErrorCode errorCode(*this, "TestDeviationThenDot");
+    LocalPointer<IDNA> idna(IDNA::createUTS46Instance(0, errorCode));  // transitional
+    if(errorCode.errDataIfFailureAndReset("createUTS46Instance(0)")) {
+        return;
+    }
+    UnicodeString result;
+    IDNAInfo info;
+    idna->nameToUnicode(UnicodeString(u"l\u0304\u200C\u0323.de"), result, info, errorCode);
+    assertEquals("toUnicode(deviation label + \".de\")", UnicodeString(u"\u1E39.de"), result);
+    assertFalse("no spurious UIDNA_ERROR_LABEL_HAS_DOT",
+                (info.getErrors()&UIDNA_ERROR_LABEL_HAS_DOT)!=0);
+    assertFalse("toUnicode had no errors", info.hasErrors());
+}
 
 void UTS46Test::TestSomeCases() {
     IcuTestErrorCode errorCode(*this, "TestSomeCases");
