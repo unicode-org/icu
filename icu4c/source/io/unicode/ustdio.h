@@ -288,9 +288,9 @@ u_fopen_u(const UChar    *filename,
  * @stable ICU 3.0
  */
 U_CAPI UFILE* U_EXPORT2
-u_finit(FILE        *f,
-    const char    *locale,
-    const char    *codepage);
+u_finit(FILE* f U_LIFETIME_BOUND,
+        const char* locale,
+        const char* codepage);
 
 /**
  * Open a UFILE on top of an existing FILE* stream. The FILE* stream
@@ -328,9 +328,9 @@ u_fadopt(FILE     *f,
  * @stable ICU 3.0
  */
 U_CAPI UFILE* U_EXPORT2
-u_fstropen(UChar      *stringBuf,
-           int32_t     capacity,
-           const char *locale);
+u_fstropen(UChar* stringBuf U_LIFETIME_BOUND,
+           int32_t capacity,
+           const char* locale);
 
 /**
  * Close a UFILE. Implies u_fflush first.
@@ -399,7 +399,7 @@ u_frewind(UFILE *file);
  * @stable ICU 3.0
  */
 U_CAPI FILE* U_EXPORT2
-u_fgetfile(UFILE *f);
+u_fgetfile(UFILE* f U_LIFETIME_BOUND);
 
 #if !UCONFIG_NO_FORMATTING
 
@@ -412,7 +412,7 @@ u_fgetfile(UFILE *f);
  * @stable ICU 3.0
  */
 U_CAPI const char* U_EXPORT2
-u_fgetlocale(UFILE *file);
+u_fgetlocale(UFILE* file U_LIFETIME_BOUND);
 
 /**
  * Set the locale whose conventions will be used to format and parse output.
@@ -438,7 +438,7 @@ u_fsetlocale(UFILE      *file,
  * @stable ICU 3.0
  */
 U_CAPI const char* U_EXPORT2
-u_fgetcodepage(UFILE *file);
+u_fgetcodepage(UFILE* file U_LIFETIME_BOUND);
 
 /**
  * Set the codepage in which data will be written to and read from the UFILE.
@@ -466,7 +466,7 @@ u_fsetcodepage(const char   *codepage,
  * @return alias to the converter (The converter <EM>must not</EM> be modified or closed)
  * @stable ICU 3.0
  */
-U_CAPI UConverter* U_EXPORT2 u_fgetConverter(UFILE *f);
+U_CAPI UConverter* U_EXPORT2 u_fgetConverter(UFILE* f U_LIFETIME_BOUND);
 
 #if !UCONFIG_NO_FORMATTING
 /**
@@ -475,7 +475,7 @@ U_CAPI UConverter* U_EXPORT2 u_fgetConverter(UFILE *f);
  * @return alias to the number formatter (The formatter <EM>must not</EM> be modified or closed)
  * @stable ICU 51
 */
- U_CAPI const UNumberFormat* U_EXPORT2 u_fgetNumberFormat(UFILE *f);
+U_CAPI const UNumberFormat* U_EXPORT2 u_fgetNumberFormat(UFILE* f U_LIFETIME_BOUND);
 
 /* Output functions */
 
@@ -692,9 +692,9 @@ u_vfscanf_u(UFILE       *f,
  * @stable ICU 3.0
  */
 U_CAPI UChar* U_EXPORT2
-u_fgets(UChar  *s,
+u_fgets(UChar* s U_LIFETIME_BOUND,
         int32_t n,
-        UFILE  *f);
+        UFILE* f);
 
 /**
  * Read a UChar from a UFILE. It is recommended that <TT>u_fgetcx</TT>

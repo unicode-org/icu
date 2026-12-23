@@ -126,7 +126,10 @@ u_fsettransliterator(UFILE *file, UFileDirection direction,
     return old;
 }
 
-static const char16_t * u_file_translit(UFILE *f, const char16_t *src, int32_t *count, UBool flush)
+static const char16_t* u_file_translit(UFILE* f U_LIFETIME_BOUND,
+                                       const char16_t* src U_LIFETIME_BOUND,
+                                       int32_t* count,
+                                       UBool flush)
 {
     int32_t newlen;
     int32_t junkCount = 0;
@@ -484,9 +487,9 @@ ufile_fill_uchar_buffer(UFILE *f)
 }
 
 U_CAPI char16_t* U_EXPORT2 /* U_CAPI ... U_EXPORT2 added by Peter Kirk 17 Nov 2001 */
-u_fgets(char16_t     *s,
-        int32_t       n,
-        UFILE        *f)
+u_fgets(char16_t* s U_LIFETIME_BOUND,
+        int32_t n,
+        UFILE* f)
 {
     int32_t dataSize;
     int32_t count;

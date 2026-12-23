@@ -60,11 +60,10 @@
 #endif
 
 static UFILE*
-finit_owner(FILE         *f,
-              const char *locale,
-              const char *codepage,
-              UBool       takeOwnership
-              )
+finit_owner(FILE* f U_LIFETIME_BOUND,
+            const char* locale,
+            const char* codepage,
+            UBool takeOwnership)
 {
     UErrorCode status = U_ZERO_ERROR;
     UFILE     *result;
@@ -115,9 +114,9 @@ finit_owner(FILE         *f,
 }
 
 U_CAPI UFILE* U_EXPORT2 /* U_CAPI ... U_EXPORT2 added by Peter Kirk 17 Nov 2001 */
-u_finit(FILE          *f,
-        const char    *locale,
-        const char    *codepage)
+u_finit(FILE* f U_LIFETIME_BOUND,
+        const char* locale,
+        const char* codepage)
 {
     return finit_owner(f, locale, codepage, false);
 }
@@ -216,9 +215,9 @@ u_fopen_u(const char16_t   *filename,
 
 
 U_CAPI UFILE* U_EXPORT2
-u_fstropen(char16_t *stringBuf,
-           int32_t      capacity,
-           const char  *locale)
+u_fstropen(char16_t* stringBuf U_LIFETIME_BOUND,
+           int32_t capacity,
+           const char* locale)
 {
     UFILE *result;
 
@@ -311,15 +310,15 @@ u_fclose(UFILE *file)
 }
 
 U_CAPI FILE* U_EXPORT2 /* U_CAPI ... U_EXPORT2 added by Peter Kirk 17 Nov 2001 */
-u_fgetfile(    UFILE         *f)
+u_fgetfile(UFILE* f U_LIFETIME_BOUND)
 {
     return f->fFile;
 }
 
 #if !UCONFIG_NO_FORMATTING
 
-U_CAPI const char*  U_EXPORT2 /* U_CAPI ... U_EXPORT2 added by Peter Kirk 17 Nov 2001 */
-u_fgetlocale(    UFILE        *file)
+U_CAPI const char* U_EXPORT2 /* U_CAPI ... U_EXPORT2 added by Peter Kirk 17 Nov 2001 */
+u_fgetlocale(UFILE* file U_LIFETIME_BOUND)
 {
     return file->str.fBundle.fLocale;
 }
@@ -336,7 +335,7 @@ u_fsetlocale(UFILE      *file,
 #endif
 
 U_CAPI const char* U_EXPORT2 /* U_CAPI ... U_EXPORT2 added by Peter Kirk 17 Nov 2001 */
-u_fgetcodepage(UFILE        *file)
+u_fgetcodepage(UFILE* file U_LIFETIME_BOUND)
 {
     UErrorCode     status = U_ZERO_ERROR;
     const char     *codepage = nullptr;
@@ -368,13 +367,13 @@ u_fsetcodepage(    const char    *codepage,
 }
 
 
-U_CAPI UConverter * U_EXPORT2 /* U_CAPI ... U_EXPORT2 added by Peter Kirk 17 Nov 2001 */
-u_fgetConverter(UFILE *file)
+U_CAPI UConverter* U_EXPORT2 /* U_CAPI ... U_EXPORT2 added by Peter Kirk 17 Nov 2001 */
+u_fgetConverter(UFILE* file U_LIFETIME_BOUND)
 {
     return file->fConverter;
 }
 #if !UCONFIG_NO_FORMATTING
-U_CAPI const UNumberFormat* U_EXPORT2 u_fgetNumberFormat(UFILE *file)
+U_CAPI const UNumberFormat* U_EXPORT2 u_fgetNumberFormat(UFILE* file U_LIFETIME_BOUND)
 {
     return u_locbund_getNumberFormat(&file->str.fBundle, UNUM_DECIMAL);
 }
