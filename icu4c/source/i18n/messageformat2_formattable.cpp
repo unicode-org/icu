@@ -23,7 +23,7 @@ U_NAMESPACE_BEGIN
 
 namespace message2 {
 
-    Formattable& Formattable::operator=(Formattable other) noexcept {
+    Formattable& Formattable::operator=(Formattable other) noexcept U_LIFETIME_BOUND {
         swap(*this, other);
         return *this;
     }

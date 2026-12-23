@@ -28,7 +28,7 @@ namespace message2 {
     using Arguments = MessageArguments;
 
     const Formattable* Arguments::getArgument(const VariableName& arg,
-                                              UErrorCode& errorCode) const {
+                                              UErrorCode& errorCode) const U_LIFETIME_BOUND {
         if (U_SUCCESS(errorCode)) {
             U_ASSERT(argsLen == 0 || arguments.isValid());
             for (int32_t i = 0; i < argsLen; i++) {
@@ -48,7 +48,8 @@ namespace message2 {
     // Message arguments
     // -----------------
 
-    MessageArguments& MessageArguments::operator=(MessageArguments&& other) noexcept {
+    MessageArguments&
+    MessageArguments::operator=(MessageArguments&& other) noexcept U_LIFETIME_BOUND {
         U_ASSERT(other.arguments.isValid() || other.argsLen == 0);
         argsLen = other.argsLen;
         if (argsLen != 0) {

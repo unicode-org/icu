@@ -24,7 +24,7 @@ namespace data_model {
 
 //------------------ SelectorKeys
 
-const Key* SelectorKeys::getKeysInternal() const {
+const Key* SelectorKeys::getKeysInternal() const U_LIFETIME_BOUND {
     return keys.getAlias();
 }
 
@@ -57,7 +57,8 @@ SelectorKeys::Builder::Builder(UErrorCode& status) {
     keys = createUVector(status);
 }
 
-SelectorKeys::Builder& SelectorKeys::Builder::add(Key&& key, UErrorCode& status) noexcept {
+SelectorKeys::Builder& SelectorKeys::Builder::add(Key&& key,
+                                                  UErrorCode& status) noexcept U_LIFETIME_BOUND {
     U_ASSERT(keys != nullptr);
     if (U_SUCCESS(status)) {
         Key* k = create<Key>(std::move(key), status);
@@ -88,7 +89,7 @@ SelectorKeys::SelectorKeys(const UVector& ks, UErrorCode& status) : len(ks.size(
     keys.adoptInstead(result);
 }
 
-SelectorKeys& SelectorKeys::operator=(SelectorKeys other) noexcept {
+SelectorKeys& SelectorKeys::operator=(SelectorKeys other) noexcept U_LIFETIME_BOUND {
     swap(*this, other);
     return *this;
 }
@@ -126,9 +127,9 @@ UnicodeString Literal::quoted() const {
     return result;
 }
 
-const UnicodeString& Literal::unquoted() const { return contents; }
+const UnicodeString& Literal::unquoted() const U_LIFETIME_BOUND { return contents; }
 
-Literal& Literal::operator=(Literal other) noexcept {
+Literal& Literal::operator=(Literal other) noexcept U_LIFETIME_BOUND {
     swap(*this, other);
 
     return *this;
@@ -142,7 +143,7 @@ Literal::~Literal() {
 
 Operand::Operand(const Operand& other) : contents(other.contents) {}
 
-Operand& Operand::operator=(Operand other) noexcept {
+Operand& Operand::operator=(Operand other) noexcept U_LIFETIME_BOUND {
     swap(*this, other);
 
     return *this;
@@ -156,12 +157,12 @@ UBool Operand::isLiteral() const {
 }
 UBool Operand::isNull() const { return !contents.has_value(); }
 
-const Literal& Operand::asLiteral() const {
+const Literal& Operand::asLiteral() const U_LIFETIME_BOUND {
     U_ASSERT(isLiteral());
     return *(std::get_if<Literal>(&(*contents)));
 }
 
-const VariableName& Operand::asVariable() const {
+const VariableName& Operand::asVariable() const U_LIFETIME_BOUND {
     U_ASSERT(isVariable());
     return *(std::get_if<VariableName>(&(*contents)));
 }
@@ -170,7 +171,7 @@ Operand::~Operand() {}
 
 //---------------- Key
 
-Key& Key::operator=(Key other) noexcept {
+Key& Key::operator=(Key other) noexcept U_LIFETIME_BOUND {
     swap(*this, other);
     return *this;
 }
@@ -196,7 +197,7 @@ bool Key::operator==(const Key& other) const {
     return (asLiteral() == other.asLiteral());
 }
 
-const Literal& Key::asLiteral() const {
+const Literal& Key::asLiteral() const U_LIFETIME_BOUND {
     U_ASSERT(!isWildcard());
     return *contents;
 }
@@ -231,12 +232,12 @@ OptionMap::OptionMap(const OptionMap& other) : len(other.len) {
     options.adoptInstead(result);
 }
 
-OptionMap& OptionMap::operator=(OptionMap other) {
+OptionMap& OptionMap::operator=(OptionMap other) U_LIFETIME_BOUND {
     swap(*this, other);
     return *this;
 }
 
-const Option& OptionMap::getOption(int32_t i, UErrorCode& status) const {
+const Option& OptionMap::getOption(int32_t i, UErrorCode& status) const U_LIFETIME_BOUND {
     if (U_FAILURE(status) || bogus) {
         if (bogus) {
             status = U_MEMORY_ALLOCATION_ERROR;
@@ -269,7 +270,8 @@ OptionMap::Builder::Builder(OptionMap::Builder&& other) {
     other.options = nullptr;
 }
 
-OptionMap::Builder& OptionMap::Builder::operator=(OptionMap::Builder other) noexcept {
+OptionMap::Builder&
+OptionMap::Builder::operator=(OptionMap::Builder other) noexcept U_LIFETIME_BOUND {
     swap(*this, other);
     return *this;
 }
@@ -293,7 +295,7 @@ static UBool hasOptionNamed(const UVector& v, const UnicodeString& s) {
     return false;
 }
 
-OptionMap::Builder& OptionMap::Builder::add(Option&& opt, UErrorCode& status) {
+OptionMap::Builder& OptionMap::Builder::add(Option&& opt, UErrorCode& status) U_LIFETIME_BOUND {
     THIS_ON_ERROR(status);
 
     // If the option name is already in the map, emit a data model error
@@ -312,13 +314,13 @@ OptionMap::Builder::~Builder() {
     }
 }
 
-const OptionMap& Operator::getOptionsInternal() const {
+const OptionMap& Operator::getOptionsInternal() const U_LIFETIME_BOUND {
     return options;
 }
 
 Option::Option(const Option& other): name(other.name), rand(other.rand) {}
 
-Option& Option::operator=(Option other) noexcept {
+Option& Option::operator=(Option other) noexcept U_LIFETIME_BOUND {
     swap(*this, other);
     return *this;
 }
@@ -327,16 +329,18 @@ Option::~Option() {}
 
 Operator::Builder::Builder(UErrorCode& status) : options(OptionMap::Builder(status)) {}
 
-Operator::Builder& Operator::Builder::setFunctionName(FunctionName&& func) {
+Operator::Builder& Operator::Builder::setFunctionName(FunctionName&& func) U_LIFETIME_BOUND {
     functionName = std::move(func);
     return *this;
 }
 
-const FunctionName& Operator::getFunctionName() const {
+const FunctionName& Operator::getFunctionName() const U_LIFETIME_BOUND {
     return name;
 }
 
-Operator::Builder& Operator::Builder::addOption(const UnicodeString &key, Operand&& value, UErrorCode& errorCode) noexcept {
+Operator::Builder& Operator::Builder::addOption(const UnicodeString& key,
+                                                Operand&& value,
+                                                UErrorCode& errorCode) noexcept U_LIFETIME_BOUND {
     THIS_ON_ERROR(errorCode);
 
     options.add(Option(key, std::move(value)), errorCode);
@@ -350,7 +354,7 @@ Operator Operator::Builder::build(UErrorCode& errorCode) {
 Operator::Operator(const Operator& other) noexcept
     : name(other.name), options(other.options) {}
 
-Operator& Operator::operator=(Operator other) noexcept {
+Operator& Operator::operator=(Operator other) noexcept U_LIFETIME_BOUND {
     swap(*this, other);
     return *this;
 }
@@ -371,16 +375,16 @@ Markup::Builder::Builder(UErrorCode& status)
 Markup::Markup(UMarkupType ty, UnicodeString n, OptionMap&& o, OptionMap&& a)
     : type(ty), name(n), options(std::move(o)), attributes(std::move(a)) {}
 
-Markup::Builder& Markup::Builder::addOption(const UnicodeString &key,
+Markup::Builder& Markup::Builder::addOption(const UnicodeString& key,
                                             Operand&& value,
-                                            UErrorCode& errorCode) {
+                                            UErrorCode& errorCode) U_LIFETIME_BOUND {
     options.add(Option(key, std::move(value)), errorCode);
     return *this;
 }
 
-Markup::Builder& Markup::Builder::addAttribute(const UnicodeString &key,
+Markup::Builder& Markup::Builder::addAttribute(const UnicodeString& key,
                                                Operand&& value,
-                                               UErrorCode& errorCode) {
+                                               UErrorCode& errorCode) U_LIFETIME_BOUND {
     attributes.add(Option(key, std::move(value)), errorCode);
     return *this;
 }
@@ -425,7 +429,7 @@ UBool Expression::isFunctionCall() const {
     return rator.has_value();
 }
 
-const Operator* Expression::getOperator(UErrorCode& status) const {
+const Operator* Expression::getOperator(UErrorCode& status) const U_LIFETIME_BOUND {
     NULL_ON_ERROR(status);
 
     if (!isFunctionCall()) {
@@ -437,15 +441,15 @@ const Operator* Expression::getOperator(UErrorCode& status) const {
 }
 
 // May return null operand
-const Operand& Expression::getOperand() const { return rand; }
+const Operand& Expression::getOperand() const U_LIFETIME_BOUND { return rand; }
 
-Expression::Builder& Expression::Builder::setOperand(Operand&& rAnd) {
+Expression::Builder& Expression::Builder::setOperand(Operand&& rAnd) U_LIFETIME_BOUND {
     hasOperand = true;
     rand = std::move(rAnd);
     return *this;
 }
 
-Expression::Builder& Expression::Builder::setOperator(Operator&& rAtor) {
+Expression::Builder& Expression::Builder::setOperator(Operator&& rAtor) U_LIFETIME_BOUND {
     hasOperator = true;
     rator = std::move(rAtor);
     return *this;
@@ -453,7 +457,7 @@ Expression::Builder& Expression::Builder::setOperator(Operator&& rAtor) {
 
 Expression::Builder& Expression::Builder::addAttribute(const UnicodeString& k,
                                                        Operand&& v,
-                                                       UErrorCode& status) {
+                                                       UErrorCode& status) U_LIFETIME_BOUND {
     attributes.add(Option(k, std::move(v)), status);
     return *this;
 }
@@ -486,7 +490,7 @@ Expression::Expression() : rator(std::nullopt) {}
 
 Expression::Expression(const Expression& other) : rator(other.rator), rand(other.rand), attributes(other.attributes) {}
 
-Expression& Expression::operator=(Expression other) noexcept {
+Expression& Expression::operator=(Expression other) noexcept U_LIFETIME_BOUND {
     swap(*this, other);
     return *this;
 }
@@ -502,23 +506,23 @@ Expression::~Expression() {}
 // then isBogus() will be true for this PatternPart
 PatternPart::PatternPart(const PatternPart& other) : piece(other.piece) {}
 
-const Expression& PatternPart::contents() const {
+const Expression& PatternPart::contents() const U_LIFETIME_BOUND {
     U_ASSERT(isExpression());
     return *std::get_if<Expression>(&piece);
 }
 
-const Markup& PatternPart::asMarkup() const {
+const Markup& PatternPart::asMarkup() const U_LIFETIME_BOUND {
     U_ASSERT(isMarkup());
     return *std::get_if<Markup>(&piece);
 }
 
 // Precondition: isText();
-const UnicodeString& PatternPart::asText() const {
+const UnicodeString& PatternPart::asText() const U_LIFETIME_BOUND {
     U_ASSERT(isText());
     return *std::get_if<UnicodeString>(&piece);
 }
 
-PatternPart& PatternPart::operator=(PatternPart other) noexcept {
+PatternPart& PatternPart::operator=(PatternPart other) noexcept U_LIFETIME_BOUND {
     swap(*this, other);
     return *this;
 }
@@ -555,7 +559,7 @@ int32_t Pattern::numParts() const {
     return len;
 }
 
-const PatternPart& Pattern::getPart(int32_t i) const {
+const PatternPart& Pattern::getPart(int32_t i) const U_LIFETIME_BOUND {
     U_ASSERT(!bogus && i < numParts());
     return parts[i];
 }
@@ -572,7 +576,8 @@ Pattern Pattern::Builder::build(UErrorCode& status) const noexcept {
     return Pattern(*parts, status);
 }
 
-Pattern::Builder& Pattern::Builder::add(Expression&& part, UErrorCode& status) noexcept {
+Pattern::Builder& Pattern::Builder::add(Expression&& part,
+                                        UErrorCode& status) noexcept U_LIFETIME_BOUND {
     U_ASSERT(parts != nullptr);
     if (U_SUCCESS(status)) {
         PatternPart* l = create<PatternPart>(PatternPart(std::move(part)), status);
@@ -581,7 +586,8 @@ Pattern::Builder& Pattern::Builder::add(Expression&& part, UErrorCode& status) n
     return *this;
 }
 
-Pattern::Builder& Pattern::Builder::add(Markup&& part, UErrorCode& status) noexcept {
+Pattern::Builder& Pattern::Builder::add(Markup&& part,
+                                        UErrorCode& status) noexcept U_LIFETIME_BOUND {
     U_ASSERT(parts != nullptr);
     if (U_SUCCESS(status)) {
         PatternPart* l = create<PatternPart>(PatternPart(std::move(part)), status);
@@ -590,7 +596,8 @@ Pattern::Builder& Pattern::Builder::add(Markup&& part, UErrorCode& status) noexc
     return *this;
 }
 
-Pattern::Builder& Pattern::Builder::add(UnicodeString&& part, UErrorCode& status) noexcept {
+Pattern::Builder& Pattern::Builder::add(UnicodeString&& part,
+                                        UErrorCode& status) noexcept U_LIFETIME_BOUND {
     U_ASSERT(parts != nullptr);
     if (U_SUCCESS(status)) {
         PatternPart* l = create<PatternPart>(PatternPart(std::move(part)), status);
@@ -599,7 +606,7 @@ Pattern::Builder& Pattern::Builder::add(UnicodeString&& part, UErrorCode& status
     return *this;
 }
 
-Pattern& Pattern::operator=(Pattern other) noexcept {
+Pattern& Pattern::operator=(Pattern other) noexcept U_LIFETIME_BOUND {
     swap(*this, other);
 
     return *this;
@@ -615,7 +622,7 @@ Pattern::~Pattern() {}
 
 // ---------------- Binding
 
-const Expression& Binding::getValue() const {
+const Expression& Binding::getValue() const U_LIFETIME_BOUND {
     return expr;
 }
 
@@ -646,7 +653,7 @@ const Expression& Binding::getValue() const {
     return b;
 }
 
-const OptionMap& Binding::getOptionsInternal() const {
+const OptionMap& Binding::getOptionsInternal() const U_LIFETIME_BOUND {
     U_ASSERT(annotation != nullptr);
     return annotation->getOptionsInternal();
 }
@@ -665,7 +672,7 @@ Binding::Binding(const Binding& other) : var(other.var), expr(other.expr), local
     updateAnnotation();
 }
 
-Binding& Binding::operator=(Binding other) noexcept {
+Binding& Binding::operator=(Binding other) noexcept U_LIFETIME_BOUND {
     swap(*this, other);
     return *this;
 }
@@ -674,7 +681,7 @@ Binding::~Binding() {}
 
 // --------------- Variant
 
-Variant& Variant::operator=(Variant other) noexcept {
+Variant& Variant::operator=(Variant other) noexcept U_LIFETIME_BOUND {
     swap(*this, other);
     return *this;
 }
@@ -685,7 +692,7 @@ Variant::~Variant() {}
 
 // ------------- Matcher
 
-Matcher& Matcher::operator=(Matcher other) {
+Matcher& Matcher::operator=(Matcher other) U_LIFETIME_BOUND {
     swap(*this, other);
     return *this;
 }
@@ -713,7 +720,7 @@ Matcher::~Matcher() {}
 
 // --------------- MFDataModel
 
-const Pattern& MFDataModel::getPattern() const {
+const Pattern& MFDataModel::getPattern() const U_LIFETIME_BOUND {
     if (std::holds_alternative<Matcher>(body)) {
         // Return reference to empty pattern if this is a selectors message
         return empty;
@@ -722,19 +729,19 @@ const Pattern& MFDataModel::getPattern() const {
 }
 
 // Returns nullptr if no bindings
-const Binding* MFDataModel::getLocalVariablesInternal() const {
+const Binding* MFDataModel::getLocalVariablesInternal() const U_LIFETIME_BOUND {
     U_ASSERT(!bogus);
     U_ASSERT(bindingsLen == 0 || bindings.isValid());
     return bindings.getAlias();
 }
 
-const VariableName* MFDataModel::getSelectorsInternal() const {
+const VariableName* MFDataModel::getSelectorsInternal() const U_LIFETIME_BOUND {
     U_ASSERT(!bogus);
     U_ASSERT(!hasPattern());
     return std::get_if<Matcher>(&body)->selectors.getAlias();
 }
 
-const Variant* MFDataModel::getVariantsInternal() const {
+const Variant* MFDataModel::getVariantsInternal() const U_LIFETIME_BOUND {
     U_ASSERT(!bogus);
     U_ASSERT(!hasPattern());
     return std::get_if<Matcher>(&body)->variants.getAlias();
@@ -773,7 +780,8 @@ void MFDataModel::Builder::checkDuplicate(const VariableName& var, UErrorCode& s
     }
 }
 
-MFDataModel::Builder& MFDataModel::Builder::addBinding(Binding&& b, UErrorCode& status) {
+MFDataModel::Builder& MFDataModel::Builder::addBinding(Binding&& b,
+                                                       UErrorCode& status) U_LIFETIME_BOUND {
     if (U_SUCCESS(status)) {
         U_ASSERT(bindings != nullptr);
         checkDuplicate(b.getVariable(), status);
@@ -791,7 +799,7 @@ MFDataModel::Builder& MFDataModel::Builder::addBinding(Binding&& b, UErrorCode& 
 }
 
 MFDataModel::Builder& MFDataModel::Builder::addSelector(VariableName&& selector,
-                                                        UErrorCode& status) {
+                                                        UErrorCode& status) U_LIFETIME_BOUND {
     THIS_ON_ERROR(status);
 
     buildSelectorsMessage(status);
@@ -804,7 +812,10 @@ MFDataModel::Builder& MFDataModel::Builder::addSelector(VariableName&& selector,
 /*
   `pattern` must be non-null
 */
-MFDataModel::Builder& MFDataModel::Builder::addVariant(SelectorKeys&& keys, Pattern&& pattern, UErrorCode& errorCode) noexcept {
+MFDataModel::Builder&
+MFDataModel::Builder::addVariant(SelectorKeys&& keys,
+                                 Pattern&& pattern,
+                                 UErrorCode& errorCode) noexcept U_LIFETIME_BOUND {
     buildSelectorsMessage(errorCode);
     Variant* v = create<Variant>(Variant(std::move(keys), std::move(pattern)), errorCode);
     if (U_SUCCESS(errorCode)) {
@@ -813,7 +824,7 @@ MFDataModel::Builder& MFDataModel::Builder::addVariant(SelectorKeys&& keys, Patt
     return *this;
 }
 
-MFDataModel::Builder& MFDataModel::Builder::setPattern(Pattern&& pat) {
+MFDataModel::Builder& MFDataModel::Builder::setPattern(Pattern&& pat) U_LIFETIME_BOUND {
     pattern = std::move(pat);
     hasPattern = true;
     hasSelectors = false;
@@ -887,7 +898,7 @@ MFDataModel::MFDataModel(const MFDataModel::Builder& builder, UErrorCode& errorC
 
 MFDataModel::MFDataModel() : body(Pattern()) {}
 
-MFDataModel& MFDataModel::operator=(MFDataModel other) noexcept {
+MFDataModel& MFDataModel::operator=(MFDataModel other) noexcept U_LIFETIME_BOUND {
     U_ASSERT(!other.bogus);
     swap(*this, other);
     return *this;

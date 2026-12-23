@@ -81,7 +81,7 @@ namespace message2 {
          * @internal ICU 75 technology preview
          * @deprecated This API is for technology preview only.
          */
-        U_I18N_API MessageArguments& operator=(MessageArguments&&) noexcept;
+        U_I18N_API MessageArguments& operator=(MessageArguments&&) noexcept U_LIFETIME_BOUND;
         /**
          * Default constructor.
          * Returns an empty arguments mapping.
@@ -101,7 +101,7 @@ namespace message2 {
         friend class MessageContext;
 
         const Formattable* getArgument(const data_model::VariableName&,
-                                       UErrorCode&) const;
+                                       UErrorCode&) const U_LIFETIME_BOUND;
 
         // Avoids using Hashtable so that code constructing a Hashtable
         // doesn't have to appear in this header file
