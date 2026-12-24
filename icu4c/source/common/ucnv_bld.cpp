@@ -387,6 +387,13 @@ getAlgorithmicTypeFromName(const char *realName)
     int result;
     char strippedName[UCNV_MAX_CONVERTER_NAME_LENGTH];
 
+    /* A converter name that is too long cannot be an algorithmic converter.
+     * findConverter() (ucnv_io.cpp) rejects over-long aliases the same way.
+     */
+    if (uprv_strlen(realName) >= UCNV_MAX_CONVERTER_NAME_LENGTH) {
+        return nullptr;
+    }
+
     /* Lower case and remove ignoreable characters. */
     ucnv_io_stripForCompare(strippedName, realName);
 
@@ -1186,6 +1193,11 @@ internalSetName(const char *name, UErrorCode *status) {
     int32_t length=(int32_t)(uprv_strlen(name));
     UBool containsOption = (UBool)(uprv_strchr(name, UCNV_OPTION_SEP_CHAR) != nullptr);
     const UConverterSharedData *algorithmicSharedData;
+
+    if(length >= (int32_t)sizeof(gDefaultConverterNameBuffer)) {
+        *status = U_BUFFER_OVERFLOW_ERROR;
+        return;
+    }
 
     stackArgs.name = name;
     if(containsOption) {
