@@ -880,6 +880,78 @@ DummyTrieTest(void) {
     dummyTest(false);
 }
 
+
+static void
+UnserializeInvalidTest(void) {
+    /* Crafted UTrie headers must be rejected: overflowing lengths, and
+     * structurally-too-small index/data arrays (mirroring utrie_swap()). */
+    static const struct { int32_t indexLength, dataLength; uint32_t options; } cases[]={
+        {0x40000001, 32, 0},
+        {-2048, 32, 0},
+        {0, 1, 0},
+        {UTRIE_BMP_INDEX_LENGTH, 1, 0},
+        {UTRIE_BMP_INDEX_LENGTH, UTRIE_DATA_BLOCK_LENGTH, UTRIE_OPTIONS_LATIN1_IS_LINEAR},
+        {UTRIE_BMP_INDEX_LENGTH+1, UTRIE_DATA_BLOCK_LENGTH, 0},
+        {UTRIE_BMP_INDEX_LENGTH, 0x40000000, 0},
+        {UTRIE_BMP_INDEX_LENGTH, 0x20000000, UTRIE_OPTIONS_DATA_IS_32_BIT},
+        {UTRIE_BMP_INDEX_LENGTH, -32, 0}
+    };
+    uint8_t *data=(uint8_t *)malloc(16+UTRIE_BMP_INDEX_LENGTH*2+UTRIE_DATA_BLOCK_LENGTH*2+16);
+    int32_t i;
+    if(data==NULL) { log_err("UnserializeInvalidTest: allocation failure\n"); return; }
+    for(i=0; i<UPRV_LENGTHOF(cases); ++i) {
+        UTrie trie;
+        UErrorCode errorCode=U_ZERO_ERROR;
+        uint32_t signature=0x54726965;
+        uint32_t options=UTRIE_SHIFT|(UTRIE_INDEX_SHIFT<<UTRIE_OPTIONS_INDEX_SHIFT)|cases[i].options;
+        int32_t length=16+UTRIE_BMP_INDEX_LENGTH*2+UTRIE_DATA_BLOCK_LENGTH*2;
+        memset(data, 0, length);
+        memcpy(data, &signature, 4);
+        memcpy(data+4, &options, 4);
+        memcpy(data+8, &cases[i].indexLength, 4);
+        memcpy(data+12, &cases[i].dataLength, 4);
+        if(utrie_unserialize(&trie, data, length, &errorCode)>=0 || U_SUCCESS(errorCode)) {
+            log_err("utrie_unserialize(indexLength=%d, dataLength=%d, options=0x%x) "
+                    "should have failed, status=%s\n",
+                    cases[i].indexLength, cases[i].dataLength, cases[i].options,
+                    u_errorName(errorCode));
+        }
+    }
+    /* A structurally valid minimal trie is still accepted. */
+    {
+        UTrie trie;
+        UErrorCode errorCode=U_ZERO_ERROR;
+        uint32_t signature=0x54726965;
+        uint32_t options=UTRIE_SHIFT|(UTRIE_INDEX_SHIFT<<UTRIE_OPTIONS_INDEX_SHIFT);
+        int32_t indexLength=UTRIE_BMP_INDEX_LENGTH;
+        int32_t dataLength=UTRIE_DATA_BLOCK_LENGTH;
+        int32_t length=16+indexLength*2+dataLength*2;
+        memset(data, 0, length);
+        memcpy(data, &signature, 4); memcpy(data+4, &options, 4);
+        memcpy(data+8, &indexLength, 4); memcpy(data+12, &dataLength, 4);
+        if(utrie_unserialize(&trie, data, length, &errorCode)!=length || U_FAILURE(errorCode)) {
+            log_err("utrie_unserialize(valid minimal) failed - %s\n", u_errorName(errorCode));
+        }
+    }
+    /* NULL arguments are illegal arguments, not invalid format. */
+    {
+        UTrie trie;
+        UErrorCode errorCode=U_ZERO_ERROR;
+        if(utrie_unserialize(NULL, data, 16, &errorCode)!=-1 ||
+           errorCode!=U_ILLEGAL_ARGUMENT_ERROR) {
+            log_err("utrie_unserialize(NULL trie) should fail with "
+                    "U_ILLEGAL_ARGUMENT_ERROR, status=%s\n", u_errorName(errorCode));
+        }
+        errorCode=U_ZERO_ERROR;
+        if(utrie_unserialize(&trie, NULL, 16, &errorCode)!=-1 ||
+           errorCode!=U_ILLEGAL_ARGUMENT_ERROR) {
+            log_err("utrie_unserialize(NULL data) should fail with "
+                    "U_ILLEGAL_ARGUMENT_ERROR, status=%s\n", u_errorName(errorCode));
+        }
+    }
+    free(data);
+}
+
 void
 addTrieTest(TestNode** root);
 
@@ -887,4 +959,5 @@ void
 addTrieTest(TestNode** root) {
     addTest(root, &TrieTest, "tsutil/trietest/TrieTest");
     addTest(root, &DummyTrieTest, "tsutil/trietest/DummyTrieTest");
+    addTest(root, &UnserializeInvalidTest, "tsutil/trietest/UnserializeInvalidTest");
 }

@@ -863,6 +863,10 @@ utrie_unserialize(UTrie *trie, const void *data, int32_t length, UErrorCode *pEr
         return -1;
     }
 
+    if(trie==nullptr || data==nullptr) {
+        *pErrorCode=U_ILLEGAL_ARGUMENT_ERROR;
+        return -1;
+    }
     /* enough data for a trie header? */
     if(length<(int32_t)sizeof(UTrieHeader)) {
         *pErrorCode=U_INVALID_FORMAT_ERROR;
@@ -893,7 +897,12 @@ utrie_unserialize(UTrie *trie, const void *data, int32_t length, UErrorCode *pEr
     length-=(int32_t)sizeof(UTrieHeader);
 
     /* enough data for the index? */
-    if(length<2*trie->indexLength) {
+    if(trie->indexLength<UTRIE_BMP_INDEX_LENGTH ||
+       (trie->indexLength&(UTRIE_SURROGATE_BLOCK_COUNT-1))!=0 ||
+       trie->dataLength<UTRIE_DATA_BLOCK_LENGTH ||
+       (trie->dataLength&(UTRIE_DATA_GRANULARITY-1))!=0 ||
+       (trie->isLatin1Linear && trie->dataLength<(UTRIE_DATA_BLOCK_LENGTH+0x100)) ||
+       trie->indexLength>length/2) {
         *pErrorCode=U_INVALID_FORMAT_ERROR;
         return -1;
     }
@@ -904,7 +913,7 @@ utrie_unserialize(UTrie *trie, const void *data, int32_t length, UErrorCode *pEr
 
     /* get the data */
     if(options&UTRIE_OPTIONS_DATA_IS_32_BIT) {
-        if(length<4*trie->dataLength) {
+        if(trie->dataLength>length/4) {
             *pErrorCode=U_INVALID_FORMAT_ERROR;
             return -1;
         }
@@ -912,7 +921,7 @@ utrie_unserialize(UTrie *trie, const void *data, int32_t length, UErrorCode *pEr
         trie->initialValue=trie->data32[0];
         length=(int32_t)sizeof(UTrieHeader)+2*trie->indexLength+4*trie->dataLength;
     } else {
-        if(length<2*trie->dataLength) {
+        if(trie->dataLength>length/2) {
             *pErrorCode=U_INVALID_FORMAT_ERROR;
             return -1;
         }
