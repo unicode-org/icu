@@ -80,14 +80,16 @@ contribute to ICU.)
 
 *   Install a **git client**
     *   <https://git-scm.com/downloads>
-    *   Linux: `sudo apt install git`
+    *   Debian/Ubuntu: `sudo apt install git`
+    *   openSUSE: `sudo zypper install git`
 *   For ICU 76 and previous versions: install **git-lfs** if your git client does not already have LFS support
     (ICU uses git Large File Storage to store large binary content such as
     \*.jar files.)
     *   <https://git-lfs.github.com/>
         *   See also
             <https://help.github.com/articles/installing-git-large-file-storage/>
-    *   Linux: `sudo apt install git-lfs`
+    *   Debian/Ubuntu: `sudo apt install git-lfs`
+    *   openSUSE: `sudo zypper install git-lfs`
     *   MacOS: Consider using Homebrew or MacPorts.
     *   The command `git lfs version` will indicate if LFS is installed.
     *   Setup git LFS for your local user account once on each machine:

@@ -34,6 +34,12 @@ Debian-based systems, install it with
 sudo apt-get install clang
 ```
 
+On openSUSE, install it with
+
+```
+sudo zypper install clang
+```
+
 Debug builds must use compiler option `-g` and should not optimize (`-O0` is the
 default). A future version of `gcc` might support `-Og` as the recommended
 optimization level for debugging.
@@ -98,6 +104,12 @@ To install on Linux,
 ```
 sudo apt install heaptrack
 sudo apt install heaptrack-gui
+```
+
+On openSUSE, install them with
+
+```
+sudo zypper install heaptrack heaptrack-gui
 ```
 
 ## Quick Scripts for small test programs

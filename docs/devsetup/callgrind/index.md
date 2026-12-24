@@ -30,9 +30,11 @@ Prequisites:
 
 * Linux with the clang compiler.
 * Valgrind. If not already installed, from the command line,
-  * `sudo apt install valgrind`
+  * Debian/Ubuntu: `sudo apt install valgrind`
+  * openSUSE: `sudo zypper install valgrind`
 * kcachegrind. To install:
-  * `sudo apt install kcachegrind`
+  * Debian/Ubuntu: `sudo apt install kcachegrind`
+  * openSUSE: `sudo zypper install kcachegrind`
 
 Build ICU. An optimized build with debug symbols is generally best for
 profiling:

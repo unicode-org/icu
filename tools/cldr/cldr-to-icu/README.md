@@ -78,6 +78,12 @@ based system, this should be as simple as:
 sudo apt-get install maven
 ```
 
+On openSUSE, install it with:
+
+```sh
+sudo zypper install maven
+```
+
 ## Check / update versions
 
 ### Real versions
