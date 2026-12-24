@@ -8,6 +8,8 @@
  */
 package com.ibm.icu.dev.test.charset;
 
+import static org.junit.Assert.fail;
+
 import com.ibm.icu.charset.CharsetCallback;
 import com.ibm.icu.charset.CharsetDecoderICU;
 import com.ibm.icu.charset.CharsetEncoderICU;
@@ -27,6 +29,8 @@ import java.nio.charset.CharsetEncoder;
 import java.nio.charset.CoderMalfunctionError;
 import java.nio.charset.CoderResult;
 import java.nio.charset.CodingErrorAction;
+import java.nio.charset.IllegalCharsetNameException;
+import java.nio.charset.StandardCharsets;
 import java.nio.charset.UnsupportedCharsetException;
 import java.nio.charset.spi.CharsetProvider;
 import java.util.ArrayList;
@@ -3713,6 +3717,199 @@ public class TestCharset extends TestFmwk {
                             + hex(bytes)
                             + " but expect "
                             + hex(expected_imap));
+        }
+    }
+
+    private String encodeUTF7Stream(CharsetEncoder encoder, String text, String label) {
+        ByteBuffer out = ByteBuffer.allocate(64);
+        CoderResult cr = encoder.encode(CharBuffer.wrap(text), out, true);
+        if (!cr.isUnderflow()) {
+            errln(label + ": encode returned " + cr);
+        }
+        cr = encoder.flush(out);
+        if (!cr.isUnderflow()) {
+            errln(label + ": flush returned " + cr);
+        }
+        out.flip();
+        return StandardCharsets.US_ASCII.decode(out).toString();
+    }
+
+    @Test
+    public void TestUTF7ResetKeepsVersion() throws CharacterCodingException {
+        final String text = "a!b#c;d";
+        final String expectedV1 = "a+ACE-b+ACM-c+ADs-d";
+        final String expectedV0 = "a!b#c;d";
+
+        Charset csV1 = CharsetICU.forNameICU("UTF-7,version=1");
+        if (!"UTF-7".equals(csV1.name())) {
+            errln("UTF-7,version=1: unexpected canonical name \"" + csV1.name() + "\"");
+        }
+
+        // Fresh encoder
+        String got = encodeUTF7Stream(csV1.newEncoder(), text, "fresh");
+        if (!expectedV1.equals(got)) {
+            errln("UTF-7,version=1 fresh: got \"" + got + "\", expected \"" + expectedV1 + "\"");
+        }
+
+        // Explicit encoder.reset()
+        CharsetEncoder encReset = csV1.newEncoder();
+        encReset.reset();
+        got = encodeUTF7Stream(encReset, text, "reset");
+        if (!expectedV1.equals(got)) {
+            errln("UTF-7,version=1 reset: got \"" + got + "\", expected \"" + expectedV1 + "\"");
+        }
+
+        // Second stream after flush (auto-reset) and reset on the same encoder
+        CharsetEncoder encSecond = csV1.newEncoder();
+        encodeUTF7Stream(encSecond, "prior", "first stream");
+        encSecond.reset();
+        got = encodeUTF7Stream(encSecond, text, "second stream");
+        if (!expectedV1.equals(got)) {
+            errln(
+                    "UTF-7,version=1 second stream: got \""
+                            + got
+                            + "\", expected \""
+                            + expectedV1
+                            + "\"");
+        }
+
+        // Convenience CharsetEncoder.encode(CharBuffer) across two streams
+        CharsetEncoder encConv = csV1.newEncoder();
+        encConv.encode(CharBuffer.wrap("prior"));
+        got = StandardCharsets.US_ASCII.decode(encConv.encode(CharBuffer.wrap(text))).toString();
+        if (!expectedV1.equals(got)) {
+            errln(
+                    "UTF-7,version=1 encoder.encode second stream: got \""
+                            + got
+                            + "\", expected \""
+                            + expectedV1
+                            + "\"");
+        }
+
+        // Multi-chunk streaming (non-flush followed by flush)
+        CharsetEncoder encChunked = csV1.newEncoder();
+        ByteBuffer chunkedOut = ByteBuffer.allocate(64);
+        CoderResult cr = encChunked.encode(CharBuffer.wrap("a!b"), chunkedOut, false);
+        if (!cr.isUnderflow()) {
+            errln("UTF-7,version=1 chunk 1: encode returned " + cr);
+        }
+        cr = encChunked.encode(CharBuffer.wrap("#c;d"), chunkedOut, true);
+        if (!cr.isUnderflow()) {
+            errln("UTF-7,version=1 chunk 2: encode returned " + cr);
+        }
+        cr = encChunked.flush(chunkedOut);
+        if (!cr.isUnderflow()) {
+            errln("UTF-7,version=1 chunked flush: returned " + cr);
+        }
+        chunkedOut.flip();
+        got = StandardCharsets.US_ASCII.decode(chunkedOut).toString();
+        if (!expectedV1.equals(got)) {
+            errln("UTF-7,version=1 chunked: got \"" + got + "\", expected \"" + expectedV1 + "\"");
+        }
+
+        // Convenience String.getBytes(Charset) repeated calls
+        for (int i = 0; i < 2; i++) {
+            got = new String(text.getBytes(csV1), StandardCharsets.US_ASCII);
+            if (!expectedV1.equals(got)) {
+                errln(
+                        "UTF-7,version=1 getBytes ("
+                                + i
+                                + "): got \""
+                                + got
+                                + "\", expected \""
+                                + expectedV1
+                                + "\"");
+            }
+        }
+
+        // Convenience Charset.encode() repeated calls on a fresh thread so JDK's
+        // ThreadLocalCoders (keyed by Charset.equals() / name()) does not alias
+        // "UTF-7,version=1" with "UTF-7" on the test runner thread.
+        String[] encodedOnThread = new String[2];
+        Thread encodeThread =
+                new Thread(
+                        () -> {
+                            for (int i = 0; i < encodedOnThread.length; i++) {
+                                encodedOnThread[i] =
+                                        StandardCharsets.US_ASCII
+                                                .decode(csV1.encode(text))
+                                                .toString();
+                            }
+                        });
+        encodeThread.start();
+        try {
+            encodeThread.join();
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            errln("UTF-7,version=1 cs.encode thread interrupted: " + ex);
+        }
+        for (int i = 0; i < encodedOnThread.length; i++) {
+            if (!expectedV1.equals(encodedOnThread[i])) {
+                errln(
+                        "UTF-7,version=1 cs.encode ("
+                                + i
+                                + "): got \""
+                                + encodedOnThread[i]
+                                + "\", expected \""
+                                + expectedV1
+                                + "\"");
+            }
+        }
+
+        // Round-trip decode with reset
+        CharsetDecoder decV1 = csV1.newDecoder();
+        decV1.reset();
+        String decoded =
+                decV1.decode(ByteBuffer.wrap(expectedV1.getBytes(StandardCharsets.US_ASCII)))
+                        .toString();
+        if (!text.equals(decoded)) {
+            errln("UTF-7,version=1 decode: got \"" + decoded + "\", expected \"" + text + "\"");
+        }
+
+        // Version 0 controls ("UTF-7" and "UTF-7,version=0")
+        for (String name : new String[] {"UTF-7", "UTF-7,version=0"}) {
+            Charset csV0 = CharsetICU.forNameICU(name);
+            CharsetEncoder encV0 = csV0.newEncoder();
+            got = encodeUTF7Stream(encV0, text, name + " fresh");
+            if (!expectedV0.equals(got)) {
+                errln(name + " fresh: got \"" + got + "\", expected \"" + expectedV0 + "\"");
+            }
+            encV0.reset();
+            got = encodeUTF7Stream(encV0, text, name + " reset");
+            if (!expectedV0.equals(got)) {
+                errln(name + " reset: got \"" + got + "\", expected \"" + expectedV0 + "\"");
+            }
+            got = new String(text.getBytes(csV0), StandardCharsets.US_ASCII);
+            if (!expectedV0.equals(got)) {
+                errln(name + " getBytes: got \"" + got + "\", expected \"" + expectedV0 + "\"");
+            }
+        }
+
+        // Aliases with version=1
+        for (String alias : new String[] {"windows-65000,version=1", "utf-7,version=1"}) {
+            Charset csAlias = CharsetICU.forNameICU(alias);
+            CharsetEncoder encAlias = csAlias.newEncoder();
+            got = encodeUTF7Stream(encAlias, text, alias + " fresh");
+            if (!expectedV1.equals(got)) {
+                errln(alias + " fresh: got \"" + got + "\", expected \"" + expectedV1 + "\"");
+            }
+            encAlias.reset();
+            got = encodeUTF7Stream(encAlias, text, alias + " reset");
+            if (!expectedV1.equals(got)) {
+                errln(alias + " reset: got \"" + got + "\", expected \"" + expectedV1 + "\"");
+            }
+        }
+
+        // Invalid version must be rejected
+        CharsetProvider provider = new CharsetProviderICU();
+        if (provider.charsetForName("UTF-7,version=2") != null) {
+            errln("UTF-7,version=2 should be rejected by CharsetProviderICU");
+        }
+        try {
+            Charset bad = CharsetICU.forNameICU("UTF-7,version=2");
+            fail("UTF-7,version=2 should have been rejected, but got " + bad.name());
+        } catch (IllegalCharsetNameException | UnsupportedCharsetException expected) {
+            // Expected
         }
     }
 
