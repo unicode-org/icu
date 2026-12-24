@@ -659,8 +659,11 @@ public final class StringSearch extends SearchIterator {
      */
     private static int[] addToIntArray(int[] destination, int offset, int value, int increments) {
         if (offset >= destination.length) {
-            int newlength = offset + increments;
-            int temp[] = new int[newlength];
+            long newlength = (long) offset + increments;
+            if (increments <= 0 || newlength > Integer.MAX_VALUE) {
+                throw new OutOfMemoryError("Pattern CE array size overflow");
+            }
+            int temp[] = new int[(int) newlength];
             System.arraycopy(destination, 0, temp, 0, offset);
             destination = temp;
         }
@@ -683,8 +686,11 @@ public final class StringSearch extends SearchIterator {
     private static long[] addToLongArray(
             long[] destination, int offset, long value, int increments) {
         if (offset >= destination.length) {
-            int newlength = offset + increments;
-            long temp[] = new long[newlength];
+            long newlength = (long) offset + increments;
+            if (increments <= 0 || newlength > Integer.MAX_VALUE) {
+                throw new OutOfMemoryError("Pattern PCE array size overflow");
+            }
+            long temp[] = new long[(int) newlength];
             System.arraycopy(destination, 0, temp, 0, offset);
             destination = temp;
         }
@@ -1991,7 +1997,7 @@ public final class StringSearch extends SearchIterator {
 
         CEBuffer(StringSearch ss) {
             strSearch_ = ss;
-            bufSize_ = ss.pattern_.PCELength_ + CEBUFFER_EXTRA;
+            long size = (long) ss.pattern_.PCELength_ + CEBUFFER_EXTRA;
             if (ss.search_.elementComparisonType_
                     != ElementComparisonType.STANDARD_ELEMENT_COMPARISON) {
                 String patText = ss.pattern_.text_;
@@ -1999,11 +2005,11 @@ public final class StringSearch extends SearchIterator {
                     for (int i = 0; i < patText.length(); i++) {
                         char c = patText.charAt(i);
                         if (MIGHT_BE_JAMO_L(c)) {
-                            bufSize_ += MAX_TARGET_IGNORABLES_PER_PAT_JAMO_L;
+                            size += MAX_TARGET_IGNORABLES_PER_PAT_JAMO_L;
                         } else {
                             // No check for surrogates, we might allocate slightly more buffer than
                             // necessary.
-                            bufSize_ += MAX_TARGET_IGNORABLES_PER_PAT_OTHER;
+                            size += MAX_TARGET_IGNORABLES_PER_PAT_OTHER;
                         }
                     }
                 }
@@ -2019,6 +2025,10 @@ public final class StringSearch extends SearchIterator {
                 return;
             }
 
+            if (size > Integer.MAX_VALUE) {
+                throw new OutOfMemoryError("CEBuffer size overflow: " + size);
+            }
+            bufSize_ = (int) size;
             buf_ = new CEI[bufSize_];
         }
 

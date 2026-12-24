@@ -18,6 +18,7 @@
 #include "unicode/ustring.h"
 #include "unicode/schriter.h"
 #include "cmemory.h"
+#include <string>
 #include <string.h>
 #include <stdio.h>
 
@@ -172,6 +173,7 @@ void StringSearchTest::runIndexedTest(int32_t index, UBool exec,
         CASE(36, TestDiacriticMatch)
         CASE(37, TestBug22775)
         CASE(38, TestCEIndexOverflow)
+        CASE(39, TestCEIBufferSizeOverflow)
         default: name = ""; break;
     }
 #else
@@ -2506,6 +2508,125 @@ void StringSearchTest::TestCEIndexOverflow() {
         if (errorCode.errIfFailureAndReset()) { return; }
         assertEquals("backward match", 0, search.last(errorCode));
         assertEquals("backward match length", shortPattern.length(), search.getMatchedLength());
+    }
+}
+
+void StringSearchTest::TestCEIBufferSizeOverflow() {
+    if (quick) {
+        return;
+    }
+    // Verify asymmetric CEIBuffer overflow handling in both forward and backward search.
+    auto checkOverflowPattern = [&](const char *label, const char16_t *pattern, int32_t patLen,
+                                    UCollator *coll) {
+        char16_t text[64];
+        for (int32_t i = 0; i < 64; ++i) {
+            text[i] = u'b';
+        }
+        UErrorCode status = U_ZERO_ERROR;
+        LocalUStringSearchPointer srch(
+            coll != nullptr
+                ? usearch_openFromCollator(pattern, patLen, text, 64, coll, nullptr, &status)
+                : usearch_open(pattern, patLen, text, 64, "en_US", nullptr, &status));
+        if (status == U_MEMORY_ALLOCATION_ERROR) {
+            logln("%s: skipped due to OOM in usearch_open", label);
+            return;
+        }
+        if (U_FAILURE(status) || srch.isNull()) {
+            dataerrln("%s: usearch_open failed: %s", label, u_errorName(status));
+            return;
+        }
+        usearch_setAttribute(srch.getAlias(), USEARCH_ELEMENT_COMPARISON,
+                             USEARCH_PATTERN_BASE_WEIGHT_IS_WILDCARD, &status);
+        if (U_FAILURE(status)) {
+            errln("%s: usearch_setAttribute failed: %s", label, u_errorName(status));
+            return;
+        }
+
+        // Forward search must fail cleanly with U_MEMORY_ALLOCATION_ERROR.
+        status = U_ZERO_ERROR;
+        int32_t pos = usearch_first(srch.getAlias(), &status);
+        assertEquals((std::string(label) + " forward pos").c_str(),
+                     static_cast<int32_t>(USEARCH_DONE), pos);
+        assertEquals((std::string(label) + " forward status").c_str(),
+                     U_MEMORY_ALLOCATION_ERROR, status);
+
+        // Backward search (starting at textLength and before textLength) must also fail cleanly.
+        status = U_ZERO_ERROR;
+        pos = usearch_last(srch.getAlias(), &status);
+        assertEquals((std::string(label) + " backward last pos").c_str(),
+                     static_cast<int32_t>(USEARCH_DONE), pos);
+        assertEquals((std::string(label) + " backward last status").c_str(),
+                     U_MEMORY_ALLOCATION_ERROR, status);
+
+        status = U_ZERO_ERROR;
+        pos = usearch_preceding(srch.getAlias(), 32, &status);
+        assertEquals((std::string(label) + " backward preceding pos").c_str(),
+                     static_cast<int32_t>(USEARCH_DONE), pos);
+        assertEquals((std::string(label) + " backward preceding status").c_str(),
+                     U_MEMORY_ALLOCATION_ERROR, status);
+    };
+
+    if constexpr (sizeof(size_t) <= 4) {
+        {
+            // 32-bit size_t wrap: 'a' (1 PCE) + 89,478,475 ignorable U+0001 (0 PCEs).
+            // bufSize = 1 + 32 + 3 * 89,478,476 = 268,435,461 (0x10000005).
+            // Without overflow check: 0x10000005 * 16 wraps to 80 bytes on 32-bit.
+            constexpr int32_t patLen = 89478476;
+            LocalMemory<char16_t> pattern(static_cast<char16_t *>(
+                uprv_malloc(static_cast<size_t>(patLen) * sizeof(char16_t))));
+            if (pattern.isNull()) {
+                logln("Skipping 32-bit ignorable overflow test: insufficient memory");
+            } else {
+                pattern[0] = u'a';
+                for (int32_t i = 1; i < patLen; ++i) {
+                    pattern[i] = 0x0001;
+                }
+                checkOverflowPattern("32-bit ignorable wrap", pattern.getAlias(), patLen, nullptr);
+            }
+        }
+
+        {
+            // 32-bit Jamo L wrap: 29,826,158 * U+1102 + U+034F -> bufSize = 0x10000001
+            // (0x10000001 * 16 wraps to 16 bytes on 32-bit).
+            constexpr int32_t jamoCount = 29826158;
+            constexpr int32_t jamoPatLen = jamoCount + 1;
+            LocalMemory<char16_t> jamoPat(static_cast<char16_t *>(
+                uprv_malloc(static_cast<size_t>(jamoPatLen) * sizeof(char16_t))));
+            if (jamoPat.isNull()) {
+                logln("Skipping 32-bit Jamo L overflow test: insufficient memory");
+            } else {
+                for (int32_t i = 0; i < jamoCount; ++i) {
+                    jamoPat[i] = 0x1102;
+                }
+                jamoPat[jamoCount] = 0x034F;
+                checkOverflowPattern("32-bit Jamo L wrap", jamoPat.getAlias(), jamoPatLen, nullptr);
+            }
+        }
+    } else {
+        // 64-bit signed int32_t accumulation overflow using a tailored collator where
+        // U+1102 (MIGHT_BE_JAMO_L, +8 per code unit) is completely ignorable (0 PCEs).
+        // bufSize = 1 + 32 + 3 + 8 * 268,435,452 = 2,147,483,652 (> INT32_MAX).
+        UErrorCode status = U_ZERO_ERROR;
+        LocalUCollatorPointer coll(
+            ucol_openRules(u"&[first tertiary ignorable] = \\u1102", -1,
+                           UCOL_OFF, UCOL_TERTIARY, nullptr, &status));
+        if (U_FAILURE(status) || coll.isNull()) {
+            dataerrln("64-bit int32_t overflow: ucol_openRules failed: %s", u_errorName(status));
+            return;
+        }
+        constexpr int32_t patLen = 268435453;
+        LocalMemory<char16_t> pattern(static_cast<char16_t *>(
+            uprv_malloc(static_cast<size_t>(patLen) * sizeof(char16_t))));
+        if (pattern.isNull()) {
+            logln("Skipping 64-bit int32_t overflow test: insufficient memory");
+        } else {
+            pattern[0] = u'a';
+            for (int32_t i = 1; i < patLen; ++i) {
+                pattern[i] = 0x1102;
+            }
+            checkOverflowPattern("64-bit int32_t overflow", pattern.getAlias(), patLen,
+                                 coll.getAlias());
+        }
     }
 }
 

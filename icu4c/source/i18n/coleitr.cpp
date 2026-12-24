@@ -29,6 +29,8 @@
 
 #if !UCONFIG_NO_COLLATION
 
+#include <utility>
+
 #include "unicode/chariter.h"
 #include "unicode/coleitr.h"
 #include "unicode/tblcoll.h"
@@ -277,7 +279,14 @@ void CollationElementIterator::setText(const UnicodeString& source,
         return;
     }
 
-    string_ = source;
+    if (&string_ != &source) {
+        UnicodeString newString(source);
+        if (newString.isBogus() && !source.isBogus()) {
+            status = U_MEMORY_ALLOCATION_ERROR;
+            return;
+        }
+        string_ = std::move(newString);
+    }
     const char16_t *s = string_.getBuffer();
     CollationIterator *newIter;
     UBool numeric = rbc_->settings->isNumeric();
@@ -303,7 +312,13 @@ void CollationElementIterator::setText(CharacterIterator& source,
     if (U_FAILURE(status)) 
         return;
 
-    source.getText(string_);
+    UnicodeString newString;
+    source.getText(newString);
+    if (newString.isBogus()) {
+        status = U_MEMORY_ALLOCATION_ERROR;
+        return;
+    }
+    string_ = std::move(newString);
     setText(string_, status);
 }
 
