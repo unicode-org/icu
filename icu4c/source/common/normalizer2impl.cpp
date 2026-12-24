@@ -2810,6 +2810,24 @@ unorm2_swap(const UDataSwapper *ds,
 
     /* get the total length of the data */
     size=indexes[Normalizer2Impl::IX_TOTAL_SIZE];
+    int32_t normTrieOff=indexes[Normalizer2Impl::IX_NORM_TRIE_OFFSET];
+    int32_t extraDataOff=indexes[Normalizer2Impl::IX_EXTRA_DATA_OFFSET];
+    int32_t smallFcdOff=indexes[Normalizer2Impl::IX_SMALL_FCD_OFFSET];
+    int32_t smallFcdEnd=indexes[Normalizer2Impl::IX_SMALL_FCD_OFFSET+1];
+    if(size<minIndexesLength*4 ||
+       size>INT32_MAX-headerSize ||
+       (normTrieOff&3)!=0 || (extraDataOff&1)!=0 ||
+       // smallFcdOff ends the uint16_t extraData[], so it must be even;
+       // smallFCD[] itself is uint8_t, so smallFcdEnd need not be.
+       (smallFcdOff&1)!=0 ||
+       normTrieOff<minIndexesLength*4 ||
+       extraDataOff<normTrieOff ||
+       smallFcdOff<extraDataOff ||
+       smallFcdEnd<smallFcdOff ||
+       smallFcdEnd>size) {
+        *pErrorCode=U_INVALID_FORMAT_ERROR;
+        return 0;
+    }
 
     if(length>=0) {
         if(length<size) {
@@ -2847,7 +2865,9 @@ unorm2_swap(const UDataSwapper *ds,
 
         U_ASSERT(offset==size);
     }
-
+    if(U_FAILURE(*pErrorCode)) {
+        return 0;
+    }
     return headerSize+size;
 }
 

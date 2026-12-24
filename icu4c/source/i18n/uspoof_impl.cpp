@@ -846,6 +846,10 @@ uspoof_swap(const UDataSwapper *ds, const void *inData, int32_t length, void *ou
     //  Check that the data header is for spoof data.
     //    (Header contents are defined in gencfu.cpp)
     //
+    if(length>=0 && length<24) {
+        *status=U_UNSUPPORTED_ERROR;
+        return 0;
+    }
     const UDataInfo *pInfo = (const UDataInfo *)((const char *)inData+4);
     if(!(  pInfo->dataFormat[0]==0x43 &&   /* dataFormat="Cfu " */
            pInfo->dataFormat[1]==0x66 &&
@@ -872,6 +876,13 @@ uspoof_swap(const UDataSwapper *ds, const void *inData, int32_t length, void *ou
     //                         of the uspoof specific data.
     //
     int32_t headerSize=udata_swapDataHeader(ds, inData, length, outData, status);
+    if (U_FAILURE(*status)) {
+        return 0;
+    }
+    if(length>=0 && length<headerSize+(int32_t)sizeof(SpoofDataHeader)) {
+        *status=U_INDEX_OUTOFBOUNDS_ERROR;
+        return 0;
+    }
 
 
     //
@@ -891,8 +902,31 @@ uspoof_swap(const UDataSwapper *ds, const void *inData, int32_t length, void *ou
     //
     // Prefight operation?  Just return the size
     //
-    int32_t spoofDataLength = ds->readUInt32(spoofDH->fLength);
+    uint32_t rawSpoofLen = ds->readUInt32(spoofDH->fLength);
+    if (rawSpoofLen < sizeof(SpoofDataHeader) ||
+        rawSpoofLen > (uint32_t)(INT32_MAX - headerSize)) {
+        *status = U_INVALID_FORMAT_ERROR;
+        return 0;
+    }
+    int32_t spoofDataLength = (int32_t)rawSpoofLen;
     int32_t totalSize = headerSize + spoofDataLength;
+    // Validate sections before preflight return / any output writes.
+    auto checkSec = [&](uint32_t off, uint32_t count, uint32_t elemSize) -> bool {
+        uint64_t byteLen = (uint64_t)count * elemSize;
+        // A non-empty section must not overlap the SpoofDataHeader:
+        // swapping it first would clobber the header fields that
+        // locate the remaining sections (in-place swap).
+        return (off & (elemSize-1)) == 0 && off <= (uint32_t)spoofDataLength &&
+               (count == 0 || off >= sizeof(SpoofDataHeader)) &&
+               byteLen <= (uint32_t)spoofDataLength - off && byteLen <= INT32_MAX;
+    };
+    if (!checkSec(ds->readUInt32(spoofDH->fCFUKeys), ds->readUInt32(spoofDH->fCFUKeysSize), 4) ||
+        !checkSec(ds->readUInt32(spoofDH->fCFUStringIndex), ds->readUInt32(spoofDH->fCFUStringIndexSize), 2) ||
+        !checkSec(ds->readUInt32(spoofDH->fCFUStringTable), ds->readUInt32(spoofDH->fCFUStringTableLen), 2)) {
+        *status = U_INVALID_FORMAT_ERROR;
+        return 0;
+    }
+
     if (length < 0) {
         return totalSize;
     }
@@ -956,7 +990,9 @@ uspoof_swap(const UDataSwapper *ds, const void *inData, int32_t length, void *ou
     }
     // swap starting at fLength
     ds->swapArray32(ds, &spoofDH->fLength, sizeof(SpoofDataHeader)-8 /* minus magic and fFormatVersion[4] */, &outputDH->fLength, status);
-
+    if (U_FAILURE(*status)) {
+        return 0;
+    }
     return totalSize;
 }
 

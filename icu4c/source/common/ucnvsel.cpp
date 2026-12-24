@@ -408,7 +408,8 @@ ucnvsel_swap(const UDataSwapper *ds,
   }
 
   const uint8_t* inBytes = static_cast<const uint8_t*>(inData) + headerSize;
-  uint8_t* outBytes = static_cast<uint8_t*>(outData) + headerSize;
+  uint8_t* outBytes = (outData == nullptr) ? nullptr
+                       : static_cast<uint8_t*>(outData) + headerSize;
 
   /* read the indexes */
   const int32_t* inIndexes = reinterpret_cast<const int32_t*>(inBytes);
@@ -420,6 +421,19 @@ ucnvsel_swap(const UDataSwapper *ds,
 
   /* get the total length of the data */
   int32_t size = indexes[UCNVSEL_INDEX_SIZE];
+  if(size < UCNVSEL_INDEX_COUNT*4 || size > INT32_MAX - headerSize ||
+     indexes[UCNVSEL_INDEX_TRIE_SIZE] < 0 ||
+     indexes[UCNVSEL_INDEX_PV_COUNT] < 0 ||
+     indexes[UCNVSEL_INDEX_NAMES_COUNT] < 0 ||
+     indexes[UCNVSEL_INDEX_NAMES_LENGTH] < 0 ||
+     // Each encoding name needs at least its terminating NUL.
+     indexes[UCNVSEL_INDEX_NAMES_COUNT] > indexes[UCNVSEL_INDEX_NAMES_LENGTH] ||
+     (int64_t)UCNVSEL_INDEX_COUNT*4 + indexes[UCNVSEL_INDEX_TRIE_SIZE] +
+         (int64_t)indexes[UCNVSEL_INDEX_PV_COUNT]*4 +
+         indexes[UCNVSEL_INDEX_NAMES_LENGTH] > size) {
+    *status = U_INVALID_FORMAT_ERROR;
+    return 0;
+  }
   if(length >= 0) {
     if(length < size) {
       udata_printError(ds, "ucnvsel_swap(): too few bytes (%d after header) for all of UConverterSelector data\n",
@@ -457,7 +471,9 @@ ucnvsel_swap(const UDataSwapper *ds,
 
     U_ASSERT(offset == size);
   }
-
+  if(U_FAILURE(*status)) {
+    return 0;
+  }
   return headerSize + size;
 }
 
@@ -479,7 +495,7 @@ ucnvsel_openFromSerialized(const void* buffer U_LIFETIME_BOUND,
     return nullptr;
   }
   // header
-  if (length < 32) {
+  if (length < (int32_t)sizeof(DataHeader)) {
     // not even enough space for a minimal header
     *status = U_INDEX_OUTOFBOUNDS_ERROR;
     return nullptr;
@@ -500,6 +516,14 @@ ucnvsel_openFromSerialized(const void* buffer U_LIFETIME_BOUND,
   if (pHeader->info.formatVersion[0] != 1) {
     *status = U_UNSUPPORTED_ERROR;
     return nullptr;
+  }
+  {
+    int32_t hdrSize = pHeader->info.isBigEndian
+        ? (p[0]<<8)|p[1] : p[0]|(p[1]<<8);
+    if (hdrSize < (int32_t)sizeof(DataHeader) || length < hdrSize + 16*4) {
+      *status = U_INDEX_OUTOFBOUNDS_ERROR;
+      return nullptr;
+    }
   }
   uint8_t* swapped = nullptr;
   if (pHeader->info.isBigEndian != U_IS_BIG_ENDIAN ||
@@ -543,7 +567,16 @@ ucnvsel_openFromSerialized(const void* buffer U_LIFETIME_BOUND,
   length -= pHeader->dataHeader.headerSize;
   // indexes
   const int32_t *indexes = (const int32_t *)p;
-  if (length < indexes[UCNVSEL_INDEX_SIZE]) {
+  if (indexes[UCNVSEL_INDEX_SIZE] < UCNVSEL_INDEX_COUNT*4 ||
+      indexes[UCNVSEL_INDEX_TRIE_SIZE] < 0 ||
+      indexes[UCNVSEL_INDEX_PV_COUNT] < 0 ||
+      indexes[UCNVSEL_INDEX_NAMES_COUNT] < 0 ||
+      indexes[UCNVSEL_INDEX_NAMES_LENGTH] < 0 ||
+      indexes[UCNVSEL_INDEX_NAMES_COUNT] > indexes[UCNVSEL_INDEX_NAMES_LENGTH] ||
+      (int64_t)UCNVSEL_INDEX_COUNT*4 + indexes[UCNVSEL_INDEX_TRIE_SIZE] +
+          (int64_t)indexes[UCNVSEL_INDEX_PV_COUNT]*4 +
+          indexes[UCNVSEL_INDEX_NAMES_LENGTH] > indexes[UCNVSEL_INDEX_SIZE] ||
+      length < indexes[UCNVSEL_INDEX_SIZE]) {
     uprv_free(swapped);
     *status = U_INDEX_OUTOFBOUNDS_ERROR;
     return nullptr;
@@ -579,11 +612,19 @@ ucnvsel_openFromSerialized(const void* buffer U_LIFETIME_BOUND,
   // bit vectors
   sel->pv = (uint32_t *)p;
   p += sel->pvCount * 4;
-  // encoding names
+  // encoding names: each must be NUL-terminated within namesLength,
+  // otherwise uprv_strlen() would read past the serialized data.
   char* s = (char*)p;
+  char* namesEnd = s + sel->encodingStrLength;
   for (int32_t i = 0; i < sel->encodingsCount; ++i) {
+    char* nul = (char*)uprv_memchr(s, 0, namesEnd - s);
+    if (nul == nullptr) {
+      ucnvsel_close(sel);
+      *status = U_INVALID_FORMAT_ERROR;
+      return nullptr;
+    }
     sel->encodings[i] = s;
-    s += uprv_strlen(s) + 1;
+    s = nul + 1;
   }
   p += sel->encodingStrLength;
 

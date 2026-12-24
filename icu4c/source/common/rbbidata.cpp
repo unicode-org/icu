@@ -316,6 +316,10 @@ ubrk_swap(const UDataSwapper *ds, const void *inData, int32_t length, void *outD
     //  Check that the data header is for for break data.
     //    (Header contents are defined in genbrk.cpp)
     //
+    if(length>=0 && length<24) {
+        *status=U_UNSUPPORTED_ERROR;
+        return 0;
+    }
     const UDataInfo *pInfo = (const UDataInfo *)((const char *)inData+4);
     if(!(  pInfo->dataFormat[0]==0x42 &&   /* dataFormat="Brk " */
            pInfo->dataFormat[1]==0x72 &&
@@ -337,6 +341,13 @@ ubrk_swap(const UDataSwapper *ds, const void *inData, int32_t length, void *outD
     //                         of the RBBI specific data.
     //
     int32_t headerSize=udata_swapDataHeader(ds, inData, length, outData, status);
+    if (U_FAILURE(*status)) {
+        return 0;
+    }
+    if(length>=0 && length<headerSize+(int32_t)sizeof(RBBIDataHeader)) {
+        *status=U_INDEX_OUTOFBOUNDS_ERROR;
+        return 0;
+    }
 
 
     //
@@ -355,8 +366,38 @@ ubrk_swap(const UDataSwapper *ds, const void *inData, int32_t length, void *outD
     //
     // Prefight operation?  Just return the size
     //
-    int32_t breakDataLength = ds->readUInt32(rbbiDH->fLength);
+    uint32_t rawBreakDataLength = ds->readUInt32(rbbiDH->fLength);
+    if (rawBreakDataLength < sizeof(RBBIDataHeader) ||
+        rawBreakDataLength > (uint32_t)(INT32_MAX - headerSize)) {
+        *status = U_INVALID_FORMAT_ERROR;
+        return 0;
+    }
+    int32_t breakDataLength = (int32_t)rawBreakDataLength;
     int32_t totalSize = headerSize + breakDataLength;
+    // Validate sections before preflight return / any output writes.
+    //
+    // Each state table begins with several 32 bit fields.  Calculate the size
+    //   in bytes of these.
+    //
+    int32_t         topSize = offsetof(RBBIStateTable, fTableData);
+    auto sectionInBounds = [&](uint32_t off, uint32_t len, uint32_t minLen, uint32_t align) -> bool {
+        if ((off & (align-1)) != 0 || off > (uint32_t)breakDataLength) return false;
+        if (len == 0) return true;
+        // A non-empty section must not overlap the RBBIDataHeader:
+        // swapping it first would clobber the header fields that
+        // locate the remaining sections (in-place swap).
+        return off >= sizeof(RBBIDataHeader) &&
+               len >= minLen && len <= (uint32_t)breakDataLength - off;
+    };
+    if (!sectionInBounds(ds->readUInt32(rbbiDH->fFTable), ds->readUInt32(rbbiDH->fFTableLen), (uint32_t)topSize, 4) ||
+        !sectionInBounds(ds->readUInt32(rbbiDH->fRTable), ds->readUInt32(rbbiDH->fRTableLen), (uint32_t)topSize, 4) ||
+        !sectionInBounds(ds->readUInt32(rbbiDH->fTrie), ds->readUInt32(rbbiDH->fTrieLen), 1, 4) ||
+        !sectionInBounds(ds->readUInt32(rbbiDH->fRuleSource), ds->readUInt32(rbbiDH->fRuleSourceLen), 1, 2) ||
+        !sectionInBounds(ds->readUInt32(rbbiDH->fStatusTable), ds->readUInt32(rbbiDH->fStatusTableLen), 1, 4)) {
+        *status = U_INVALID_FORMAT_ERROR;
+        return 0;
+    }
+
     if (length < 0) {
         return totalSize;
     }
@@ -391,12 +432,6 @@ ubrk_swap(const UDataSwapper *ds, const void *inData, int32_t length, void *outD
     if (inBytes != outBytes) {
         uprv_memset(outBytes, 0, breakDataLength);
     }
-
-    //
-    // Each state table begins with several 32 bit fields.  Calculate the size
-    //   in bytes of these.
-    //
-    int32_t         topSize = offsetof(RBBIStateTable, fTableData);
 
     // Forward state table.
     tableStartOffset = ds->readUInt32(rbbiDH->fFTable);
@@ -447,19 +482,26 @@ ubrk_swap(const UDataSwapper *ds, const void *inData, int32_t length, void *outD
     }
 
     // Trie table for character categories
-    ucptrie_swap(ds, inBytes+ds->readUInt32(rbbiDH->fTrie), ds->readUInt32(rbbiDH->fTrieLen),
-                     outBytes+ds->readUInt32(rbbiDH->fTrie), status);
+    if (ds->readUInt32(rbbiDH->fTrieLen) > 0) {
+        ucptrie_swap(ds, inBytes+ds->readUInt32(rbbiDH->fTrie), ds->readUInt32(rbbiDH->fTrieLen),
+                         outBytes+ds->readUInt32(rbbiDH->fTrie), status);
+    }
 
     // Source Rules Text.  It's UTF8 data
-    if (outBytes != inBytes) {
+    if (outBytes != inBytes && ds->readUInt32(rbbiDH->fRuleSourceLen) > 0) {
         uprv_memmove(outBytes+ds->readUInt32(rbbiDH->fRuleSource),
                      inBytes+ds->readUInt32(rbbiDH->fRuleSource),
                      ds->readUInt32(rbbiDH->fRuleSourceLen));
     }
 
     // Table of rule status values.  It's all int_32 values
-    ds->swapArray32(ds, inBytes+ds->readUInt32(rbbiDH->fStatusTable), ds->readUInt32(rbbiDH->fStatusTableLen),
-                        outBytes+ds->readUInt32(rbbiDH->fStatusTable), status);
+    if (ds->readUInt32(rbbiDH->fStatusTableLen) > 0) {
+        ds->swapArray32(ds, inBytes+ds->readUInt32(rbbiDH->fStatusTable), ds->readUInt32(rbbiDH->fStatusTableLen),
+                            outBytes+ds->readUInt32(rbbiDH->fStatusTable), status);
+    }
+    if (U_FAILURE(*status)) {
+        return 0;
+    }
 
     // And, last, the header.
     //   It is all int32_t values except for fFormataVersion, which is an array of four bytes.
@@ -467,7 +509,9 @@ ubrk_swap(const UDataSwapper *ds, const void *inData, int32_t length, void *outD
     //
     ds->swapArray32(ds, inBytes, sizeof(RBBIDataHeader), outBytes, status);
     ds->swapArray32(ds, outputDH->fFormatVersion, 4, outputDH->fFormatVersion, status);
-
+    if (U_FAILURE(*status)) {
+        return 0;
+    }
     return totalSize;
 }
 

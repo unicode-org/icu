@@ -49,6 +49,8 @@
 #include "udataswp.h"
 #include "sprpimpl.h"
 #include "rbbidata.h"
+#include "utrie.h"
+#include "unicode/ucnvsel.h"
 
 /* swapping implementation in i18n */
 #include "uspoof_impl.h"
@@ -69,6 +71,7 @@ static void TestUDataGetMemory(void);
 static void TestErrorConditions(void);
 static void TestAppData(void);
 static void TestSwapData(void);
+static void TestSwapDataInvalid(void);
 #endif
 static void TestUDataSetAppData(void);
 static void TestICUDataName(void);
@@ -93,6 +96,7 @@ addUDataTest(TestNode** root)
     addTest(root, &TestErrorConditions, "udatatst/TestErrorConditions");
     addTest(root, &TestAppData, "udatatst/TestAppData" );
     addTest(root, &TestSwapData, "udatatst/TestSwapData" );
+    addTest(root, &TestSwapDataInvalid, "udatatst/TestSwapDataInvalid" );
 #endif
     addTest(root, &TestUDataSetAppData, "udatatst/TestUDataSetAppData" );
     addTest(root, &TestICUDataName, "udatatst/TestICUDataName" );
@@ -1618,6 +1622,202 @@ static void U_CALLCONV
 printErrorToString(void *context, const char *fmt, va_list args) {
     vsnprintf((char *)context, 100, fmt, args);
 }
+
+
+#if !UCONFIG_NO_FILE_IO && !UCONFIG_NO_LEGACY_CONVERSION
+/* Invalid crafted headers must be rejected, not drive out-of-bounds accesses
+ * in the data swappers. Buffers are exactly sized. */
+static uint8_t *
+makeSwapTestData(int32_t length, const char *format, uint8_t version0, uint8_t version1) {
+    uint8_t *data=(uint8_t *)malloc(length);
+    uint16_t headerSize=32, infoSize=20;
+    if(data==NULL) { return NULL; }
+    memset(data, 0, length);
+    memcpy(data, &headerSize, 2);
+    data[2]=0xda; data[3]=0x27;
+    memcpy(data+4, &infoSize, 2);
+    data[8]=U_IS_BIG_ENDIAN; data[9]=U_ASCII_FAMILY; data[10]=2;
+    memcpy(data+12, format, 4);
+    data[16]=version0; data[17]=version1;
+    return data;
+}
+static void
+putSwapTest32(uint8_t *data, int32_t offset, uint32_t value) {
+    memcpy(data+offset, &value, 4);
+}
+static void
+expectSwapFailure(const char *name, UDataSwapFn *swapFn, uint8_t *data, int32_t length) {
+    UErrorCode errorCode=U_ZERO_ERROR;
+    UDataSwapper *ds=udata_openSwapper(U_IS_BIG_ENDIAN, U_ASCII_FAMILY,
+                                       !U_IS_BIG_ENDIAN, U_ASCII_FAMILY, &errorCode);
+    uint8_t *out=(length>=0) ? (uint8_t *)malloc(length) : NULL;
+    int32_t result;
+    if(ds==NULL || (length>=0 && out==NULL)) {
+        log_err("TestSwapDataInvalid(%s): allocation failure\n", name);
+        free(out); free(data);
+        if(ds!=NULL) { udata_closeSwapper(ds); }
+        return;
+    }
+    result=swapFn(ds, data, length, out, &errorCode);
+    if(U_SUCCESS(errorCode) || result!=0) {
+        log_err("TestSwapDataInvalid(%s): expected failure, got result=%d status=%s\n",
+                name, result, u_errorName(errorCode));
+    }
+    udata_closeSwapper(ds);
+    free(out); free(data);
+}
+#if !UCONFIG_NO_CONVERSION
+static void
+testUcnvSelInvalid(void) {
+    const char *encodings[]={"UTF-8"};
+    UErrorCode errorCode=U_ZERO_ERROR;
+    UConverterSelector *sel=ucnvsel_open(encodings, 1, NULL, UCNV_ROUNDTRIP_SET, &errorCode);
+    uint8_t *buffer=NULL, *copy=NULL;
+    int32_t length, namesCount, namesLength;
+    if(sel==NULL || U_FAILURE(errorCode)) {
+        log_err("testUcnvSelInvalid: ucnvsel_open failed - %s\n", u_errorName(errorCode));
+        return;
+    }
+    length=ucnvsel_serialize(sel, NULL, 0, &errorCode);
+    if(errorCode!=U_BUFFER_OVERFLOW_ERROR || length<=0) {
+        log_err("testUcnvSelInvalid: serialize preflight failed - %s\n", u_errorName(errorCode));
+        ucnvsel_close(sel);
+        return;
+    }
+    buffer=(uint8_t *)malloc(length);
+    copy=(uint8_t *)malloc(length);
+    errorCode=U_ZERO_ERROR;
+    if(buffer==NULL || copy==NULL ||
+       ucnvsel_serialize(sel, buffer, length, &errorCode)!=length || U_FAILURE(errorCode)) {
+        log_err("testUcnvSelInvalid: serialize failed - %s\n", u_errorName(errorCode));
+        free(buffer); free(copy); ucnvsel_close(sel);
+        return;
+    }
+    ucnvsel_close(sel);
+    /* indexes[2]=namesCount, indexes[3]=namesLength, after the 32-byte header */
+    memcpy(&namesCount, buffer+32+2*4, 4);
+    memcpy(&namesLength, buffer+32+3*4, 4);
+    /* namesCount > namesLength: each name needs at least its NUL. */
+    memcpy(copy, buffer, length);
+    putSwapTest32(copy, 32+2*4, (uint32_t)(namesLength+1));
+    errorCode=U_ZERO_ERROR;
+    sel=ucnvsel_openFromSerialized(copy, length, &errorCode);
+    if(sel!=NULL || U_SUCCESS(errorCode)) {
+        log_err("testUcnvSelInvalid: namesCount>namesLength should have failed\n");
+        ucnvsel_close(sel);
+    }
+    /* Unterminated encoding names. */
+    memcpy(copy, buffer, length);
+    memset(copy+length-namesLength, 'A', namesLength);
+    errorCode=U_ZERO_ERROR;
+    sel=ucnvsel_openFromSerialized(copy, length, &errorCode);
+    if(sel!=NULL || U_SUCCESS(errorCode)) {
+        log_err("testUcnvSelInvalid: unterminated names should have failed\n");
+        ucnvsel_close(sel);
+    }
+    /* A headerSize of sizeof(DataHeader)=24 (no padding) is valid. */
+    memcpy(copy, buffer, 24);
+    memcpy(copy+24, buffer+32, length-32);
+    { uint16_t headerSize=24; memcpy(copy, &headerSize, 2); }
+    errorCode=U_ZERO_ERROR;
+    sel=ucnvsel_openFromSerialized(copy, length-8, &errorCode);
+    if(sel==NULL || U_FAILURE(errorCode)) {
+        log_err("testUcnvSelInvalid: 24-byte header should have succeeded - %s\n",
+                u_errorName(errorCode));
+    }
+    ucnvsel_close(sel);
+    (void)namesCount;
+    free(buffer); free(copy);
+}
+#endif
+static void
+TestSwapDataInvalid(void) {
+    uint8_t *data;
+#if !UCONFIG_NO_IDNA
+    data=makeSwapTestData(96, "SPRP", 3, 0);
+    putSwapTest32(data, 32, (uint32_t)-100);
+    expectSwapFailure("usprep negative trie size", usprep_swap, data, 96);
+    data=makeSwapTestData(96, "SPRP", 3, 0);
+    putSwapTest32(data, 32, (uint32_t)(INT32_MAX-64));
+    expectSwapFailure("usprep preflight overflow", usprep_swap, data, -1);
+#endif
+#if !UCONFIG_NO_BREAK_ITERATION
+    data=makeSwapTestData(96, "Dict", 1, 0);
+    putSwapTest32(data, 36, 100000); putSwapTest32(data, 40, 100000);
+    putSwapTest32(data, 44, 64); putSwapTest32(data, 48, 1);
+    expectSwapFailure("udict wild reserved offset", udict_swap, data, 96);
+    data=makeSwapTestData(96, "Dict", 1, 0);
+    putSwapTest32(data, 36, 32); putSwapTest32(data, 40, 32);
+    putSwapTest32(data, 44, INT32_MAX);
+    expectSwapFailure("udict preflight overflow", udict_swap, data, -1);
+    data=makeSwapTestData(96, "Dict", 1, 0);
+    putSwapTest32(data, 32, 33); putSwapTest32(data, 36, 64);
+    putSwapTest32(data, 40, 64); putSwapTest32(data, 44, 64);
+    putSwapTest32(data, 48, 1);
+    expectSwapFailure("udict odd stringTrieOffset", udict_swap, data, 96);
+
+    data=makeSwapTestData(160, "Brk ", 7, 0);
+    putSwapTest32(data, 32, 0xb1a0); data[36]=7; putSwapTest32(data, 40, 128);
+    putSwapTest32(data, 48, 100000); putSwapTest32(data, 52, 64);
+    expectSwapFailure("ubrk wild table offset", ubrk_swap, data, 160);
+    data=makeSwapTestData(40, "Brk ", 7, 0);
+    putSwapTest32(data, 32, 0xb1a0); data[36]=7;
+    expectSwapFailure("ubrk truncated specific header", ubrk_swap, data, 40);
+    data=makeSwapTestData(144, "Brk ", 7, 0);
+    putSwapTest32(data, 32, 0xb1a0); data[36]=7; putSwapTest32(data, 40, 112);
+    putSwapTest32(data, 48, 100000); putSwapTest32(data, 64, 200000);
+    expectSwapFailure("ubrk zero-length wild offset", ubrk_swap, data, 144);
+    data=makeSwapTestData(160, "Brk ", 7, 0);
+    putSwapTest32(data, 32, 0xb1a0); data[36]=7; putSwapTest32(data, 40, 128);
+    putSwapTest32(data, 48, 82); putSwapTest32(data, 52, 28);
+    expectSwapFailure("ubrk misaligned table offset", ubrk_swap, data, 160);
+    data=makeSwapTestData(160, "Brk ", 7, 0);
+    putSwapTest32(data, 32, 0xb1a0); data[36]=7; putSwapTest32(data, 40, 128);
+    putSwapTest32(data, 48, 0); putSwapTest32(data, 52, 32);
+    expectSwapFailure("ubrk table overlaps header", ubrk_swap, data, 160);
+#endif
+#if !UCONFIG_NO_NORMALIZATION && !UCONFIG_ONLY_COLLATION
+    data=makeSwapTestData(160, "Nrm2", 5, 0);
+    putSwapTest32(data, 32, 100000); putSwapTest32(data, 36, 100000);
+    putSwapTest32(data, 40, 100000); putSwapTest32(data, 44, 100000);
+    putSwapTest32(data, 60, 128);
+    expectSwapFailure("unorm2 wild offset", unorm2_swap, data, 160);
+    data=makeSwapTestData(160, "Nrm2", 5, 0);
+    putSwapTest32(data, 32, 88); putSwapTest32(data, 36, 88);
+    putSwapTest32(data, 40, 88); putSwapTest32(data, 44, 88);
+    putSwapTest32(data, 60, INT32_MAX);
+    expectSwapFailure("unorm2 preflight overflow", unorm2_swap, data, -1);
+#if !UCONFIG_NO_REGULAR_EXPRESSIONS
+    data=makeSwapTestData(160, "Cfu ", 2, 0);
+    putSwapTest32(data, 32, 0x3845fdef); data[36]=2; putSwapTest32(data, 40, 128);
+    putSwapTest32(data, 44, 100000); putSwapTest32(data, 48, 10);
+    expectSwapFailure("uspoof wild section offset", uspoof_swap, data, 160);
+    data=makeSwapTestData(40, "Cfu ", 2, 0);
+    putSwapTest32(data, 32, 0x3845fdef); data[36]=2;
+    expectSwapFailure("uspoof truncated specific header", uspoof_swap, data, 40);
+    data=makeSwapTestData(160, "Cfu ", 2, 0);
+    putSwapTest32(data, 32, 0x3845fdef); data[36]=2; putSwapTest32(data, 40, 128);
+    putSwapTest32(data, 44, 100000);
+    expectSwapFailure("uspoof zero-length wild offset", uspoof_swap, data, 160);
+    data=makeSwapTestData(160, "Cfu ", 2, 0);
+    putSwapTest32(data, 32, 0x3845fdef); data[36]=2; putSwapTest32(data, 40, 128);
+    putSwapTest32(data, 44, 0); putSwapTest32(data, 48, 4);
+    expectSwapFailure("uspoof section overlaps header", uspoof_swap, data, 160);
+#endif
+#endif
+    /* Raw UTrie (no generic data header): size computation must not overflow. */
+    data=(uint8_t *)malloc(64);
+    memset(data, 0, 64);
+    putSwapTest32(data, 0, 0x54726965);
+    putSwapTest32(data, 4, UTRIE_SHIFT|(UTRIE_INDEX_SHIFT<<4)|0x100);
+    putSwapTest32(data, 8, UTRIE_BMP_INDEX_LENGTH);
+    putSwapTest32(data, 12, 0x40000000);
+    expectSwapFailure("utrie_swap size overflow", utrie_swap, data, 64);
+#if !UCONFIG_NO_CONVERSION
+    testUcnvSelInvalid();
+#endif
+}
+#endif /* !UCONFIG_NO_FILE_IO && !UCONFIG_NO_LEGACY_CONVERSION */
 
 #if !UCONFIG_NO_FILE_IO && !UCONFIG_NO_LEGACY_CONVERSION
 static void
