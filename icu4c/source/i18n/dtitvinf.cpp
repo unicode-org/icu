@@ -236,11 +236,16 @@ struct DateIntervalInfo::DateIntervalSink : public ResourceSink {
     // Next calendar type
     UnicodeString nextCalendarType;
 
-    DateIntervalSink(DateIntervalInfo &diInfo, const char *currentCalendarType)
-            : dateIntervalInfo(diInfo), nextCalendarType(currentCalendarType, -1, US_INV) { }
+    // Whether the requested locale resolved to root/und
+    UBool isRootLocale;
+
+    DateIntervalSink(DateIntervalInfo &diInfo, const char *currentCalendarType, UBool isRoot)
+            : dateIntervalInfo(diInfo),
+              nextCalendarType(currentCalendarType, -1, US_INV),
+              isRootLocale(isRoot) { }
     virtual ~DateIntervalSink();
 
-    virtual void put(const char *key, ResourceValue &value, UBool /*noFallback*/, UErrorCode &errorCode) override {
+    virtual void put(const char *key, ResourceValue &value, UBool noFallback, UErrorCode &errorCode) override {
         if (U_FAILURE(errorCode)) { return; }
 
         // Iterate over all the calendar entries and only pick the 'intervalFormats' table.
@@ -266,6 +271,11 @@ struct DateIntervalInfo::DateIntervalSink : public ResourceSink {
                 break;
 
             } else if (value.getType() == URES_TABLE) {
+                // Per UTS #35 Part 4, intervalFormatItem patterns do not inherit from root
+                // for non-root locales. Root's calendar aliases (above) are still followed.
+                if (noFallback && !isRootLocale) {
+                    break;
+                }
                 // Iterate over all the skeletons in the 'intervalFormat' table.
                 ResourceTable skeletonData = value.getTable(errorCode);
                 if (U_FAILURE(errorCode)) { return; }
@@ -444,7 +454,13 @@ DateIntervalInfo::initializeData(const Locale& locale, UErrorCode& status)
 
 
         // Instantiate the sink
-        DateIntervalSink sink(*this, calendarTypeToUse);
+        UErrorCode locStatus = U_ZERO_ERROR;
+        const char *actualLocale = ures_getLocaleByType(rb, ULOC_ACTUAL_LOCALE, &locStatus);
+        UBool isRootLocale = U_SUCCESS(locStatus)
+                && actualLocale != nullptr
+                && (actualLocale[0] == '\0'
+                    || uprv_strcmp(actualLocale, "root") == 0);
+        DateIntervalSink sink(*this, calendarTypeToUse, isRootLocale);
         const UnicodeString &calendarTypeToUseUString = sink.getNextCalendarType();
 
         // Already loaded calendar types

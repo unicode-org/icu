@@ -387,9 +387,26 @@ public class DateIntervalFormat extends UFormat implements Cloneable {
         }
     }
 
+    private static final class CachedPatterns {
+        final Map<String, PatternInfo> patterns;
+        final String datePattern;
+        final String timePattern;
+        final String dateTimeFormat;
+
+        CachedPatterns(
+                Map<String, PatternInfo> patterns,
+                String datePattern,
+                String timePattern,
+                String dateTimeFormat) {
+            this.patterns = patterns;
+            this.datePattern = datePattern;
+            this.timePattern = timePattern;
+            this.dateTimeFormat = dateTimeFormat;
+        }
+    }
+
     // Cache for the locale interval pattern
-    private static ICUCache<String, Map<String, PatternInfo>> LOCAL_PATTERN_CACHE =
-            new SimpleCache<>();
+    private static ICUCache<String, CachedPatterns> LOCAL_PATTERN_CACHE = new SimpleCache<>();
 
     /*
      * The interval patterns for this locale.
@@ -1103,7 +1120,10 @@ public class DateIntervalFormat extends UFormat implements Cloneable {
             List<FieldPosition> attributes) {
         StringBuilder patternSB = new StringBuilder();
         boolean formatDatePlusTimeRange =
-                (fromToOnSameDay && fDatePattern != null && fTimePattern != null);
+                (fromToOnSameDay
+                        && fDatePattern != null
+                        && fTimePattern != null
+                        && fDateTimeFormat != null);
         if (formatDatePlusTimeRange) {
             String compiledPattern =
                     SimpleFormatterImpl.compileToStringMinMaxArguments(
@@ -1320,28 +1340,39 @@ public class DateIntervalFormat extends UFormat implements Cloneable {
     /*
      * Initialize interval patterns locale to this formatter.
      */
-    private void initializePattern(ICUCache<String, Map<String, PatternInfo>> cache) {
+    private void initializePattern(ICUCache<String, CachedPatterns> cache) {
         String fullPattern = fDateFormat.toPattern();
         ULocale locale = fDateFormat.getLocale();
         String key = null;
-        Map<String, PatternInfo> patterns = null;
+        CachedPatterns cached = null;
         if (cache != null) {
             if (fSkeleton != null) {
                 key = locale.toString() + "+" + fullPattern + "+" + fSkeleton;
             } else {
                 key = locale.toString() + "+" + fullPattern;
             }
-            patterns = cache.get(key);
+            cached = cache.get(key);
         }
-        if (patterns == null) {
+        if (cached == null) {
+            fDatePattern = null;
+            fTimePattern = null;
+            fDateTimeFormat = null;
             Map<String, PatternInfo> intervalPatterns =
                     initializeIntervalPattern(fullPattern, locale);
-            patterns = Collections.unmodifiableMap(intervalPatterns);
+            cached =
+                    new CachedPatterns(
+                            Collections.unmodifiableMap(intervalPatterns),
+                            fDatePattern,
+                            fTimePattern,
+                            fDateTimeFormat);
             if (cache != null) {
-                cache.put(key, patterns);
+                cache.put(key, cached);
             }
         }
-        fIntervalPatterns = patterns;
+        fIntervalPatterns = cached.patterns;
+        fDatePattern = cached.datePattern;
+        fTimePattern = cached.timePattern;
+        fDateTimeFormat = cached.dateTimeFormat;
     }
 
     /*
@@ -2321,7 +2352,7 @@ public class DateIntervalFormat extends UFormat implements Cloneable {
 
         PatternInfo timeItvPtnInfo =
                 intervalPatterns.get(DateIntervalInfo.CALENDAR_FIELD_TO_PATTERN_LETTER[field]);
-        if (timeItvPtnInfo != null) {
+        if (timeItvPtnInfo != null && timeItvPtnInfo.getSecondPart() != null) {
             String timeIntervalPattern =
                     timeItvPtnInfo.getFirstPart() + timeItvPtnInfo.getSecondPart();
             String pattern =

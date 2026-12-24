@@ -92,6 +92,7 @@ public:
     void testTicket21939();
     void testTicket20710_FieldIdentity();
     void testTicket20710_IntervalIdentity();
+    void testTicket23656();
 
 private:
     /**
