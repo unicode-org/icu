@@ -1386,6 +1386,8 @@ u_unescape(const char *src, char16_t *dest, int32_t destCapacity) {
                     _appendUChars(dest + i, destCapacity - i,
                                   segment, (int32_t)(src - segment));
                 }
+                if ((int32_t)(src - segment) > INT32_MAX - i) { goto err; }
+                if ((int32_t)(src - segment) > INT32_MAX - i) { goto err; }
                 i += (int32_t)(src - segment);
             }
             ++src; /* advance past '\\' */
@@ -1397,6 +1399,7 @@ u_unescape(const char *src, char16_t *dest, int32_t destCapacity) {
             if (dest != nullptr && U16_LENGTH(c32) <= (destCapacity - i)) {
                 U16_APPEND_UNSAFE(dest, i, c32);
             } else {
+                if (U16_LENGTH(c32) > INT32_MAX - i) { goto err; }
                 i += U16_LENGTH(c32);
             }
             segment = src;
