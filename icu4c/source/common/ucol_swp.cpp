@@ -63,7 +63,10 @@ ucol_looksLikeCollationBinary(const UDataSwapper *ds,
     uprv_memset(&header, 0, sizeof(header));
     if(length<0) {
         header.size=udata_readInt32(ds, inHeader->size);
-    } else if((length<(42*4) || length<(header.size=udata_readInt32(ds, inHeader->size)))) {
+        if(header.size<(42*4)) {
+            return false;
+        }
+    } else if((length<(42*4) || (header.size=udata_readInt32(ds, inHeader->size))<(42*4) || length<header.size)) {
         return false;
     }
 
@@ -123,7 +126,11 @@ swapFormatVersion3(const UDataSwapper *ds,
     uprv_memset(&header, 0, sizeof(header));
     if(length<0) {
         header.size=udata_readInt32(ds, inHeader->size);
-    } else if((length<(42*4) || length<(header.size=udata_readInt32(ds, inHeader->size)))) {
+        if(header.size<(42*4)) {
+            *pErrorCode=U_INVALID_FORMAT_ERROR;
+            return 0;
+        }
+    } else if((length<(42*4) || (header.size=udata_readInt32(ds, inHeader->size))<(42*4) || length<header.size)) {
         udata_printError(ds, "ucol_swap(formatVersion=3): too few bytes (%d after header) for collation data\n",
                          length);
         *pErrorCode=U_INDEX_OUTOFBOUNDS_ERROR;
@@ -322,7 +329,10 @@ swapFormatVersion4(const UDataSwapper *ds,
     }
 
     int32_t indexesLength=indexes[0]=udata_readInt32(ds, inIndexes[0]);
-    if(0<=length && length<(indexesLength*4)) {
+    // indexesLength*4 is computed below even for preflight (length<0),
+    // so bound it before any such multiplication can overflow.
+    if(indexesLength<2 || indexesLength>INT32_MAX/4 ||
+       (0<=length && indexesLength>length/4)) {
         udata_printError(ds, "ucol_swap(formatVersion=4): too few bytes "
                          "(%d after header) for collation data\n",
                          length);
@@ -346,6 +356,24 @@ swapFormatVersion4(const UDataSwapper *ds,
         size=indexes[indexesLength-1];
     } else {
         size=indexesLength*4;
+    }
+    if(size<indexesLength*4) {
+        udata_printError(ds, "ucol_swap(formatVersion=4): invalid total size %d\n", size);
+        errorCode=U_INVALID_FORMAT_ERROR;
+        return 0;
+    }
+    // Section offsets must be monotonic and within the total size.
+    {
+        int32_t prev=indexesLength*4;
+        int32_t limit=indexesLength<=IX_TOTAL_SIZE ? indexesLength : IX_TOTAL_SIZE+1;
+        for(int32_t i=IX_REORDER_CODES_OFFSET; i<limit; ++i) {
+            if(indexes[i]<prev || indexes[i]>size) {
+                udata_printError(ds, "ucol_swap(formatVersion=4): invalid section offset %d\n", indexes[i]);
+                errorCode=U_INVALID_FORMAT_ERROR;
+                return 0;
+            }
+            prev=indexes[i];
+        }
     }
     if(length<0) { return size; }
 
@@ -513,9 +541,10 @@ ucol_swap(const UDataSwapper *ds,
     } else {
         collationSize=swapFormatVersion3(ds, inData, length, outData, pErrorCode);
     }
-    if(U_SUCCESS(*pErrorCode)) {
+    if(U_SUCCESS(*pErrorCode) && collationSize>=0 && collationSize<=INT32_MAX-headerSize) {
         return headerSize+collationSize;
     } else {
+        if(U_SUCCESS(*pErrorCode)) { *pErrorCode=U_INVALID_FORMAT_ERROR; }
         return 0;
     }
 }
@@ -560,7 +589,7 @@ ucol_swapInverseUCA(const UDataSwapper *ds,
     }
 
     inBytes=(const uint8_t *)inData+headerSize;
-    outBytes=(uint8_t *)outData+headerSize;
+    outBytes=(outData==nullptr) ? nullptr : (uint8_t *)outData+headerSize;
 
     inHeader=(const InverseUCATableHeader *)inBytes;
     outHeader=(InverseUCATableHeader *)outBytes;
@@ -583,33 +612,51 @@ ucol_swapInverseUCA(const UDataSwapper *ds,
         return 0;
     }
 
-    if(length>=0) {
-        /* copy everything, takes care of data that needs no swapping */
-        if(inBytes!=outBytes) {
-            uprv_memcpy(outBytes, inBytes, header.byteSize);
+    if(header.byteSize<(uint32_t)sizeof(InverseUCATableHeader) ||
+       header.byteSize>(uint32_t)(INT32_MAX-headerSize)) {
+        *pErrorCode=U_INVALID_FORMAT_ERROR;
+        return 0;
+    }
+    /* Read and validate the table/conts sections before copying or
+     * swapping anything, including for preflight (length<0): a
+     * non-empty section must lie within byteSize and must not
+     * overlap the InverseUCATableHeader itself. */
+    header.tableSize=   ds->readUInt32(inHeader->tableSize);
+    header.contsSize=   ds->readUInt32(inHeader->contsSize);
+    header.table=       ds->readUInt32(inHeader->table);
+    header.conts=       ds->readUInt32(inHeader->conts);
+    {
+        uint64_t tableBytes = (uint64_t)header.tableSize * 3u * 4u;
+        uint64_t contsBytes = (uint64_t)header.contsSize * (uint64_t)U_SIZEOF_UCHAR;
+        if ((header.tableSize>0 && header.table<sizeof(InverseUCATableHeader)) ||
+            (header.contsSize>0 && header.conts<sizeof(InverseUCATableHeader)) ||
+            header.table > header.byteSize || tableBytes > header.byteSize - header.table ||
+            header.conts > header.byteSize || contsBytes > header.byteSize - header.conts ||
+            (header.table&3)!=0 || (header.conts&1)!=0 ||
+            tableBytes > INT32_MAX || contsBytes > INT32_MAX) {
+            *pErrorCode = U_INVALID_FORMAT_ERROR;
+            return 0;
         }
-
-        /* swap the necessary pieces in the order of their occurrence in the data */
-
-        /* read more of the InverseUCATableHeader (the byteSize field was read above) */
-        header.tableSize=   ds->readUInt32(inHeader->tableSize);
-        header.contsSize=   ds->readUInt32(inHeader->contsSize);
-        header.table=       ds->readUInt32(inHeader->table);
-        header.conts=       ds->readUInt32(inHeader->conts);
-
-        /* swap the 32-bit integers in the header */
-        ds->swapArray32(ds, inHeader, 5*4, outHeader, pErrorCode);
-
-        /* swap the inverse table; tableSize counts uint32_t[3] rows */
-        ds->swapArray32(ds, inBytes+header.table, header.tableSize*3*4,
-                           outBytes+header.table, pErrorCode);
-
-        /* swap the continuation table; contsSize counts UChars */
-        ds->swapArray16(ds, inBytes+header.conts, header.contsSize*U_SIZEOF_UCHAR,
-                           outBytes+header.conts, pErrorCode);
+        if(length>=0) {
+            /* copy everything, takes care of data that needs no swapping */
+            if(inBytes!=outBytes) {
+                uprv_memcpy(outBytes, inBytes, header.byteSize);
+            }
+            /* swap the 32-bit integers in the header */
+            ds->swapArray32(ds, inHeader, 5*4, outHeader, pErrorCode);
+            /* swap the inverse table; tableSize counts uint32_t[3] rows */
+            ds->swapArray32(ds, inBytes+header.table, (int32_t)tableBytes,
+                               outBytes+header.table, pErrorCode);
+            /* swap the continuation table; contsSize counts UChars */
+            ds->swapArray16(ds, inBytes+header.conts, (int32_t)contsBytes,
+                               outBytes+header.conts, pErrorCode);
+            if(U_FAILURE(*pErrorCode)) {
+                return 0;
+            }
+        }
     }
 
-    return headerSize+header.byteSize;
+    return headerSize+(int32_t)header.byteSize;
 }
 
 #endif /* #if !UCONFIG_NO_COLLATION */
