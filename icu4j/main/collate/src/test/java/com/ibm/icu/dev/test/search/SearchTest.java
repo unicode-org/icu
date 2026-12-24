@@ -3625,4 +3625,46 @@ public class SearchTest extends TestFmwk {
                 new StringSearch(pattern, new StringCharacterIterator(" "), collator);
         stringSearch.next();
     }
+
+    @Test
+    public void TestNonFCDPatternTableGrowth() {
+        // ICU-23712: Non-FCD pattern normalized as one segment caused getOffset() to stay at
+        // patternLength for every CE/PCE, triggering O(N^2) linear growth in pattern tables.
+        final int repeat = 20000;
+        StringBuilder patSb = new StringBuilder(repeat + 3);
+        patSb.append('a').append('\u0363').append('\u0323'); // ccc 230 then 220 (non-FCD)
+        for (int i = 0; i < repeat; i++) {
+            patSb.append('\u2DF5'); // ccc 230, 2 primary weights
+        }
+        String pattern = patSb.toString();
+
+        // Use the canonically equivalent NFD-ordered sequence in `text` (U+0323 before U+0363)
+        // so matching succeeds only when FCD normalization is genuinely active.
+        StringBuilder textSb = new StringBuilder(repeat + 9);
+        textSb.append("abca").append('\u0323').append('\u0363');
+        for (int i = 0; i < repeat; i++) {
+            textSb.append('\u2DF5');
+        }
+        textSb.append("xyz");
+        String text = textSb.toString();
+
+        StringSearch ss =
+                new StringSearch(
+                        pattern,
+                        new StringCharacterIterator(text),
+                        new ULocale("en_US@collation=search"));
+        assertEquals(
+                "normalization enabled",
+                Collator.CANONICAL_DECOMPOSITION,
+                ss.getCollator().getDecomposition());
+        assertEquals("forward match pos", 3, ss.first());
+        assertEquals("forward match len", pattern.length(), ss.getMatchLength());
+        assertEquals("backward match pos", 3, ss.last());
+        assertEquals("backward match len", pattern.length(), ss.getMatchLength());
+
+        // Also test a pattern starting directly with combining marks (miss case).
+        ss.setPattern(pattern.substring(1) + '!');
+        assertEquals("miss forward", SearchIterator.DONE, ss.first());
+        assertEquals("miss backward", SearchIterator.DONE, ss.last());
+    }
 }

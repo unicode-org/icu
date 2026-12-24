@@ -93,6 +93,8 @@ private:
     void TestDiacriticMatch();
     void TestBug22775();
     void TestCEIndexOverflow();
+    void TestCEIBufferSizeOverflow();
+    void TestNonFCDPatternTableGrowth();
 #endif
 };
 

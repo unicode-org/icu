@@ -277,7 +277,17 @@ void CollationElementIterator::setText(const UnicodeString& source,
         return;
     }
 
-    string_ = source;
+    UnicodeString newString;
+    bool swapped = false;
+    if (&string_ != &source) {
+        newString = source;
+        if (newString.isBogus() && !source.isBogus()) {
+            status = U_MEMORY_ALLOCATION_ERROR;
+            return;
+        }
+        string_.swap(newString);
+        swapped = true;
+    }
     const char16_t *s = string_.getBuffer();
     CollationIterator *newIter;
     UBool numeric = rbc_->settings->isNumeric();
@@ -287,6 +297,9 @@ void CollationElementIterator::setText(const UnicodeString& source,
         newIter = new FCDUTF16CollationIterator(rbc_->data, numeric, s, s, s + string_.length());
     }
     if (newIter == nullptr) {
+        if (swapped) {
+            string_.swap(newString);
+        }
         status = U_MEMORY_ALLOCATION_ERROR;
         return;
     }
@@ -303,8 +316,13 @@ void CollationElementIterator::setText(CharacterIterator& source,
     if (U_FAILURE(status)) 
         return;
 
-    source.getText(string_);
-    setText(string_, status);
+    UnicodeString newString;
+    source.getText(newString);
+    if (newString.isBogus() && source.getLength() > 0) {
+        status = U_MEMORY_ALLOCATION_ERROR;
+        return;
+    }
+    setText(newString, status);
 }
 
 int32_t CollationElementIterator::strengthOrder(int32_t order) const
