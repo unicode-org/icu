@@ -15,6 +15,9 @@
 #include "unicode/brkiter.h"
 #include "unicode/utrace.h"
 #include "unicode/ucurr.h"
+#if !UCONFIG_NO_FORMATTING
+#include "unicode/numsys.h"
+#endif
 #include "uresimp.h"
 #include "restsnew.h"
 
@@ -50,6 +53,7 @@ void NewResourceBundleTest::runIndexedTest( int32_t index, UBool exec, const cha
 
     TESTCASE_AUTO(TestOpenDirectFillIn);
     TESTCASE_AUTO(TestStackReuse);
+    TESTCASE_AUTO(TestLongDefaultLocaleFallback);
     TESTCASE_AUTO_END;
 }
 
@@ -1589,4 +1593,149 @@ void NewResourceBundleTest::TestStackReuse() {
     ures_close(rb);
     ures_close(&table);
     errorCode.reset();  // ignore U_MISSING_RESOURCE_ERROR etc.
+}
+
+void NewResourceBundleTest::TestLongDefaultLocaleFallback() {
+    struct DefaultLocaleRestorer {
+        Locale saved;
+        DefaultLocaleRestorer() : saved(Locale::getDefault()) {}
+        ~DefaultLocaleRestorer() {
+            UErrorCode status = U_ZERO_ERROR;
+            Locale::setDefault(saved, status);
+        }
+    } restorer;
+
+    auto checkOpenFallback = [&](const char *label, const char *reqLocale,
+                                 UErrorCode expectedStatus, const char *expectedValid,
+                                 bool noDefault = false) {
+        IcuTestErrorCode status(*this, label);
+        UErrorCode openStatus = U_ZERO_ERROR;
+        LocalUResourceBundlePointer rb(
+            noDefault ? ures_openNoDefault(nullptr, reqLocale, &openStatus)
+                      : ures_open(nullptr, reqLocale, &openStatus));
+        if (openStatus == U_MISSING_RESOURCE_ERROR) {
+            dataerrln("%s: ures_open returned U_MISSING_RESOURCE_ERROR", label);
+            return;
+        }
+        assertEquals(label, expectedStatus, openStatus);
+        if (assertTrue(label, rb.isValid())) {
+            const char *validLoc = ures_getLocaleByType(rb.getAlias(), ULOC_VALID_LOCALE, status);
+            if (!status.errIfFailureAndReset("ures_getLocaleByType") &&
+                assertTrue("validLoc != nullptr", validLoc != nullptr)) {
+                assertEquals(label, expectedValid, validLoc);
+            }
+        }
+    };
+
+    // ICU-23694: Default locale longer than ULOC_FULLNAME_CAPACITY (157) with many variants.
+    const char *longVariantLocale =
+        "en-Latn-US-var00000-var00001-var00002-var00003-var00004-"
+        "var00005-var00006-var00007-var00008-var00009-var00010-"
+        "var00011-var00012-var00013-var00014-var00015-var00016-"
+        "var00017-var00018-var00019";
+    {
+        IcuTestErrorCode status(*this, "TestLongDefaultLocaleFallback/variants");
+        Locale longLoc(longVariantLocale);
+        assertFalse("longLoc should not be bogus", longLoc.isBogus());
+        assertTrue("longLoc name >= ULOC_FULLNAME_CAPACITY",
+                   uprv_strlen(longLoc.getName()) >= ULOC_FULLNAME_CAPACITY);
+        Locale::setDefault(longLoc, status);
+        if (status.errIfFailureAndReset("Locale::setDefault(longVariantLocale)")) {
+            return;
+        }
+        checkOpenFallback("zz with long en-Latn-US default",
+                          "zz", U_USING_DEFAULT_WARNING, "en_US");
+        // Opening nullptr (default locale) and the long locale ID directly.
+        checkOpenFallback("nullptr with long en-Latn-US default",
+                          nullptr, U_USING_FALLBACK_WARNING, "en_US");
+        checkOpenFallback("direct open of long en-Latn-US locale",
+                          longVariantLocale, U_USING_FALLBACK_WARNING, "en_US");
+        // ures_openNoDefault should skip the long default locale and fall back to root.
+        checkOpenFallback("ures_openNoDefault zz with long default",
+                          "zz", U_USING_DEFAULT_WARNING, "root", /*noDefault=*/true);
+        // ures_openDirect with long locale ID and with nullptr (uses default locale).
+        UErrorCode openDirectStatus = U_ZERO_ERROR;
+        LocalUResourceBundlePointer rbOpenDirect(ures_openDirect(nullptr, longLoc.getName(), &openDirectStatus));
+        assertEquals("ures_openDirect of long locale returns missing",
+                     U_MISSING_RESOURCE_ERROR, openDirectStatus);
+        UErrorCode openDirectNullStatus = U_ZERO_ERROR;
+        LocalUResourceBundlePointer rbOpenDirectNull(ures_openDirect(nullptr, nullptr, &openDirectNullStatus));
+        assertEquals("ures_openDirect(nullptr) with long default returns missing",
+                     U_MISSING_RESOURCE_ERROR, openDirectNullStatus);
+#if !UCONFIG_NO_FORMATTING
+        LocalPointer<NumberingSystem> ns(NumberingSystem::createInstance(Locale("zz"), status));
+        if (!status.errDataIfFailureAndReset("NumberingSystem::createInstance(zz)") &&
+            assertTrue("ns != nullptr", ns.isValid())) {
+            assertEquals("numbering system name", "latn", ns->getName());
+        }
+#endif
+    }
+
+    // Long default locale with max-length variants (> ULOC_FULLNAME_CAPACITY) AND long @keywords (> 500 bytes).
+    {
+        IcuTestErrorCode status(*this, "TestLongDefaultLocaleFallback/variantsAndKeywords");
+        std::string longWithKw = "de_Latn_DE";
+        for (int i = 0; i < 20; ++i) {
+            longWithKw += "_VAR000";
+            longWithKw += (i < 10 ? "0" : "");
+            longWithKw += std::to_string(i);
+        }
+        longWithKw += "@calendar=gregorian;x=";
+        longWithKw.append(400, 'a');
+        Locale longKwLoc(longWithKw.c_str());
+        assertFalse("longKwLoc should not be bogus", longKwLoc.isBogus());
+        assertTrue("longKwLoc baseName >= ULOC_FULLNAME_CAPACITY",
+                   uprv_strlen(longKwLoc.getBaseName()) >= ULOC_FULLNAME_CAPACITY);
+        assertTrue("longKwLoc fullName > 500", uprv_strlen(longKwLoc.getName()) > 500);
+        Locale::setDefault(longKwLoc, status);
+        if (!status.errIfFailureAndReset("Locale::setDefault(longKwLoc)")) {
+            checkOpenFallback("zz with long de_Latn_DE@keywords default",
+                              "zz", U_USING_DEFAULT_WARNING, "de_DE");
+        }
+    }
+
+    // Long default locale with no matching bundle -> falls back all the way to root.
+    {
+        IcuTestErrorCode status(*this, "TestLongDefaultLocaleFallback/nonexistentDefault");
+        const char *longNonexistentLocale =
+            "xx-Latn-XX-var00000-var00001-var00002-var00003-var00004-"
+            "var00005-var00006-var00007-var00008-var00009-var00010-"
+            "var00011-var00012-var00013-var00014-var00015-var00016-"
+            "var00017-var00018-var00019";
+        Locale longNonexistent(longNonexistentLocale);
+        assertFalse("longNonexistent should not be bogus", longNonexistent.isBogus());
+        assertTrue("longNonexistent name >= ULOC_FULLNAME_CAPACITY",
+                   uprv_strlen(longNonexistent.getName()) >= ULOC_FULLNAME_CAPACITY);
+        Locale::setDefault(longNonexistent, status);
+        if (!status.errIfFailureAndReset("Locale::setDefault(longNonexistent)")) {
+            checkOpenFallback("zz with long nonexistent default -> root",
+                              "zz", U_USING_DEFAULT_WARNING, "root");
+        }
+    }
+
+    // Long default locale caused by @keywords (should strip keywords before fallback).
+    {
+        IcuTestErrorCode status(*this, "TestLongDefaultLocaleFallback/keywords");
+        std::string longKeywords = "fr@calendar=gregorian;x=";
+        longKeywords.append(200, 'a');
+        Locale longKwOnly(longKeywords.c_str());
+        assertFalse("longKwOnly should not be bogus", longKwOnly.isBogus());
+        assertTrue("longKwOnly fullName >= ULOC_FULLNAME_CAPACITY",
+                   uprv_strlen(longKwOnly.getName()) >= ULOC_FULLNAME_CAPACITY);
+        Locale::setDefault(longKwOnly, status);
+        if (!status.errIfFailureAndReset("Locale::setDefault(longKeywords)")) {
+            checkOpenFallback("zz with long fr@keywords default",
+                              "zz", U_USING_DEFAULT_WARNING, "fr");
+        }
+    }
+
+    // Default locale with only @keywords (empty base name -> falls back to root).
+    {
+        IcuTestErrorCode status(*this, "TestLongDefaultLocaleFallback/keywordsOnly");
+        Locale::setDefault(Locale("@calendar=gregorian"), status);
+        if (!status.errIfFailureAndReset("Locale::setDefault(keywordsOnly)")) {
+            checkOpenFallback("zz with @keywords-only default -> root",
+                              "zz", U_USING_DEFAULT_WARNING, "root");
+        }
+    }
 }
