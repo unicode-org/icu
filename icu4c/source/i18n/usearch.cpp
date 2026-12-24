@@ -178,8 +178,21 @@ inline int32_t * addTouint32_tArray(int32_t    *destination,
         return destination;
     }
     if (offset >= *destinationCapacity) {
+        if (increments == 0 || increments > UINT32_MAX - offset) {
+            *status = U_MEMORY_ALLOCATION_ERROR;
+            return destination;
+        }
         uint32_t newlength = offset + increments;
-        int32_t* temp = static_cast<int32_t*>(uprv_malloc(sizeof(int32_t) * newlength));
+        constexpr size_t kMaxAllocLen = SIZE_MAX / sizeof(int32_t);
+        constexpr uint32_t kMaxLength = kMaxAllocLen < static_cast<size_t>(INT32_MAX)
+            ? static_cast<uint32_t>(kMaxAllocLen)
+            : static_cast<uint32_t>(INT32_MAX);
+        if (newlength > kMaxLength) {
+            *status = U_MEMORY_ALLOCATION_ERROR;
+            return destination;
+        }
+        int32_t* temp = static_cast<int32_t*>(
+            uprv_malloc(sizeof(int32_t) * static_cast<size_t>(newlength)));
         if (temp == nullptr) {
             *status = U_MEMORY_ALLOCATION_ERROR;
             return destination;
@@ -222,8 +235,21 @@ inline int64_t * addTouint64_tArray(int64_t    *destination,
         return destination;
     }
     if (offset >= *destinationCapacity) {
+        if (increments == 0 || increments > UINT32_MAX - offset) {
+            *status = U_MEMORY_ALLOCATION_ERROR;
+            return destination;
+        }
         uint32_t newlength = offset + increments;
-        int64_t* temp = static_cast<int64_t*>(uprv_malloc(sizeof(int64_t) * newlength));
+        constexpr size_t kMaxAllocLen = SIZE_MAX / sizeof(int64_t);
+        constexpr uint32_t kMaxLength = kMaxAllocLen < static_cast<size_t>(INT32_MAX)
+            ? static_cast<uint32_t>(kMaxAllocLen)
+            : static_cast<uint32_t>(INT32_MAX);
+        if (newlength > kMaxLength) {
+            *status = U_MEMORY_ALLOCATION_ERROR;
+            return destination;
+        }
+        int64_t* temp = static_cast<int64_t*>(
+            uprv_malloc(sizeof(int64_t) * static_cast<size_t>(newlength)));
         if (temp == nullptr) {
             *status = U_MEMORY_ALLOCATION_ERROR;
             return destination;
@@ -274,9 +300,11 @@ inline void initializePatternCETable(UStringSearch *strsrch, UErrorCode *status)
         return;
     }
 
-    if (pattern->ces != cetable && pattern->ces) {
+    if (pattern->ces != cetable && pattern->ces != nullptr) {
         uprv_free(pattern->ces);
     }
+    pattern->ces = nullptr;
+    pattern->cesLength = 0;
 
     uint32_t  offset      = 0;
     int32_t   ce;
@@ -285,9 +313,13 @@ inline void initializePatternCETable(UStringSearch *strsrch, UErrorCode *status)
            U_SUCCESS(*status)) {
         uint32_t newce = getCE(strsrch, ce);
         if (newce) {
+            int32_t colOffset = ucol_getOffset(coleiter);
+            uint32_t remaining = (colOffset >= 0 && static_cast<uint32_t>(colOffset) < patternlength)
+                ? (patternlength - static_cast<uint32_t>(colOffset))
+                : 0;
             cetable = addTouint32_tArray(
                 cetable, &cetablesize, /* destOnHeap= */ cetable != pattern->cesBuffer,
-                offset, newce, patternlength - ucol_getOffset(coleiter) + 1, status);
+                offset, newce, remaining + 1, status);
             offset ++;
         }
     }
@@ -343,6 +375,8 @@ inline void initializePatternPCETable(UStringSearch *strsrch,
     if (pattern->pces != pcetable && pattern->pces != nullptr) {
         uprv_free(pattern->pces);
     }
+    pattern->pces = nullptr;
+    pattern->pcesLength = 0;
 
     uint32_t  offset = 0;
     int64_t   pce;
@@ -354,9 +388,13 @@ inline void initializePatternPCETable(UStringSearch *strsrch,
     // **  whether a CE is signed or unsigned. For example, look at routine above this one.)
     while ((pce = iter.nextProcessed(nullptr, nullptr, status)) != UCOL_PROCESSED_NULLORDER &&
            U_SUCCESS(*status)) {
+        int32_t colOffset = ucol_getOffset(coleiter);
+        uint32_t remaining = (colOffset >= 0 && static_cast<uint32_t>(colOffset) < patternlength)
+            ? (patternlength - static_cast<uint32_t>(colOffset))
+            : 0;
         pcetable = addTouint64_tArray(
             pcetable, &pcetablesize, /* destOnHeap= */ pcetable != pattern->pcesBuffer,
-            offset, pce, patternlength - ucol_getOffset(coleiter) + 1, status);
+            offset, pce, remaining + 1, status);
         offset += 1;
     }
 
@@ -409,6 +447,7 @@ inline void initializePattern(UStringSearch *strsrch, UErrorCode *status)
         }
 
         strsrch->pattern.pces = nullptr;
+        strsrch->pattern.pcesLength = 0;
     }
 
     initializePatternCETable(strsrch, status);
@@ -640,8 +679,10 @@ U_CAPI UStringSearch* U_EXPORT2 usearch_openFromCollator(const char16_t* pattern
 
         result->pattern.text       = pattern;
         result->pattern.textLength = patternlength;
-        result->pattern.ces         = nullptr;
-        result->pattern.pces        = nullptr;
+        result->pattern.ces        = nullptr;
+        result->pattern.cesLength  = 0;
+        result->pattern.pces       = nullptr;
+        result->pattern.pcesLength = 0;
 
         result->search->breakIter  = breakiter;
 #if !UCONFIG_NO_BREAK_ITERATION
@@ -1391,7 +1432,16 @@ struct CEIBuffer {
 CEIBuffer::CEIBuffer(UStringSearch *ss, UErrorCode *status) {
     buf = defBuf;
     strSearch = ss;
-    bufSize = ss->pattern.pcesLength + CEBUFFER_EXTRA;
+    bufSize = 0;
+    ceIter    = ss->textIter;
+    firstIx = 0;
+    limitIx = 0;
+
+    if (U_FAILURE(*status)) {
+        return;
+    }
+
+    int64_t size = static_cast<int64_t>(ss->pattern.pcesLength) + CEBUFFER_EXTRA;
     if (ss->search->elementComparisonType != 0) {
         const char16_t * patText = ss->pattern.text;
         if (patText) {
@@ -1399,26 +1449,31 @@ CEIBuffer::CEIBuffer(UStringSearch *ss, UErrorCode *status) {
             while ( patText < patTextLimit ) {
                 char16_t c = *patText++;
                 if (MIGHT_BE_JAMO_L(c)) {
-                    bufSize += MAX_TARGET_IGNORABLES_PER_PAT_JAMO_L;
+                    size += MAX_TARGET_IGNORABLES_PER_PAT_JAMO_L;
                 } else {
                     // No check for surrogates, we might allocate slightly more buffer than necessary.
-                    bufSize += MAX_TARGET_IGNORABLES_PER_PAT_OTHER;
+                    size += MAX_TARGET_IGNORABLES_PER_PAT_OTHER;
                 }
             }
         }
     }
-    ceIter    = ss->textIter;
-    firstIx = 0;
-    limitIx = 0;
+
+    if (size < 0 || size > INT32_MAX || static_cast<uint64_t>(size) > SIZE_MAX / sizeof(CEI)) {
+        *status = U_MEMORY_ALLOCATION_ERROR;
+        return;
+    }
 
     if (!initTextProcessedIter(ss, status)) { return; }
 
-    if (bufSize>DEFAULT_CEBUFFER_SIZE) {
-        buf = static_cast<CEI*>(uprv_malloc(bufSize * sizeof(CEI)));
-        if (buf == nullptr) {
+    if (size > DEFAULT_CEBUFFER_SIZE) {
+        CEI *newBuf = static_cast<CEI*>(uprv_malloc(static_cast<size_t>(size) * sizeof(CEI)));
+        if (newBuf == nullptr) {
             *status = U_MEMORY_ALLOCATION_ERROR;
+            return;
         }
+        buf = newBuf;
     }
+    bufSize = static_cast<int32_t>(size);
 }
 
 // TODO: add a reset or init function so that allocated
@@ -2104,6 +2159,11 @@ U_CAPI UBool U_EXPORT2 usearch_searchBackwards(UStringSearch  *strsrch,
     }
 
     CEIBuffer ceb(strsrch, status);
+    // An out-of-memory (OOM) failure can occur in initializePatternPCETable
+    // or CEIBuffer constructor above, so check the status before using ceb.
+    if (U_FAILURE(*status)) {
+        return false;
+    }
     int64_t    targetIx = 0;
 
     /*
@@ -2123,9 +2183,17 @@ U_CAPI UBool U_EXPORT2 usearch_searchBackwards(UStringSearch  *strsrch,
         int32_t next = ubrk_following(breakiterator, startIdx);
 
         ucol_setOffset(strsrch->textIter, next, status);
+        if (U_FAILURE(*status)) {
+            return false;
+        }
 
         for (targetIx = 0; ; targetIx += 1) {
-            if (ceb.getPrevious(targetIx)->lowIndex < startIdx) {
+            const CEI *cei = ceb.getPrevious(targetIx);
+            if (cei == nullptr) {
+                *status = U_INTERNAL_PROGRAM_ERROR;
+                return false;
+            }
+            if (cei->lowIndex < startIdx) {
                 break;
             }
         }
