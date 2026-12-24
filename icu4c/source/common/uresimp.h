@@ -374,7 +374,8 @@ U_CAPI const char* U_EXPORT2
 ures_getLocaleInternal(const UResourceBundle* resourceBundle U_LIFETIME_BOUND, UErrorCode* status);
 
 /**
- * Same as ures_openDirect() but uses the fill-in parameter instead of allocating a new bundle.
+ * Opens the exact bundle for internal callers, retaining its parent chain.
+ * Uses the fill-in parameter instead of allocating a new bundle.
  * 
  * @param r The existing UResourceBundle to fill in. If NULL then status will be
  *          set to U_ILLEGAL_ARGUMENT_ERROR.
