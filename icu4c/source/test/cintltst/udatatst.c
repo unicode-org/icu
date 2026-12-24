@@ -49,6 +49,7 @@
 #include "udataswp.h"
 #include "sprpimpl.h"
 #include "rbbidata.h"
+#include "utrie.h"
 
 /* swapping implementation in i18n */
 #include "uspoof_impl.h"
@@ -69,6 +70,7 @@ static void TestUDataGetMemory(void);
 static void TestErrorConditions(void);
 static void TestAppData(void);
 static void TestSwapData(void);
+static void TestSwapDataInvalid(void);
 #endif
 static void TestUDataSetAppData(void);
 static void TestICUDataName(void);
@@ -93,6 +95,7 @@ addUDataTest(TestNode** root)
     addTest(root, &TestErrorConditions, "udatatst/TestErrorConditions");
     addTest(root, &TestAppData, "udatatst/TestAppData" );
     addTest(root, &TestSwapData, "udatatst/TestSwapData" );
+    addTest(root, &TestSwapDataInvalid, "udatatst/TestSwapDataInvalid" );
 #endif
     addTest(root, &TestUDataSetAppData, "udatatst/TestUDataSetAppData" );
     addTest(root, &TestICUDataName, "udatatst/TestICUDataName" );
@@ -1618,6 +1621,151 @@ static void U_CALLCONV
 printErrorToString(void *context, const char *fmt, va_list args) {
     vsnprintf((char *)context, 100, fmt, args);
 }
+
+
+#if !UCONFIG_NO_FILE_IO && !UCONFIG_NO_LEGACY_CONVERSION
+/* Invalid crafted headers must be rejected, not drive out-of-bounds accesses
+ * in the data swappers. Buffers are exactly sized. */
+static uint8_t *
+makeSwapTestData(int32_t length, const char *format, uint8_t version0, uint8_t version1) {
+    uint8_t *data=(uint8_t *)malloc(length);
+    uint16_t headerSize=32, infoSize=20;
+    if(data==NULL) { return NULL; }
+    memset(data, 0, length);
+    memcpy(data, &headerSize, 2);
+    data[2]=0xda; data[3]=0x27;
+    memcpy(data+4, &infoSize, 2);
+    data[8]=U_IS_BIG_ENDIAN; data[9]=U_ASCII_FAMILY; data[10]=2;
+    memcpy(data+12, format, 4);
+    data[16]=version0; data[17]=version1;
+    return data;
+}
+static void
+putSwapTest32(uint8_t *data, int32_t offset, uint32_t value) {
+    memcpy(data+offset, &value, 4);
+}
+static void
+expectSwapFailure(const char *name, UDataSwapFn *swapFn, uint8_t *data, int32_t length) {
+    UErrorCode errorCode=U_ZERO_ERROR;
+    UDataSwapper *ds=udata_openSwapper(U_IS_BIG_ENDIAN, U_ASCII_FAMILY,
+                                       !U_IS_BIG_ENDIAN, U_ASCII_FAMILY, &errorCode);
+    uint8_t *out=(length>=0) ? (uint8_t *)malloc(length) : NULL;
+    int32_t result;
+    if(ds==NULL || (length>=0 && out==NULL)) {
+        log_err("TestSwapDataInvalid(%s): allocation failure\n", name);
+        free(out); free(data);
+        if(ds!=NULL) { udata_closeSwapper(ds); }
+        return;
+    }
+    result=swapFn(ds, data, length, out, &errorCode);
+    if(U_SUCCESS(errorCode) || result!=0) {
+        log_err("TestSwapDataInvalid(%s): expected failure, got result=%d status=%s\n",
+                name, result, u_errorName(errorCode));
+    }
+    udata_closeSwapper(ds);
+    free(out); free(data);
+}
+static void
+expectSwapFailureCharset(const char *name, UDataSwapFn *swapFn, uint8_t *data, int32_t length) {
+    /* ASCII -> EBCDIC forces the formatVersion 1 table-key sort in ures_swap(). */
+    UErrorCode errorCode=U_ZERO_ERROR;
+    UDataSwapper *ds=udata_openSwapper(U_IS_BIG_ENDIAN, U_ASCII_FAMILY,
+                                       !U_IS_BIG_ENDIAN, U_EBCDIC_FAMILY, &errorCode);
+    uint8_t *out=(uint8_t *)malloc(length);
+    int32_t result;
+    if(ds==NULL || out==NULL) {
+        log_err("TestSwapDataInvalid(%s): allocation failure\n", name);
+        free(out); free(data);
+        if(ds!=NULL) { udata_closeSwapper(ds); }
+        return;
+    }
+    result=swapFn(ds, data, length, out, &errorCode);
+    if(U_SUCCESS(errorCode) || result!=0) {
+        log_err("TestSwapDataInvalid(%s): expected failure, got result=%d status=%s\n",
+                name, result, u_errorName(errorCode));
+    }
+    udata_closeSwapper(ds);
+    free(out); free(data);
+}
+static void
+TestSwapDataInvalid(void) {
+    uint8_t *data;
+    int32_t i;
+#if !UCONFIG_NO_COLLATION
+    data=makeSwapTestData(96, "InvC", 2, 1);
+    putSwapTest32(data, 32, 64); putSwapTest32(data, 36, 1000);
+    putSwapTest32(data, 44, 1000); putSwapTest32(data, 48, 32);
+    expectSwapFailure("ucol inverse wild table", ucol_swapInverseUCA, data, 96);
+    data=makeSwapTestData(96, "InvC", 2, 1);
+    putSwapTest32(data, 32, INT32_MAX);
+    expectSwapFailure("ucol inverse preflight overflow", ucol_swapInverseUCA, data, -1);
+    data=makeSwapTestData(112, "UCol", 4, 0);
+    putSwapTest32(data, 32, (uint32_t)-1);
+    expectSwapFailure("ucol v4 negative indexes length", ucol_swap, data, 112);
+    data=makeSwapTestData(112, "UCol", 4, 0);
+    putSwapTest32(data, 32, 20);
+    for(i=1; i<20; ++i) { putSwapTest32(data, 32+i*4, 80); }
+    putSwapTest32(data, 32+5*4, 100000); putSwapTest32(data, 32+6*4, 100064);
+    expectSwapFailure("ucol v4 wild section offset", ucol_swap, data, 112);
+    data=makeSwapTestData(112, "UCol", 4, 0);
+    putSwapTest32(data, 32, 0x40000001);
+    for(i=5; i<19; ++i) { putSwapTest32(data, 32+i*4, 80); }
+    putSwapTest32(data, 32+19*4, 1000);
+    expectSwapFailure("ucol v4 preflight indexesLength overflow", ucol_swap, data, -1);
+    data=makeSwapTestData(96, "InvC", 2, 1);
+    putSwapTest32(data, 32, 64); putSwapTest32(data, 36, 1);
+    putSwapTest32(data, 44, 0); putSwapTest32(data, 48, 32);
+    expectSwapFailure("ucol inverse table overlaps header", ucol_swapInverseUCA, data, 96);
+    data=makeSwapTestData(96, "InvC", 2, 1);
+    putSwapTest32(data, 32, 64); putSwapTest32(data, 36, 10);
+    putSwapTest32(data, 44, 1000); putSwapTest32(data, 48, 32);
+    expectSwapFailure("ucol inverse preflight wild table", ucol_swapInverseUCA, data, -1);
+    data=makeSwapTestData(96, "InvC", 2, 1);
+    putSwapTest32(data, 32, 64); putSwapTest32(data, 40, 10);
+    putSwapTest32(data, 44, 32); putSwapTest32(data, 48, 1000);
+    expectSwapFailure("ucol inverse preflight wild conts", ucol_swapInverseUCA, data, -1);
+#endif
+    /* Resource bundle: root at 32, indexes at 36. */
+    data=makeSwapTestData(96, "ResB", 2, 0);
+    putSwapTest32(data, 36, 8); putSwapTest32(data, 40, 9);
+    putSwapTest32(data, 44, 9); putSwapTest32(data, 48, (uint32_t)-1);
+    putSwapTest32(data, 60, 9);
+    expectSwapFailure("ures negative bundle top", ures_swap, data, 96);
+    data=makeSwapTestData(96, "ResB", 2, 0);
+    putSwapTest32(data, 32, (2u<<28)|100000);
+    putSwapTest32(data, 36, 8); putSwapTest32(data, 40, 9);
+    putSwapTest32(data, 44, 9); putSwapTest32(data, 48, 9);
+    putSwapTest32(data, 60, 9);
+    expectSwapFailure("ures wild root offset", ures_swap, data, 96);
+    data=makeSwapTestData(96, "ResB", 2, 0);
+    putSwapTest32(data, 32, 9);
+    putSwapTest32(data, 36, 8); putSwapTest32(data, 40, 9);
+    putSwapTest32(data, 44, 10); putSwapTest32(data, 48, 10);
+    putSwapTest32(data, 60, 9); putSwapTest32(data, 68, 100000);
+    expectSwapFailure("ures wild string length", ures_swap, data, 96);
+    data=makeSwapTestData(96, "ResB", 2, 0);
+    putSwapTest32(data, 32, (4u<<28)|9);
+    putSwapTest32(data, 36, 8); putSwapTest32(data, 40, 9);
+    putSwapTest32(data, 44, 9); putSwapTest32(data, 48, 12);
+    putSwapTest32(data, 52, 12); putSwapTest32(data, 60, 9);
+    putSwapTest32(data, 68, INT32_MAX);
+    expectSwapFailure("ures table32 count overflow", ures_swap, data, 96);
+    /* FormatVersion 1.1 table16 with wild key16 offsets: the charset
+     * change forces sorting by key, which must not strcmp() wild keys. */
+    data=makeSwapTestData(88, "ResB", 1, 1);
+    putSwapTest32(data, 32, (2u<<28)|10);
+    putSwapTest32(data, 36, 8); putSwapTest32(data, 40, 10);
+    putSwapTest32(data, 44, 10); putSwapTest32(data, 48, 14);
+    putSwapTest32(data, 52, 2); putSwapTest32(data, 60, 10);
+    memcpy(data+68, "a\0b\0", 4);
+    { uint16_t v=2; memcpy(data+72, &v, 2);
+      v=0xfff0; memcpy(data+74, &v, 2);
+      v=0xff00; memcpy(data+76, &v, 2); }
+    putSwapTest32(data, 80, (7u<<28)|1);
+    putSwapTest32(data, 84, (7u<<28)|2);
+    expectSwapFailureCharset("ures table16 wild key16 sort", ures_swap, data, 88);
+}
+#endif /* !UCONFIG_NO_FILE_IO && !UCONFIG_NO_LEGACY_CONVERSION */
 
 #if !UCONFIG_NO_FILE_IO && !UCONFIG_NO_LEGACY_CONVERSION
 static void

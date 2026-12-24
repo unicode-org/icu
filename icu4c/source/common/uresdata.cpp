@@ -1030,6 +1030,8 @@ typedef struct TempTable {
     int32_t *resort;
     uint32_t *resFlags;
     int32_t localKeyLimit;
+    int32_t bundleTop;
+    int32_t maxTableLength;
     uint8_t majorFormatVersion;
 } TempTable;
 
@@ -1076,6 +1078,10 @@ ures_swapResource(const UDataSwapper *ds,
         /* special offset indicating an empty item */
         return;
     }
+    if(offset>=pTempTable->bundleTop) {
+        *pErrorCode=U_INVALID_FORMAT_ERROR;
+        return;
+    }
     if (pTempTable->resFlags[offset >> 5] & (static_cast<uint32_t>(1) << (offset & 0x1f))) {
         /* we already swapped this resource item */
         return;
@@ -1093,6 +1099,10 @@ ures_swapResource(const UDataSwapper *ds,
         U_FALLTHROUGH;
     case URES_STRING:
         count = udata_readInt32(ds, static_cast<int32_t>(*p));
+        if(count<0 || (int64_t)offset+1+((int64_t)count+2)/2>pTempTable->bundleTop) {
+            *pErrorCode=U_INVALID_FORMAT_ERROR;
+            return;
+        }
         /* swap length */
         ds->swapArray32(ds, p, 4, q, pErrorCode);
         /* swap each char16_t (the terminating NUL would not change) */
@@ -1100,6 +1110,10 @@ ures_swapResource(const UDataSwapper *ds,
         break;
     case URES_BINARY:
         count = udata_readInt32(ds, static_cast<int32_t>(*p));
+        if(count<0 || (int64_t)offset+1+((int64_t)count+3)/4>pTempTable->bundleTop) {
+            *pErrorCode=U_INVALID_FORMAT_ERROR;
+            return;
+        }
         /* swap length */
         ds->swapArray32(ds, p, 4, q, pErrorCode);
         /* no need to swap or copy bytes - ures_swap() copied them all */
@@ -1135,29 +1149,39 @@ ures_swapResource(const UDataSwapper *ds,
                 pKey16 = reinterpret_cast<const uint16_t*>(p);
                 qKey16 = reinterpret_cast<uint16_t*>(q);
                 count=ds->readUInt16(*pKey16);
-
                 pKey32=qKey32=nullptr;
-
+                /* Validate count immediately, before offset arithmetic:
+                 * count key16s follow the count, then count resources. */
+                if(count>pTempTable->maxTableLength ||
+                   (int64_t)offset+((1+count)+1)/2+count>pTempTable->bundleTop) {
+                    *pErrorCode=U_INVALID_FORMAT_ERROR;
+                    return;
+                }
+                if(count==0) {
+                    break;
+                }
                 /* swap count */
                 ds->swapArray16(ds, pKey16++, 2, qKey16++, pErrorCode);
-
                 offset+=((1+count)+1)/2;
             } else {
                 /* get table item count */
                 pKey32 = reinterpret_cast<const int32_t*>(p);
                 qKey32 = reinterpret_cast<int32_t*>(q);
                 count=udata_readInt32(ds, *pKey32);
-
                 pKey16=qKey16=nullptr;
-
+                /* Validate count immediately, before offset+=1+count
+                 * can overflow: count key32s and count resources follow. */
+                if(count<0 || count>pTempTable->maxTableLength ||
+                   (int64_t)offset+1+2*(int64_t)count>pTempTable->bundleTop) {
+                    *pErrorCode=U_INVALID_FORMAT_ERROR;
+                    return;
+                }
+                if(count==0) {
+                    break;
+                }
                 /* swap count */
                 ds->swapArray32(ds, pKey32++, 4, qKey32++, pErrorCode);
-
                 offset+=1+count;
-            }
-
-            if(count==0) {
-                break;
             }
 
             p=inBundle+offset; /* pointer to table resources */
@@ -1168,12 +1192,16 @@ ures_swapResource(const UDataSwapper *ds,
                 const char *itemKey=gUnknownKey;
                 if(pKey16!=nullptr) {
                     int32_t keyOffset=ds->readUInt16(pKey16[i]);
-                    if(keyOffset<pTempTable->localKeyLimit) {
+                    if(keyOffset<pTempTable->localKeyLimit &&
+                       uprv_memchr(reinterpret_cast<const char*>(outBundle)+keyOffset, 0,
+                                   pTempTable->localKeyLimit-keyOffset)!=nullptr) {
                         itemKey = reinterpret_cast<const char*>(outBundle) + keyOffset;
                     }
                 } else {
                     int32_t keyOffset=udata_readInt32(ds, pKey32[i]);
-                    if(keyOffset>=0) {
+                    if(keyOffset>=0 && keyOffset<pTempTable->localKeyLimit &&
+                       uprv_memchr(reinterpret_cast<const char*>(outBundle)+keyOffset, 0,
+                                   pTempTable->localKeyLimit-keyOffset)!=nullptr) {
                         itemKey = reinterpret_cast<const char*>(outBundle) + keyOffset;
                     }
                 }
@@ -1206,14 +1234,24 @@ ures_swapResource(const UDataSwapper *ds,
              * sorting indexes and sort that.
              * Then we permutate and copy/swap the actual values.
              */
-            if(pKey16!=nullptr) {
+            {
+                /* ures_compareRows() strcmp()s keyChars+keyIndex, so a
+                 * key offset must be local (within localKeyLimit; if
+                 * there are no local keys, within the bundle) and
+                 * NUL-terminated within that limit. In particular a
+                 * wild pKey16 offset must not reach the comparator. */
+                int32_t keyLimit=pTempTable->localKeyLimit>0 ?
+                    pTempTable->localKeyLimit : pTempTable->bundleTop*4;
                 for(i=0; i<count; ++i) {
-                    pTempTable->rows[i].keyIndex=ds->readUInt16(pKey16[i]);
-                    pTempTable->rows[i].sortIndex=i;
-                }
-            } else {
-                for(i=0; i<count; ++i) {
-                    pTempTable->rows[i].keyIndex=udata_readInt32(ds, pKey32[i]);
+                    int32_t keyIndex=pKey16!=nullptr ?
+                        ds->readUInt16(pKey16[i]) : udata_readInt32(ds, pKey32[i]);
+                    if(keyIndex<0 || keyIndex>=keyLimit ||
+                       uprv_memchr(pTempTable->keyChars+keyIndex, 0,
+                                   keyLimit-keyIndex)==nullptr) {
+                        *pErrorCode=U_INVALID_FORMAT_ERROR;
+                        return;
+                    }
+                    pTempTable->rows[i].keyIndex=keyIndex;
                     pTempTable->rows[i].sortIndex=i;
                 }
             }
@@ -1292,6 +1330,10 @@ ures_swapResource(const UDataSwapper *ds,
             int32_t i;
 
             count = udata_readInt32(ds, static_cast<int32_t>(*p));
+            if(count<0 || (int64_t)offset+1+count>pTempTable->bundleTop) {
+                *pErrorCode=U_INVALID_FORMAT_ERROR;
+                return;
+            }
             /* swap length */
             ds->swapArray32(ds, p++, 4, q++, pErrorCode);
 
@@ -1312,6 +1354,10 @@ ures_swapResource(const UDataSwapper *ds,
         break;
     case URES_INT_VECTOR:
         count = udata_readInt32(ds, static_cast<int32_t>(*p));
+        if(count<0 || (int64_t)offset+1+count>pTempTable->bundleTop) {
+            *pErrorCode=U_INVALID_FORMAT_ERROR;
+            return;
+        }
         /* swap length and each integer */
         ds->swapArray32(ds, p, 4*(1+count), q, pErrorCode);
         break;
@@ -1409,6 +1455,16 @@ ures_swap(const UDataSwapper *ds,
         *pErrorCode=U_INDEX_OUTOFBOUNDS_ERROR;
         return 0;
     }
+    if(top<keysBottom || top>(INT32_MAX-headerSize)/4 ||
+       keysTop<keysBottom || keysTop>top ||
+       resBottom<keysTop || resBottom>top ||
+       maxTableLength<0 || maxTableLength>top) {
+        udata_printError(ds, "ures_swap(): invalid bundle indexes\n");
+        *pErrorCode=U_INVALID_FORMAT_ERROR;
+        return 0;
+    }
+    tempTable.bundleTop=top;
+    tempTable.maxTableLength=maxTableLength;
     if(keysTop>(1+indexLength)) {
         tempTable.localKeyLimit=keysTop<<2;
     } else {
@@ -1430,7 +1486,7 @@ ures_swap(const UDataSwapper *ds,
          * We could optimize this by allocating only for locations above
          * where Resource values are stored (above keys & strings).
          */
-        resFlagsLength=(length+31)>>5;          /* number of bytes needed */
+        resFlagsLength=(int32_t)(((int64_t)top*4+31)>>5);  /* bytes for top words */
         resFlagsLength=(resFlagsLength+3)&~3;   /* multiple of 4 bytes for uint32_t */
         if(resFlagsLength<=(int32_t)sizeof(stackResFlags)) {
             tempTable.resFlags=stackResFlags;
@@ -1508,6 +1564,8 @@ ures_swap(const UDataSwapper *ds,
         /* swap the root resource and indexes */
         ds->swapArray32(ds, inBundle, keysBottom*4, outBundle, pErrorCode);
     }
-
+    if(U_FAILURE(*pErrorCode)) {
+        return 0;
+    }
     return headerSize+4*top;
 }
