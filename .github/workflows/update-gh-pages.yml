@@ -196,7 +196,7 @@ jobs:
           REPORT_FOLDER_API: ${{ env.REPORT_ROOT_DIR }}/${{ env.REPORT_SITE_RELATIVE_DIR }}/api_changes
         run: |
           cd icu4j
-          ./releases_tools/api_reports.sh
+          ./releases_tools/api_reports.py
           mkdir -p ${REPORT_FOLDER_API}
           cp target/icu4j_compare_*.html ${REPORT_FOLDER_API}/icu4j_api_compare.html
       - name: Upload artifact

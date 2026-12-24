@@ -11,7 +11,7 @@ We want to write the integration scripts in a very succinct way.
 
 Pseudo-code:
 
-```
+```py
 dir = 'someFolder/foo/bar'
 mkdir(dir)
 pushd(dir)
@@ -36,14 +36,42 @@ So we create here several helper modules:
 
 These will be the building blocks that we will use to migrate the current shell scripts to Python.
 
-## Testing
+## Development
+
+### Testing
+
+Make sure you define `PYTHONPATH` pointing to the ICU modules:
+
+```sh
+export PYTHONPATH=<icu_root>/tools/py
+```
+
+On Windows:
+
+```cmd
+set PYTHONPATH=<icu_root>\tools\py
+```
 
 From the parent folder (`<icuroot>/tools/py`) run:
+
 ```sh
 python -m unittest discover .
 ```
 
-Note: on most systems `python` points to python3 (link or alias).
+Note: on most systems `python` points to `python3` (link or alias).
 And on some other systems `python3` is not recognized, but `python` is in fact `python3`.
 So `python` should work everywhere, but if not then try `python3` explicitly.
 
+### Checks
+
+```sh
+python -m pylint .
+python -m pycodestyle .
+python -m mypy --check-untyped-defs .
+```
+
+### Formatting
+
+```sh
+python -m pyink --pyink --pyink-indentation 2 -l 80 *.py
+```
