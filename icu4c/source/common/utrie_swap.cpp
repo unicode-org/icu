@@ -65,7 +65,16 @@ utrie_swap(const UDataSwapper *ds,
     }
 
     dataIs32 = (trie.options & UTRIE_OPTIONS_DATA_IS_32_BIT) != 0;
-    size=sizeof(UTrieHeader)+trie.indexLength*2+trie.dataLength*(dataIs32?4:2);
+    {
+        int64_t totalSize = (int64_t)sizeof(UTrieHeader)
+            + (int64_t)trie.indexLength * 2
+            + (int64_t)trie.dataLength * (dataIs32 ? 4 : 2);
+        if (totalSize > INT32_MAX) {
+            *pErrorCode = U_INVALID_FORMAT_ERROR;
+            return 0;
+        }
+        size = (int32_t)totalSize;
+    }
 
     if(length>=0) {
         UTrieHeader *outTrie;

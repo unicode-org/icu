@@ -830,6 +830,13 @@ usprep_swap(const UDataSwapper *ds,
     }
 
     /* calculate the total length of the data */
+    if(indexes[_SPREP_INDEX_TRIE_SIZE] < 0 ||
+       indexes[_SPREP_INDEX_MAPPING_DATA_SIZE] < 0 ||
+       (indexes[_SPREP_INDEX_MAPPING_DATA_SIZE] & 1) != 0 ||
+       (int64_t)headerSize + 16*4 + indexes[_SPREP_INDEX_TRIE_SIZE] + indexes[_SPREP_INDEX_MAPPING_DATA_SIZE] > INT32_MAX) {
+        *pErrorCode=U_INVALID_FORMAT_ERROR;
+        return 0;
+    }
     size=
         16*4+ /* size of indexes[] */
         indexes[_SPREP_INDEX_TRIE_SIZE]+
@@ -865,7 +872,9 @@ usprep_swap(const UDataSwapper *ds,
         ds->swapArray16(ds, inBytes+offset, count, outBytes+offset, pErrorCode);
         //offset+=count;
     }
-
+    if(U_FAILURE(*pErrorCode)) {
+        return 0;
+    }
     return headerSize+size;
 }
 

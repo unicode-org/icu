@@ -201,6 +201,23 @@ udict_swap(const UDataSwapper *ds, const void *inData, int32_t length,
     }
 
     size = indexes[DictionaryData::IX_TOTAL_SIZE];
+    int32_t res1Offset = indexes[DictionaryData::IX_RESERVED1_OFFSET];
+    int32_t res2Offset = indexes[DictionaryData::IX_RESERVED2_OFFSET];
+    if (size < (int32_t)sizeof(indexes) ||
+        size > INT32_MAX - headerSize ||
+        indexes[DictionaryData::IX_STRING_TRIE_OFFSET] < (int32_t)sizeof(indexes) ||
+        indexes[DictionaryData::IX_STRING_TRIE_OFFSET] > res1Offset ||
+        // A UCharsTrie is uint16_t data: both its start and end must be
+        // even. (A BytesTrie may legitimately have odd offsets.)
+        ((indexes[DictionaryData::IX_TRIE_TYPE] & DictionaryData::TRIE_TYPE_MASK) == DictionaryData::TRIE_TYPE_UCHARS &&
+         ((indexes[DictionaryData::IX_STRING_TRIE_OFFSET] | res1Offset) & 1) != 0) ||
+        res1Offset < (int32_t)sizeof(indexes) ||
+        res1Offset > size ||
+        res2Offset < res1Offset ||
+        res2Offset > size) {
+        *pErrorCode = U_INVALID_FORMAT_ERROR;
+        return 0;
+    }
 
     if (length >= 0) {
         if (length < size) {
@@ -236,6 +253,9 @@ udict_swap(const UDataSwapper *ds, const void *inData, int32_t length,
         offset = nextOffset;
         nextOffset = indexes[DictionaryData::IX_TOTAL_SIZE];
         offset = nextOffset;
+    }
+    if(U_FAILURE(*pErrorCode)) {
+        return 0;
     }
     return headerSize + size;
 }
