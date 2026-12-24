@@ -80,11 +80,11 @@ static UBool U_CALLCONV compareEntries(const UHashTok p1, const UHashTok p2) {
  *  Internal function, gets parts of locale name according 
  *  to the position of '_' character
  */
-static UBool chopLocale(char *name) {
-    char *i = uprv_strrchr(name, '_');
+static UBool chopLocale(CharString &name) {
+    int32_t i = name.lastIndexOf('_');
 
-    if(i != nullptr) {
-        *i = '\0';
+    if(i >= 0) {
+        name.truncate(i);
         return true;
     }
 
@@ -208,10 +208,13 @@ typedef enum UResOpenType UResOpenType;
  *  @param origName The original locale ID the caller of findFirstExisting() requested.  This is the same as `name` on the first call to this function,
  *  but as findFirstExisting() ascends the resource bundle's parent tree, this parameter will continue to be the original locale ID requested.
  */
-static bool getParentLocaleID(char *name, const char *origName, UResOpenType openType) {
+static bool getParentLocaleID(CharString &name, const CharString &origName, UResOpenType openType, UErrorCode &status) {
+    if (U_FAILURE(status)) {
+        return false;
+    }
     // early out if the locale ID has a variant code or ends with _
-    size_t nameLen = uprv_strlen(name);
-    if (!nameLen || name[nameLen - 1] == '_' || hasVariant(name)) {
+    int32_t nameLen = name.length();
+    if (nameLen == 0 || name[nameLen - 1] == '_' || hasVariant(name.data())) {
         return chopLocale(name);
     }
     
@@ -219,9 +222,13 @@ static bool getParentLocaleID(char *name, const char *origName, UResOpenType ope
     CharString language;
     CharString script;
     CharString region;
-    ulocimp_getSubtags(name, &language, &script, &region, nullptr, nullptr, err);
+    ulocimp_getSubtags(name.data(), &language, &script, &region, nullptr, nullptr, err);
 
     if (U_FAILURE(err)) {
+        if (err == U_MEMORY_ALLOCATION_ERROR) {
+            status = err;
+            return false;
+        }
         // hopefully this never happens...
         return chopLocale(name);
     }
@@ -232,10 +239,10 @@ static bool getParentLocaleID(char *name, const char *origName, UResOpenType ope
     // of looking things up in the parent locale table-- see https://www.unicode.org/reports/tr35/tr35.html#Parent_Locales:
     // "Collation data, however, is an exception...")
     if (openType == URES_OPEN_LOCALE_DEFAULT_ROOT) {
-        const char* parentID = performFallbackLookup(name, parentLocaleChars, parentLocaleChars, parentLocaleTable, UPRV_LENGTHOF(parentLocaleTable));
+        const char* parentID = performFallbackLookup(name.data(), parentLocaleChars, parentLocaleChars, parentLocaleTable, UPRV_LENGTHOF(parentLocaleTable));
         if (parentID != nullptr) {
-            uprv_strcpy(name, parentID);
-            return true;
+            name.clear().append(parentID, status);
+            return U_SUCCESS(status);
         }
     }
 
@@ -256,10 +263,14 @@ static bool getParentLocaleID(char *name, const char *origName, UResOpenType ope
         // if "name" has region but not script, did the original locale ID specify a script?
         // - if yes, replace the region with the script from the original locale ID
         // - if no, replace the region with the default script for that language and region
-        UErrorCode err = U_ZERO_ERROR;
+        UErrorCode origErr = U_ZERO_ERROR;
         CharString origNameLanguage;
         CharString origNameScript;
-        ulocimp_getSubtags(origName, &origNameLanguage, &origNameScript, nullptr, nullptr, nullptr, err);
+        ulocimp_getSubtags(origName.data(), &origNameLanguage, &origNameScript, nullptr, nullptr, nullptr, origErr);
+        if (origErr == U_MEMORY_ALLOCATION_ERROR) {
+            status = origErr;
+            return false;
+        }
         if (!origNameScript.isEmpty()) {
             workingLocale.append(language, err).append("_", err).append(origNameScript, err);
         } else {
@@ -282,9 +293,12 @@ static bool getParentLocaleID(char *name, const char *origName, UResOpenType ope
         return false;
     }
     if (U_SUCCESS(err) && !workingLocale.isEmpty()) {
-        uprv_strcpy(name, workingLocale.data());
+        name = std::move(workingLocale);
         return true;
     } else {
+        if (err == U_MEMORY_ALLOCATION_ERROR) {
+            status = err;
+        }
         return false;
     }
 }
@@ -294,8 +308,8 @@ static bool getParentLocaleID(char *name, const char *origName, UResOpenType ope
  *  Some code had assumed that locale IDs with '_' could not have a non-root parent.
  *  We may want a better way of doing this.
  */
-static UBool mayHaveParent(char *name) {
-    return (name[0] != 0 && uprv_strstr("nb nn",name) != nullptr);
+static UBool mayHaveParent(const CharString &name) {
+    return (!name.isEmpty() && uprv_strstr("nb nn", name.data()) != nullptr);
 }
 
 /**
@@ -661,21 +675,25 @@ getPoolEntry(const char *path, UErrorCode *status) {
 /* INTERNAL: */
 /*   CAUTION:  resbMutex must be locked when calling this function! */
 static UResourceDataEntry *
-findFirstExisting(const char* path, char* name, const char* defaultLocale, UResOpenType openType,
+findFirstExisting(const char* path, CharString& name, StringPiece defaultLocale, UResOpenType openType,
                   UBool *isRoot, UBool *foundParent, UBool *isDefault, UErrorCode* status) {
     UResourceDataEntry *r = nullptr;
     UBool hasRealData = false;
     *foundParent = true; /* we're starting with a fresh name */
-    char origName[ULOC_FULLNAME_CAPACITY];
-
-    uprv_strcpy(origName, name);
+    CharString origName(name, *status);
+    if (U_FAILURE(*status)) {
+        return nullptr;
+    }
     while(*foundParent && !hasRealData) {
-        r = init_entry(name, path, status);
+        r = init_entry(name.data(), path, status);
         /* Null pointer test */
         if (U_FAILURE(*status)) {
             return nullptr;
         }
-        *isDefault = static_cast<UBool>(uprv_strncmp(name, defaultLocale, uprv_strlen(name)) == 0);
+        *isDefault = static_cast<UBool>(
+            name.isEmpty() ||
+            (name.length() <= defaultLocale.length() &&
+             uprv_memcmp(name.data(), defaultLocale.data(), name.length()) == 0));
         hasRealData = static_cast<UBool>(r->fBogus == U_ZERO_ERROR);
         if(!hasRealData) {
             /* this entry is not real. We will discard it. */
@@ -688,21 +706,34 @@ findFirstExisting(const char* path, char* name, const char* defaultLocale, UResO
             r = nullptr;
             *status = U_USING_FALLBACK_WARNING;
         } else {
-            uprv_strcpy(name, r->fName); /* this is needed for supporting aliases */
+            name.clear().append(r->fName, *status); /* this is needed for supporting aliases */
+            if (U_FAILURE(*status)) {
+                r->fCountExisting--;
+                return nullptr;
+            }
         }
 
-        *isRoot = static_cast<UBool>(uprv_strcmp(name, kRootLocaleName) == 0);
+        *isRoot = static_cast<UBool>(name == kRootLocaleName);
 
         /*Fallback data stuff*/
         if (!hasRealData) {
-            *foundParent = getParentLocaleID(name, origName, openType);
+            *foundParent = getParentLocaleID(name, origName, openType, *status);
+            if (U_FAILURE(*status)) {
+                return nullptr;
+            }
         } else {
             // we've already found a real resource file; what we return to the caller is the parent
             // locale ID for inheritance, which should come from chopLocale(), not getParentLocaleID()
             *foundParent = chopLocale(name);
         }
-        if (*foundParent && *name == '\0') {
-            uprv_strcpy(name, "und");
+        if (*foundParent && name.isEmpty()) {
+            name.clear().append("und", *status);
+            if (U_FAILURE(*status)) {
+                if (r != nullptr) {
+                    r->fCountExisting--;
+                }
+                return nullptr;
+            }
         }
     }
     return r;
@@ -742,7 +773,7 @@ U_NAMESPACE_END
 
 static UBool  // returns U_SUCCESS(*status)
 loadParentsExceptRoot(UResourceDataEntry *&t1,
-                      char name[], int32_t nameCapacity,
+                      CharString &name,
                       UBool usingUSRData, char usrDataPath[], UErrorCode *status) {
     if (U_FAILURE(*status)) { return false; }
     UBool checkParent = true;
@@ -753,16 +784,19 @@ loadParentsExceptRoot(UResourceDataEntry *&t1,
             int32_t parentLocaleLen = 0;
             // No tracing: called during initial data loading
             const char16_t *parentLocaleName = res_getStringNoTrace(&(t1->fData), parentRes, &parentLocaleLen);
-            if(parentLocaleName != nullptr && 0 < parentLocaleLen && parentLocaleLen < nameCapacity) {
-                u_UCharsToChars(parentLocaleName, name, parentLocaleLen + 1);
-                if (uprv_strcmp(name, kRootLocaleName) == 0) {
+            if(parentLocaleName != nullptr && 0 < parentLocaleLen) {
+                name.clear().appendInvariantChars(parentLocaleName, parentLocaleLen, *status);
+                if (U_FAILURE(*status)) {
+                    return false;
+                }
+                if (name == kRootLocaleName) {
                     return true;
                 }
             }
         }
         // Insert regular parents.
         UErrorCode parentStatus = U_ZERO_ERROR;
-        UResourceDataEntry *t2 = init_entry(name, t1->fPath, &parentStatus);
+        UResourceDataEntry *t2 = init_entry(name.data(), t1->fPath, &parentStatus);
         if (U_FAILURE(parentStatus)) {
             *status = parentStatus;
             return false;
@@ -770,7 +804,7 @@ loadParentsExceptRoot(UResourceDataEntry *&t1,
         UResourceDataEntry *u2 = nullptr;
         UErrorCode usrStatus = U_ZERO_ERROR;
         if (usingUSRData) {  // This code inserts user override data into the inheritance chain.
-            u2 = init_entry(name, usrDataPath, &usrStatus);
+            u2 = init_entry(name.data(), usrDataPath, &usrStatus);
             // If we failed due to out-of-memory, report that to the caller and exit early.
             if (usrStatus == U_MEMORY_ALLOCATION_ERROR) {
                 *status = usrStatus;
@@ -820,7 +854,6 @@ static UResourceDataEntry *entryOpen(const char* path, const char* localeID,
     UBool hasChopped = true;
     UBool usingUSRData = U_USE_USRDATA && ( path == nullptr || uprv_strncmp(path,U_ICUDATA_NAME,8) == 0);
 
-    char name[ULOC_FULLNAME_CAPACITY];
     char usrDataPath[96];
 
     initCache(status);
@@ -829,8 +862,10 @@ static UResourceDataEntry *entryOpen(const char* path, const char* localeID,
         return nullptr;
     }
 
-    uprv_strncpy(name, localeID, sizeof(name) - 1);
-    name[sizeof(name) - 1] = 0;
+    CharString name(localeID, *status);
+    if (U_FAILURE(*status)) {
+        return nullptr;
+    }
 
     if ( usingUSRData ) {
         if ( path == nullptr ) {
@@ -846,11 +881,16 @@ static UResourceDataEntry *entryOpen(const char* path, const char* localeID,
  
     // Note: We need to query the default locale *before* locking resbMutex.
     const char *defaultLocale = uloc_getDefault();
+    const char *defaultLocaleAt = uprv_strchr(defaultLocale, '@');
+    int32_t defaultLocaleBaseLen = defaultLocaleAt != nullptr
+        ? static_cast<int32_t>(defaultLocaleAt - defaultLocale)
+        : static_cast<int32_t>(uprv_strlen(defaultLocale));
+    StringPiece defaultLocaleBase(defaultLocale, defaultLocaleBaseLen);
 
     Mutex lock(&resbMutex);    // Lock resbMutex until the end of this function.
 
     /* We're going to skip all the locales that do not have any data */
-    r = findFirstExisting(path, name, defaultLocale, openType, &isRoot, &hasChopped, &isDefault, &intStatus);
+    r = findFirstExisting(path, name, defaultLocaleBase, openType, &isRoot, &hasChopped, &isDefault, &intStatus);
 
     // If we failed due to out-of-memory, report the failure and exit early.
     if (intStatus == U_MEMORY_ALLOCATION_ERROR) {
@@ -880,7 +920,7 @@ static UResourceDataEntry *entryOpen(const char* path, const char* localeID,
             }
         }
         if ((hasChopped || mayHaveParent(name)) && !isRoot) {
-            if (!loadParentsExceptRoot(t1, name, UPRV_LENGTHOF(name), usingUSRData, usrDataPath, status)) {
+            if (!loadParentsExceptRoot(t1, name, usingUSRData, usrDataPath, status)) {
                 goto finish;
             }
         }
@@ -890,8 +930,13 @@ static UResourceDataEntry *entryOpen(const char* path, const char* localeID,
     /* if that is the case, we need to chain in the default locale   */
     if(r==nullptr && openType == URES_OPEN_LOCALE_DEFAULT_ROOT && !isDefault && !isRoot) {
         /* insert default locale */
-        uprv_strcpy(name, defaultLocale);
-        r = findFirstExisting(path, name, defaultLocale, openType, &isRoot, &hasChopped, &isDefault, &intStatus);
+        UErrorCode nameStatus = U_ZERO_ERROR;
+        name.clear().append(defaultLocaleBase, nameStatus);
+        if (U_FAILURE(nameStatus)) {
+            *status = nameStatus;
+            goto finish;
+        }
+        r = findFirstExisting(path, name, defaultLocaleBase, openType, &isRoot, &hasChopped, &isDefault, &intStatus);
         // If we failed due to out-of-memory, report the failure and exit early.
         if (intStatus == U_MEMORY_ALLOCATION_ERROR) {
             *status = intStatus;
@@ -904,7 +949,7 @@ static UResourceDataEntry *entryOpen(const char* path, const char* localeID,
             isDefault = true;
             // TODO: Why not if (usingUSRData) { ... } like in the non-default-locale code path?
             if ((hasChopped || mayHaveParent(name)) && !isRoot) {
-                if (!loadParentsExceptRoot(t1, name, UPRV_LENGTHOF(name), usingUSRData, usrDataPath, status)) {
+                if (!loadParentsExceptRoot(t1, name, usingUSRData, usrDataPath, status)) {
                     goto finish;
                 }
             }
@@ -914,8 +959,13 @@ static UResourceDataEntry *entryOpen(const char* path, const char* localeID,
     /* we could still have r == nullptr at this point - maybe even default locale is not */
     /* present */
     if(r == nullptr) {
-        uprv_strcpy(name, kRootLocaleName);
-        r = findFirstExisting(path, name, defaultLocale, openType, &isRoot, &hasChopped, &isDefault, &intStatus);
+        UErrorCode nameStatus = U_ZERO_ERROR;
+        name.clear().append(kRootLocaleName, nameStatus);
+        if (U_FAILURE(nameStatus)) {
+            *status = nameStatus;
+            goto finish;
+        }
+        r = findFirstExisting(path, name, defaultLocaleBase, openType, &isRoot, &hasChopped, &isDefault, &intStatus);
         // If we failed due to out-of-memory, report the failure and exit early.
         if (intStatus == U_MEMORY_ALLOCATION_ERROR) {
             *status = intStatus;
@@ -995,18 +1045,21 @@ entryOpenDirect(const char* path, const char* localeID, UErrorCode* status) {
     // unless it is marked with "nofallback".
     UResourceDataEntry *t1 = r;
     if(r != nullptr && uprv_strcmp(localeID, kRootLocaleName) != 0 &&  // not root
-            r->fParent == nullptr && !r->fData.noFallback &&
-            uprv_strlen(localeID) < ULOC_FULLNAME_CAPACITY) {
-        char name[ULOC_FULLNAME_CAPACITY];
-        uprv_strcpy(name, localeID);
-        if(!chopLocale(name) || uprv_strcmp(name, kRootLocaleName) == 0 ||
-                loadParentsExceptRoot(t1, name, UPRV_LENGTHOF(name), false, nullptr, status)) {
-            if(uprv_strcmp(t1->fName, kRootLocaleName) != 0 && t1->fParent == nullptr) {
-                insertRootBundle(t1, status);
-            }
-        }
+            r->fParent == nullptr && !r->fData.noFallback) {
+        CharString name(localeID, *status);
         if(U_FAILURE(*status)) {
+            r->fCountExisting--;
             r = nullptr;
+        } else {
+            if(!chopLocale(name) || name == kRootLocaleName ||
+                    loadParentsExceptRoot(t1, name, false, nullptr, status)) {
+                if(uprv_strcmp(t1->fName, kRootLocaleName) != 0 && t1->fParent == nullptr) {
+                    insertRootBundle(t1, status);
+                }
+            }
+            if(U_FAILURE(*status)) {
+                r = nullptr;
+            }
         }
     }
 
