@@ -342,7 +342,7 @@ class CalendarPanel extends Canvas {
     }
 
     // Important state variables
-    private Calendar[] fCalendar = new Calendar[4];
+    private final Calendar[] fCalendar = new Calendar[4];
     private Color[] fColor = new Color[4];
 
     private Locale fDisplayLocale;

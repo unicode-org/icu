@@ -262,5 +262,5 @@ class EasterRule implements DateRule {
     }
 
     private int daysAfterEaster;
-    private GregorianCalendar calendar = new GregorianCalendar();
+    private final GregorianCalendar calendar = new GregorianCalendar();
 }
