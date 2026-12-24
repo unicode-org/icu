@@ -946,8 +946,14 @@ public class DecimalFormatSymbols implements Cloneable, Serializable {
 
         CurrencyFormatInfo formatInfo = displayInfo.getFormatInfo(currency.getCurrencyCode());
         if (formatInfo != null) {
-            setMonetaryDecimalSeparatorString(formatInfo.monetaryDecimalSeparator);
-            setMonetaryGroupingSeparatorString(formatInfo.monetaryGroupingSeparator);
+            // An empty separator means that the currency does not have its own one,
+            // so the separator of the locale stays.
+            if (!formatInfo.monetaryDecimalSeparator.isEmpty()) {
+                setMonetaryDecimalSeparatorString(formatInfo.monetaryDecimalSeparator);
+            }
+            if (!formatInfo.monetaryGroupingSeparator.isEmpty()) {
+                setMonetaryGroupingSeparatorString(formatInfo.monetaryGroupingSeparator);
+            }
             currencyPattern = formatInfo.currencyPattern;
         } else {
             // TODO: At this point we should reset the pattern and the separators to the

@@ -73,6 +73,8 @@ public class NumberFormatterApiTest extends CoreTestFmwk {
     private static final Currency TWD = Currency.getInstance("TWD");
     private static final Currency TRY = Currency.getInstance("TRY");
     private static final Currency CNY = Currency.getInstance("CNY");
+    private static final Currency EUR = Currency.getInstance("EUR");
+    private static final Currency CVE = Currency.getInstance("CVE");
 
     @Test
     public void notationSimple() {
@@ -2633,6 +2635,45 @@ public class NumberFormatterApiTest extends CoreTestFmwk {
                 ULocale.forLanguageTag("tr-TR"),
                 5.43,
                 "5,4 Türk lirası");
+
+        // EUR has its own pattern in en-150 but no separators of its own.
+        assertFormatSingle(
+                "Currency pattern without currency separators (ICU-23640, Control)",
+                "currency/EUR",
+                "currency/EUR",
+                NumberFormatter.with().unit(EUR),
+                ULocale.forLanguageTag("en-150"),
+                12345.67,
+                "€12,345.67");
+
+        // en-DE inherits the pattern from en-150 and formats with its own separators.
+        assertFormatSingle(
+                "Currency pattern without currency separators (ICU-23640, Test)",
+                "currency/EUR",
+                "currency/EUR",
+                NumberFormatter.with().unit(EUR),
+                ULocale.forLanguageTag("en-DE"),
+                12345.67,
+                "€12.345,67");
+
+        assertFormatSingle(
+                "Currency pattern without currency separators (ICU-23640, Test Long Name)",
+                "currency/EUR unit-width-full-name",
+                "currency/EUR unit-width-full-name",
+                NumberFormatter.with().unit(EUR).unitWidth(UnitWidth.FULL_NAME),
+                ULocale.forLanguageTag("en-DE"),
+                12345.67,
+                "12.345,67 euros");
+
+        // CVE has its own decimal separator in pt-CV but no grouping separator of its own.
+        assertFormatSingle(
+                "Currency decimal separator without a currency grouping separator (ICU-23640)",
+                "currency/CVE unit-width-iso-code",
+                "currency/CVE unit-width-iso-code",
+                NumberFormatter.with().unit(CVE).unitWidth(UnitWidth.ISO_CODE),
+                ULocale.forLanguageTag("pt-CV"),
+                444444.55,
+                "444 444$55 CVE");
 
         assertFormatSingle(
                 "Currency spacing in suffix (ICU-20954)",

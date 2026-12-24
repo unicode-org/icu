@@ -189,6 +189,11 @@ So determining the resulting value will require:
 1) resolving "//ldml/numbers/defaultNumberingSystem" to, for example, "arab"
 2) looking up the value of "//ldml/numbers/symbols[@numberSystem="arab"]/decimal"
 
+The fallback value is split on whitespace into separate values, and quotes in it are not
+special. The one exception is a fallback of exactly two double quotes, which is one empty
+value:
+  fallback=""
+
 -----------------
 base_xpath=<path>
 -----------------

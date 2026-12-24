@@ -36,7 +36,11 @@ public class CurrencyData {
     public static final class CurrencyFormatInfo {
         public final String isoCode;
         public final String currencyPattern;
+
+        /** Empty if the currency does not have its own decimal separator. */
         public final String monetaryDecimalSeparator;
+
+        /** Empty if the currency does not have its own grouping separator. */
         public final String monetaryGroupingSeparator;
 
         public CurrencyFormatInfo(

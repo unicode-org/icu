@@ -331,6 +331,11 @@
 #
 # Due to the optional nature of the final sub-array in the bundle, it would be very hard to ever
 # add any more elements after it.
+#
+# The decimal and group values are empty when the currency does not have its own separators
+# (e.g. EUR in en_150 only has a pattern). ICU then keeps the separators of the locale it formats
+# in. Filling them in from this locale would give them to every child locale that inherits the
+# bundle, even one with other separators (e.g. en_DE).
 //ldml/numbers/currencies/currency[@type="(%W)"]/symbol
      ; /Currencies/$1 ; fallback=$1
 //ldml/numbers/currencies/currency[@type="(%W)"]/displayName
@@ -338,9 +343,9 @@
 //ldml/numbers/currencies/currency[@type="(%W)"]/pattern[@type="standard"]
      ; /Currencies/$1/<FORMAT> ; fallback=//ldml/numbers/currencyFormats[@numberSystem="%D"]/currencyFormatLength/currencyFormat[@type="standard"]/pattern[@type="standard"]
 //ldml/numbers/currencies/currency[@type="(%W)"]/decimal
-     ; /Currencies/$1/<FORMAT> ; fallback=//ldml/numbers/symbols[@numberSystem="%D"]/decimal
+     ; /Currencies/$1/<FORMAT> ; fallback=""
 //ldml/numbers/currencies/currency[@type="(%W)"]/group
-     ; /Currencies/$1/<FORMAT> ; fallback=//ldml/numbers/symbols[@numberSystem="%D"]/group
+     ; /Currencies/$1/<FORMAT> ; fallback=""
 # ----
 
 //ldml/numbers/currencyFormats[@numberSystem="%D"]/currencySpacing/(%W)/(%W)  ; /currencySpacing/$1/$2

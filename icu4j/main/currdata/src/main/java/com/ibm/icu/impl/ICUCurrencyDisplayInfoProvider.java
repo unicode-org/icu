@@ -440,8 +440,8 @@ public class ICUCurrencyDisplayInfoProvider implements CurrencyDisplayInfoProvid
              *          "pesseta espanyola",  => display name
              *          {
              *              "¤ #,##0.00",     => currency-specific pattern
-             *              ",",              => currency-specific grouping separator
-             *              ".",              => currency-specific decimal separator
+             *              ",",              => currency-specific decimal separator, or empty
+             *              ".",              => currency-specific grouping separator, or empty
              *          }
              *      }
              *      ...
