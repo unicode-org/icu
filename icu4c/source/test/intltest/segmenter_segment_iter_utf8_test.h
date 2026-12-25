@@ -32,6 +32,7 @@ public:
     void testPreDecrementOpModifiesOriginal();
     void testPostDecrementOp();
     void testPostDecrementOpCopiesOriginal();
+    void testFind();
 
 private:
     // Test parameters, from the test framework and test invocation.

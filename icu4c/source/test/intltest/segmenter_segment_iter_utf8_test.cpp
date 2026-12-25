@@ -40,6 +40,7 @@ void SegmentIterUtf8Test::runIndexedTest( int32_t index, UBool exec, const char*
     TESTCASE_AUTO(testPreDecrementOpModifiesOriginal);
     TESTCASE_AUTO(testPostDecrementOp);
     TESTCASE_AUTO(testPostDecrementOpCopiesOriginal);
+    TESTCASE_AUTO(testFind);
 
     TESTCASE_AUTO_END;
 }
@@ -677,6 +678,24 @@ void SegmentIterUtf8Test::testPostDecrementOpCopiesOriginal() {
         "initialSegmentIterCopy[2] * substr",
         expInitialSubstr,
         std::string((*initialSegmentIterCopy).getSubstr()).c_str());
+}
+
+void SegmentIterUtf8Test::testFind() {
+    IcuTestErrorCode errorCode(*this, "testFind");
+
+    icu::segmenter::LocalizedSegmenter<std::string_view> enWordSegmenter =
+        icu::segmenter::LocalizedSegmenterBuilder<std::string_view>()
+            .setLocale(Locale::getEnglish())
+            .setSegmentationType(icu::segmenter::SegmentationType::WORD)
+            .build(errorCode);
+    
+    std::string_view source1 = "The quick brown fox jumped over the lazy dog.";
+
+    // Create new Segments for source1
+    auto segments1 = enWordSegmenter.segment(source1, errorCode);
+
+    assertTrue("Segments::find(-1)", *segments1->end() == *segments1->find(-1));
+    assertTrue("Segments::find(size+1)", *segments1->end() == *segments1->find(source1.size() + 1));
 }
 
 #endif /* #if !UCONFIG_NO_BREAK_ITERATION */

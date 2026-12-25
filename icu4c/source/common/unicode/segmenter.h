@@ -97,6 +97,17 @@ public:
         return s;
     }
 
+    bool operator==(const Segment &other) const {
+        return start_ == other.start_
+            && limit_ == other.limit_
+            && ruleStatus_ == other.ruleStatus_
+            && source_ == other.source_;
+    }
+
+    bool operator!=(const Segment &other) const {
+        return !(*this == other);
+    }
+
 private:
     const int32_t start_;
     const int32_t limit_;
@@ -196,6 +207,22 @@ public:
     SegmentIterator<T> end() {
         return segmentsFrom(this->source_.length());
     }
+
+    SegmentIterator<T> find(int32_t i) {
+        if (i < 0 || i >= static_cast<int32_t>(source_.length())) {
+            return end();
+        }
+
+        UErrorCode errorCode = U_ZERO_ERROR;
+        Segment s = segmentAt(i, errorCode);
+
+        if (!U_SUCCESS(errorCode)) {
+            return end();
+        }
+
+        return segmentsFrom(s.getStart());
+    }
+
 
 private:
 
