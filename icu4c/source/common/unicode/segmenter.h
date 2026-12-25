@@ -272,7 +272,7 @@ class Boundaries {
             setSourceStringInBreakIter(breakIterPrototype_, source_, errorCode);
         }
 
-        bool isBoundary(int32_t i) const {
+        bool contains(int32_t i) const {
             std::unique_ptr<BreakIterator> breakIter(breakIterPrototype_->clone());
             return breakIter->isBoundary(i);
         }
@@ -289,7 +289,7 @@ class Boundaries {
         }
 
         BoundaryIterator<T> lower_bound(int32_t i) {
-            if (isBoundary(i)) {
+            if (contains(i)) {
                 return getBoundaryIterator(i - 1, false, BoundaryIterDirection::FORWARDS);
             } else {
                 return upper_bound(i);

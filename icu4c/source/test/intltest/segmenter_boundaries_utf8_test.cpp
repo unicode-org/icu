@@ -63,7 +63,7 @@ void BoundariesUtf8Test::testHelloWorld() {
 
     errorCode.errIfFailureAndReset();
 
-    assertTrue("Index 0 is boundary", boundaries->isBoundary(0));
+    assertTrue("Index 0 is boundary", boundaries->contains(0));
 }
 
 
@@ -76,19 +76,19 @@ void BoundariesUtf8Test::testMoveConstructor() {
     errorCode.errIfFailureAndReset();
     auto boundaries1 = segmenter1.boundaries("Kühlschränke kühlen Getränke", errorCode);
     errorCode.errIfFailureAndReset();
-    assertTrue( "Index 0  is a boundary",     boundaries1->isBoundary(0));
-    assertFalse("Index 1  is not a boundary", boundaries1->isBoundary(1));
-    assertFalse("Index 3  is not a boundary", boundaries1->isBoundary(3));
-    assertTrue( "Index 14 is a boundary",     boundaries1->isBoundary(14));
+    assertTrue( "Index 0  is a boundary",     boundaries1->contains(0));
+    assertFalse("Index 1  is not a boundary", boundaries1->contains(1));
+    assertFalse("Index 3  is not a boundary", boundaries1->contains(3));
+    assertTrue( "Index 14 is a boundary",     boundaries1->contains(14));
 
     auto segmenter2(std::move(segmenter1));
 
     auto boundaries2 = segmenter2.boundaries("Kühlschränke kühlen Getränke", errorCode);
     errorCode.errIfFailureAndReset();
-    assertTrue( "Index 0  is a boundary",     boundaries2->isBoundary(0));
-    assertFalse("Index 1  is not a boundary", boundaries2->isBoundary(1));
-    assertFalse("Index 3  is not a boundary", boundaries2->isBoundary(3));
-    assertTrue( "Index 14 is a boundary",     boundaries2->isBoundary(14));
+    assertTrue( "Index 0  is a boundary",     boundaries2->contains(0));
+    assertFalse("Index 1  is not a boundary", boundaries2->contains(1));
+    assertFalse("Index 3  is not a boundary", boundaries2->contains(3));
+    assertTrue( "Index 14 is a boundary",     boundaries2->contains(14));
 }
 
 void BoundariesUtf8Test::testMoveAssignment() {
@@ -100,10 +100,10 @@ void BoundariesUtf8Test::testMoveAssignment() {
     errorCode.errIfFailureAndReset();
     auto boundaries1 = segmenter1.boundaries("Kühlschränke kühlen Getränke", errorCode);
     errorCode.errIfFailureAndReset();
-    assertTrue( "Index 0  is a boundary",     boundaries1->isBoundary(0));
-    assertFalse("Index 1  is not a boundary", boundaries1->isBoundary(1));
-    assertFalse("Index 3  is not a boundary", boundaries1->isBoundary(3));
-    assertTrue( "Index 14 is a boundary",     boundaries1->isBoundary(14));
+    assertTrue( "Index 0  is a boundary",     boundaries1->contains(0));
+    assertFalse("Index 1  is not a boundary", boundaries1->contains(1));
+    assertFalse("Index 3  is not a boundary", boundaries1->contains(3));
+    assertTrue( "Index 14 is a boundary",     boundaries1->contains(14));
 
     icu::segmenter::RuleBasedSegmenterBuilder<std::string_view> builder2;
     builder2.setRules("[a-z]+;");
@@ -111,18 +111,18 @@ void BoundariesUtf8Test::testMoveAssignment() {
     errorCode.errIfFailureAndReset();
     auto boundaries2 = segmenter2.boundaries("Kühlschränke kühlen Getränke", errorCode);
     errorCode.errIfFailureAndReset();
-    assertTrue("Index 0  is a boundary", boundaries2->isBoundary(0));
-    assertTrue("Index 1  is a boundary", boundaries2->isBoundary(1));
-    assertTrue("Index 3  is a boundary", boundaries2->isBoundary(3));
-    assertTrue("Index 14 is a boundary", boundaries2->isBoundary(14));
+    assertTrue("Index 0  is a boundary", boundaries2->contains(0));
+    assertTrue("Index 1  is a boundary", boundaries2->contains(1));
+    assertTrue("Index 3  is a boundary", boundaries2->contains(3));
+    assertTrue("Index 14 is a boundary", boundaries2->contains(14));
 
     segmenter2 = std::move(segmenter1);
     boundaries2 = segmenter2.boundaries("Kühlschränke kühlen Getränke", errorCode);
     errorCode.errIfFailureAndReset();
-    assertTrue( "Index 0  is a boundary",     boundaries2->isBoundary(0));
-    assertFalse("Index 1  is not a boundary", boundaries2->isBoundary(1));
-    assertFalse("Index 3  is not a boundary", boundaries2->isBoundary(3));
-    assertTrue( "Index 14 is a boundary",     boundaries2->isBoundary(14));
+    assertTrue( "Index 0  is a boundary",     boundaries2->contains(0));
+    assertFalse("Index 1  is not a boundary", boundaries2->contains(1));
+    assertFalse("Index 3  is not a boundary", boundaries2->contains(3));
+    assertTrue( "Index 14 is a boundary",     boundaries2->contains(14));
 }
 
 void BoundariesUtf8Test::testIsBoundary() {
@@ -160,13 +160,13 @@ void BoundariesUtf8Test::testIsBoundary() {
             UnicodeString desc("Detected ");
             desc.append(i);
             desc.append(" as boundary");
-            assertTrue(desc, boundaries1->isBoundary(i));
+            assertTrue(desc, boundaries1->contains(i));
         }
         else {
             UnicodeString desc("Detected ");
             desc.append(i);
             desc.append(" as not a boundary");
-            assertFalse(desc, boundaries1->isBoundary(i));
+            assertFalse(desc, boundaries1->contains(i));
         }
     }
 }
