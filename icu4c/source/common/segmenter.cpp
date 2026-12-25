@@ -19,7 +19,7 @@ namespace segmenter {
 // ---------------------------------------------
 
 template<>
-std::unique_ptr<Segments<std::u16string_view>> Segmenter<std::u16string_view>::segment(std::u16string_view /*s*/, UErrorCode &errorCode) {
+std::unique_ptr<Segments<std::u16string_view>> Segmenter<std::u16string_view>::segment(std::u16string_view /*s*/, UErrorCode &errorCode) const {
     if (U_SUCCESS(errorCode)) {
         errorCode = U_UNSUPPORTED_ERROR;
     }
@@ -27,7 +27,7 @@ std::unique_ptr<Segments<std::u16string_view>> Segmenter<std::u16string_view>::s
 }
 
 template<>
-std::unique_ptr<Segments<std::string_view>> Segmenter<std::string_view>::segment(std::string_view /*s*/, UErrorCode &errorCode) {
+std::unique_ptr<Segments<std::string_view>> Segmenter<std::string_view>::segment(std::string_view /*s*/, UErrorCode &errorCode) const {
     if (U_SUCCESS(errorCode)) {
         errorCode = U_UNSUPPORTED_ERROR;
     }
@@ -35,7 +35,7 @@ std::unique_ptr<Segments<std::string_view>> Segmenter<std::string_view>::segment
 }
 
 template<>
-std::unique_ptr<Boundaries<std::u16string_view>> Segmenter<std::u16string_view>::boundaries(std::u16string_view /*s*/, UErrorCode &errorCode) {
+std::unique_ptr<Boundaries<std::u16string_view>> Segmenter<std::u16string_view>::boundaries(std::u16string_view /*s*/, UErrorCode &errorCode) const {
     if (U_SUCCESS(errorCode)) {
         errorCode = U_UNSUPPORTED_ERROR;
     }
@@ -43,7 +43,7 @@ std::unique_ptr<Boundaries<std::u16string_view>> Segmenter<std::u16string_view>:
 }
 
 template<>
-std::unique_ptr<Boundaries<std::string_view>> Segmenter<std::string_view>::boundaries(std::string_view /*s*/, UErrorCode &errorCode) {
+std::unique_ptr<Boundaries<std::string_view>> Segmenter<std::string_view>::boundaries(std::string_view /*s*/, UErrorCode &errorCode) const {
     if (U_SUCCESS(errorCode)) {
         errorCode = U_UNSUPPORTED_ERROR;
     }

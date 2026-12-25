@@ -51,11 +51,11 @@ public:
         return *this;
     }
 
-    std::unique_ptr<Segments<T>> segment(T s, UErrorCode & errorCode) override {
+    std::unique_ptr<Segments<T>> segment(T s, UErrorCode & errorCode) const override {
         return std::make_unique<Segments<T>>(*breakIterPrototype_, s, errorCode);
     }
 
-    std::unique_ptr<Boundaries<T>> boundaries(T s, UErrorCode & errorCode) override {
+    std::unique_ptr<Boundaries<T>> boundaries(T s, UErrorCode & errorCode) const override {
         return std::make_unique<Boundaries<T>>(*breakIterPrototype_, s, errorCode);
     }
 

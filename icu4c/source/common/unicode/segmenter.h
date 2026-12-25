@@ -193,22 +193,22 @@ public:
         return s;
     }
 
-    SegmentIterator<T> segmentsFrom(int32_t i) {
+    SegmentIterator<T> segmentsFrom(int32_t i) const {
         auto breakIter = std::unique_ptr<BreakIterator>(breakIterPrototype_->clone());
         SegmentIterator<T> segIter(std::move(breakIter), i, source_);
 
         return segIter;
     }
 
-    SegmentIterator<T> begin() {
+    SegmentIterator<T> begin() const {
         return segmentsFrom(0);
     }
 
-    SegmentIterator<T> end() {
+    SegmentIterator<T> end() const {
         return segmentsFrom(this->source_.length());
     }
 
-    SegmentIterator<T> find(int32_t i) {
+    SegmentIterator<T> find(int32_t i) const {
         if (i < 0 || i >= static_cast<int32_t>(source_.length())) {
             return end();
         }
@@ -305,17 +305,17 @@ class Boundaries {
         }
 
         // TODO: (before API proposal) do we need T for boundaries?
-        BoundaryIterator<T> upper_bound(int32_t i) {
+        BoundaryIterator<T> upper_bound(int32_t i) const {
             return getBoundaryIterator(i, false, BoundaryIterDirection::FORWARDS);
         }
 
         // Q: keep this API to match the Java API functionality? or not needed?
         // Note: lower_bound doesn't start where backFrom starts from
-        BoundaryIterator<T> boundariesBackFrom(int32_t i) {
+        BoundaryIterator<T> boundariesBackFrom(int32_t i) const {
             return getBoundaryIterator(i, false, BoundaryIterDirection::BACKWARDS);
         }
 
-        BoundaryIterator<T> lower_bound(int32_t i) {
+        BoundaryIterator<T> lower_bound(int32_t i) const {
             if (contains(i)) {
                 return getBoundaryIterator(i - 1, false, BoundaryIterDirection::FORWARDS);
             } else {
@@ -323,18 +323,18 @@ class Boundaries {
             }
         }
 
-        BoundaryIterator<T> begin() {
+        BoundaryIterator<T> begin() const {
             return upper_bound(-1);
         }
 
-        BoundaryIterator<T> end() {
+        BoundaryIterator<T> end() const {
             return getBoundaryIterator(BreakIterator::DONE, true, BoundaryIterDirection::FORWARDS);
         }
 
     private:
 
         // TODO: (before API proposal) do we need T for boundaries?
-        BoundaryIterator<T> getBoundaryIterator(int32_t i, bool isDone, BoundaryIterDirection direction) {
+        BoundaryIterator<T> getBoundaryIterator(int32_t i, bool isDone, BoundaryIterDirection direction) const {
             auto breakIter = std::unique_ptr<BreakIterator>(breakIterPrototype_->clone());
             BoundaryIterator<T> boundsIter(std::move(breakIter), i, source_, isDone, direction);
 
@@ -406,9 +406,9 @@ public:
     // Note: need to return a pointer,
     // so that we don't just return a copy of the
     // base class *slice* of the implementation.
-    virtual std::unique_ptr<Segments<T>> segment(T s, UErrorCode &errorCode);
+    virtual std::unique_ptr<Segments<T>> segment(T s, UErrorCode &errorCode) const;
 
-    virtual std::unique_ptr<Boundaries<T>> boundaries(T s, UErrorCode &errorCode);
+    virtual std::unique_ptr<Boundaries<T>> boundaries(T s, UErrorCode &errorCode) const;
 protected:
     Segmenter() {}
     
