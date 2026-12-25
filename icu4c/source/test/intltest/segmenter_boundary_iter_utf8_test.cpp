@@ -10,6 +10,8 @@
 #include "unicode/segmenter_boundary_iter.h"
 #include "unicode/segmenter_localized.h"
 
+#include <set>
+
 //---------------------------------------------
 //
 // runIndexedTest
@@ -34,6 +36,7 @@ void BoundaryIterUtf8Test::runIndexedTest( int32_t index, UBool exec, const char
     TESTCASE_AUTO(testPreDecrementOpModifiesOriginal);
     TESTCASE_AUTO(testPostDecrementOp);
     TESTCASE_AUTO(testPostDecrementOpCopiesOriginal);
+    TESTCASE_AUTO(testUpperBound);
 
     TESTCASE_AUTO_END;
 }
@@ -118,7 +121,7 @@ void BoundaryIterUtf8Test::testBoundariesAfter() {
     for (const auto& cas : cases) {
         std::vector<int32_t> act;
         int32_t count = 0;
-        for (auto boundaryIter = boundaries1->boundariesAfter(cas.startIdx); boundaryIter != boundaries1->end() && count < TAKE_LIMIT; ++boundaryIter) {
+        for (auto boundaryIter = boundaries1->upper_bound(cas.startIdx); boundaryIter != boundaries1->end() && count < TAKE_LIMIT; ++boundaryIter) {
             act.push_back(*boundaryIter);
             ++count;
         }
@@ -282,7 +285,7 @@ void BoundaryIterUtf8Test::testPreDecrementOp() {
 
     // Create new Segments for source1
     auto boundaries1 = enWordSegmenter.boundaries(source1, errorCode);
-    auto boundaryIter = boundaries1->boundariesAfter(3);
+    auto boundaryIter = boundaries1->upper_bound(3);
 
     auto expInitial = 4;
     assertEquals("boundaryIter[2]", expInitial, (*boundaryIter));
@@ -307,7 +310,7 @@ void BoundaryIterUtf8Test::testPreDecrementOpModifiesOriginal() {
 
     // Create new Segments for source1
     auto boundaries1 = enWordSegmenter.boundaries(source1, errorCode);
-    auto boundaryIter = boundaries1->boundariesAfter(3);
+    auto boundaryIter = boundaries1->upper_bound(3);
 
     auto expInitial = 4;
     assertEquals("boundaryIter[2]", expInitial, (*boundaryIter));
@@ -331,7 +334,7 @@ void BoundaryIterUtf8Test::testPostDecrementOp() {
 
     // Create new Segments for source1
     auto boundaries1 = enWordSegmenter.boundaries(source1, errorCode);
-    auto boundaryIter = boundaries1->boundariesAfter(3);
+    auto boundaryIter = boundaries1->upper_bound(3);
 
     assertEquals("boundaryIter[2]", 4, (*boundaryIter));
     boundaryIter--;  // post-decrement
@@ -355,7 +358,7 @@ void BoundaryIterUtf8Test::testPostDecrementOpCopiesOriginal() {
 
     // Create new Segments for source1
     auto boundaries1 = enWordSegmenter.boundaries(source1, errorCode);
-    auto boundaryIter = boundaries1->boundariesAfter(3);
+    auto boundaryIter = boundaries1->upper_bound(3);
 
     auto expInitial = 4;
     assertEquals("boundaryIter[2]", expInitial, (*boundaryIter));
@@ -364,6 +367,31 @@ void BoundaryIterUtf8Test::testPostDecrementOpCopiesOriginal() {
     auto expPrevSubstr = 3;
     assertEquals("boundaryIter[1]", expPrevSubstr, prevSegment);
     assertEquals("initialboundaryIterCopy[2]", expInitial, (*initialboundaryIterCopy));
+}
+
+void BoundaryIterUtf8Test::testUpperBound() {
+    IcuTestErrorCode errorCode(*this, "testPostDecrementOpCopiesOriginal");
+
+    icu::segmenter::LocalizedSegmenter<std::string_view> enWordSegmenter =
+        icu::segmenter::LocalizedSegmenterBuilder<std::string_view>()
+            .setLocale(Locale::getEnglish())
+            .setSegmentationType(icu::segmenter::SegmentationType::WORD)
+            .build(errorCode);
+    
+    std::string_view source1 = "The quick brown fox jumped over the lazy dog.";
+
+    // Create new Segments for source1
+    auto boundaries1 = enWordSegmenter.boundaries(source1, errorCode);
+
+    std::set<int32_t> exp = {0, 3, 4, 9, 10, 15, 16, 19, 20, 26, 27, 31, 32, 35, 36, 40, 41, 44, 45};
+
+    int32_t start = (*exp.begin()) - 1;
+    int32_t end = (*exp.rbegin()) - 1;  // don't want to compare *(Iterator::end())
+
+    for (int32_t i = start; i <= end; i++) {
+        std::string msg = "test Boundaries::upper_bound(" + std::to_string(i) + ")";
+        assertEquals(msg.c_str(), *exp.upper_bound(i), *boundaries1->upper_bound(i));
+    }
 }
 
 #endif /* #if !UCONFIG_NO_BREAK_ITERATION */

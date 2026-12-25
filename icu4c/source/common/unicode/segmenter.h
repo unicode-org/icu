@@ -278,7 +278,7 @@ class Boundaries {
         }
 
         // TODO: (before API proposal) do we need T for boundaries?
-        BoundaryIterator<T> boundariesAfter(int32_t i) {
+        BoundaryIterator<T> upper_bound(int32_t i) {
             return getBoundaryIterator(i, false, BoundaryIterDirection::FORWARDS);
         }
 
@@ -287,7 +287,7 @@ class Boundaries {
         }
 
         BoundaryIterator<T> begin() {
-            return boundariesAfter(-1);
+            return upper_bound(-1);
         }
 
         BoundaryIterator<T> end() {

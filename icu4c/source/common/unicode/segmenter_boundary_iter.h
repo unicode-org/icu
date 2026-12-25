@@ -133,7 +133,11 @@ public:
     }
 
     // TODO: (can wait until TC discussion) in new API, should we return int32_t or int64_t boundaries?
-    int32_t operator*() const {    
+    int32_t operator*() const {
+        if (isDone_) {
+            return -1;
+        }
+
         return currIdx_;
     }
 

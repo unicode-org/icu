@@ -27,6 +27,7 @@ public:
     void testPreDecrementOpModifiesOriginal();
     void testPostDecrementOp();
     void testPostDecrementOpCopiesOriginal();
+    void testUpperBound();
 
 private:
     // Test parameters, from the test framework and test invocation.
