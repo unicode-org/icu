@@ -72,6 +72,12 @@ U_NAMESPACE_USE
 
 /* definitions */
 
+/* True if [offset, offset+count) lies within [0, total), overflow-safe. */
+static UBool
+swapSectionIsValid(int64_t offset, int64_t count, int64_t total) {
+    return offset >= 0 && count >= 0 && offset <= total && count <= total - offset;
+}
+
 /* Unicode property (value) aliases data swapping --------------------------- */
 
 static int32_t U_CALLCONV
@@ -119,6 +125,12 @@ upname_swap(const UDataSwapper *ds,
 
     const int32_t *inIndexes=reinterpret_cast<const int32_t *>(inBytes);
     int32_t totalSize=udata_readInt32(ds, inIndexes[PropNameData::IX_TOTAL_SIZE]);
+    if(totalSize<32) {
+        udata_printError(ds, "upname_swap(): invalid total size %d for pnames.icu\n",
+                         static_cast<int>(totalSize));
+        *pErrorCode=U_INVALID_FORMAT_ERROR;
+        return 0;
+    }
     if(length>=0) {
         if(length<totalSize) {
             udata_printError(ds, "upname_swap(): too few bytes (%d after header, should be %d) "
@@ -130,6 +142,16 @@ upname_swap(const UDataSwapper *ds,
 
         int32_t numBytesIndexesAndValueMaps=
             udata_readInt32(ds, inIndexes[PropNameData::IX_BYTE_TRIES_OFFSET]);
+        if(numBytesIndexesAndValueMaps<32 ||
+           numBytesIndexesAndValueMaps>totalSize ||
+           (numBytesIndexesAndValueMaps&3)!=0) {
+            udata_printError(ds, "upname_swap(): invalid byte tries offset %d "
+                             "(total size %d) for pnames.icu\n",
+                             static_cast<int>(numBytesIndexesAndValueMaps),
+                             static_cast<int>(totalSize));
+            *pErrorCode=U_INVALID_FORMAT_ERROR;
+            return 0;
+        }
 
         // Swap the indexes[] and the valueMaps[].
         ds->swapArray32(ds, inBytes, numBytesIndexesAndValueMaps, outBytes, pErrorCode);
@@ -139,6 +161,10 @@ upname_swap(const UDataSwapper *ds,
             uprv_memcpy(outBytes+numBytesIndexesAndValueMaps,
                         inBytes+numBytesIndexesAndValueMaps,
                         totalSize-numBytesIndexesAndValueMaps);
+        }
+
+        if(U_FAILURE(*pErrorCode)) {
+            return 0;
         }
 
         // We need not swap anything else:
@@ -224,7 +250,45 @@ uprops_swap(const UDataSwapper *ds,
          */
         for(i=UPROPS_DATA_TOP_INDEX; i>0 && (dataTop=dataIndexes[i])==0; --i) {}
 
-        if((length-headerSize)<(4*dataTop)) {
+        {
+            /* Section indexes are 32-bit unit offsets, in file order. */
+            static const int32_t sectionIndexes[]={
+                UPROPS_INDEX_COUNT,
+                UPROPS_PROPS32_INDEX,
+                UPROPS_EXCEPTIONS_TOP_INDEX,
+                UPROPS_ADDITIONAL_TRIE_INDEX,
+                UPROPS_ADDITIONAL_VECTORS_INDEX,
+                UPROPS_SCRIPT_EXTENSIONS_INDEX,
+                UPROPS_BLOCK_TRIE_INDEX
+            };
+            int32_t prev=UPROPS_INDEX_COUNT;
+            UBool valid=dataTop>=UPROPS_INDEX_COUNT;
+            for(i=1; valid && i<static_cast<int32_t>(sizeof(sectionIndexes)/sizeof(sectionIndexes[0])); ++i) {
+                int32_t offset=dataIndexes[sectionIndexes[i]];
+                /* Only the block trie may be absent (0); the other
+                 * sections are swapped unconditionally below. */
+                if(sectionIndexes[i]==UPROPS_BLOCK_TRIE_INDEX && offset==0) {
+                    continue;
+                }
+                if(offset<prev || offset>dataTop) {
+                    valid=false;
+                } else {
+                    prev=offset;
+                }
+            }
+            if(valid && (dataIndexes[UPROPS_RESERVED_INDEX_8]<prev ||
+                         dataIndexes[UPROPS_RESERVED_INDEX_8]>dataTop)) {
+                valid=false;
+            }
+            if(!valid) {
+                udata_printError(ds, "uprops_swap(): invalid section index "
+                                 "for a Unicode properties file\n");
+                *pErrorCode=U_INVALID_FORMAT_ERROR;
+                return 0;
+            }
+        }
+
+        if(dataTop<0 || (length-headerSize)<(4*static_cast<int64_t>(dataTop))) {
             udata_printError(ds, "uprops_swap(): too few bytes (%d after header) for a Unicode properties file\n",
                              length-headerSize);
             *pErrorCode=U_INDEX_OUTOFBOUNDS_ERROR;
@@ -296,7 +360,10 @@ uprops_swap(const UDataSwapper *ds,
         // SCX const uint16_t scriptExtensions[2*(i7-i6)];
         ds->swapArray16(ds,
             inData32+dataIndexes[UPROPS_SCRIPT_EXTENSIONS_INDEX],
-            4*(dataIndexes[UPROPS_BLOCK_TRIE_INDEX]-dataIndexes[UPROPS_SCRIPT_EXTENSIONS_INDEX]),
+            4*((dataIndexes[UPROPS_BLOCK_TRIE_INDEX]!=0 ?
+                    dataIndexes[UPROPS_BLOCK_TRIE_INDEX] :
+                    dataIndexes[UPROPS_RESERVED_INDEX_8])-
+               dataIndexes[UPROPS_SCRIPT_EXTENSIONS_INDEX]),
             outData32+dataIndexes[UPROPS_SCRIPT_EXTENSIONS_INDEX],
             pErrorCode);
 
@@ -304,9 +371,12 @@ uprops_swap(const UDataSwapper *ds,
         int32_t partOffset = dataIndexes[UPROPS_BLOCK_TRIE_INDEX];
         int32_t nextOffset = dataIndexes[UPROPS_RESERVED_INDEX_8];
         int32_t partLength = 4 * (nextOffset - partOffset);
-        if (partLength >= 0) {
+        if (partOffset > 0 && partLength > 0) {
             utrie_swapAnyVersion(ds, inData32 + partOffset, partLength,
                                  outData32 + partOffset, pErrorCode);
+        }
+        if(U_FAILURE(*pErrorCode)) {
+            return 0;
         }
     }
 
@@ -387,6 +457,20 @@ ucase_swap(const UDataSwapper *ds,
             return 0;
         }
 
+        if(size<16*4 || indexes[UCASE_IX_INDEX_TOP]<16 ||
+           !swapSectionIsValid(0, static_cast<int64_t>(indexes[UCASE_IX_INDEX_TOP])*4, size) ||
+           !swapSectionIsValid(static_cast<int64_t>(indexes[UCASE_IX_INDEX_TOP])*4,
+                               indexes[UCASE_IX_TRIE_SIZE], size) ||
+           !swapSectionIsValid(static_cast<int64_t>(indexes[UCASE_IX_INDEX_TOP])*4+
+                                   indexes[UCASE_IX_TRIE_SIZE],
+                               (static_cast<int64_t>(indexes[UCASE_IX_EXC_LENGTH])+
+                                indexes[UCASE_IX_UNFOLD_LENGTH])*2, size)) {
+            udata_printError(ds, "ucase_swap(): invalid section size "
+                             "for case mapping data\n");
+            *pErrorCode=U_INVALID_FORMAT_ERROR;
+            return 0;
+        }
+
         /* copy the data for inaccessible bytes */
         if(inBytes!=outBytes) {
             uprv_memcpy(outBytes, inBytes, size);
@@ -410,6 +494,9 @@ ucase_swap(const UDataSwapper *ds,
         offset+=count;
 
         U_ASSERT(offset==size);
+        if(U_FAILURE(*pErrorCode)) {
+            return 0;
+        }
     }
 
     return headerSize+size;
@@ -489,6 +576,39 @@ ubidi_swap(const UDataSwapper *ds,
             return 0;
         }
 
+        {
+            int64_t pos=static_cast<int64_t>(indexes[UBIDI_IX_INDEX_TOP])*4;
+            UBool valid=size>=16*4 && indexes[UBIDI_IX_INDEX_TOP]>=16 &&
+                swapSectionIsValid(0, pos, size) &&
+                swapSectionIsValid(pos, indexes[UBIDI_IX_TRIE_SIZE], size);
+            if(valid) {
+                pos+=indexes[UBIDI_IX_TRIE_SIZE];
+                valid=swapSectionIsValid(pos,
+                        static_cast<int64_t>(indexes[UBIDI_IX_MIRROR_LENGTH])*4, size);
+            }
+            if(valid) {
+                pos+=static_cast<int64_t>(indexes[UBIDI_IX_MIRROR_LENGTH])*4;
+                valid=indexes[UBIDI_IX_JG_LIMIT]>=indexes[UBIDI_IX_JG_START] &&
+                    swapSectionIsValid(pos,
+                        static_cast<int64_t>(indexes[UBIDI_IX_JG_LIMIT])-
+                            indexes[UBIDI_IX_JG_START], size);
+            }
+            if(valid) {
+                pos+=static_cast<int64_t>(indexes[UBIDI_IX_JG_LIMIT])-
+                    indexes[UBIDI_IX_JG_START];
+                valid=indexes[UBIDI_IX_JG_LIMIT2]>=indexes[UBIDI_IX_JG_START2] &&
+                    swapSectionIsValid(pos,
+                        static_cast<int64_t>(indexes[UBIDI_IX_JG_LIMIT2])-
+                            indexes[UBIDI_IX_JG_START2], size);
+            }
+            if(!valid) {
+                udata_printError(ds, "ubidi_swap(): invalid section size "
+                                 "for bidi/shaping data\n");
+                *pErrorCode=U_INVALID_FORMAT_ERROR;
+                return 0;
+            }
+        }
+
         /* copy the data for inaccessible bytes */
         if(inBytes!=outBytes) {
             uprv_memcpy(outBytes, inBytes, size);
@@ -518,6 +638,9 @@ ubidi_swap(const UDataSwapper *ds,
         offset+=count;
 
         U_ASSERT(offset==size);
+        if(U_FAILURE(*pErrorCode)) {
+            return 0;
+        }
     }
 
     return headerSize+size;
@@ -586,14 +709,28 @@ unorm_swap(const UDataSwapper *ds,
     }
 
     /* calculate the total length of the data */
-    size=
-        32*4+ /* size of indexes[] */
-        indexes[_NORM_INDEX_TRIE_SIZE]+
-        indexes[_NORM_INDEX_UCHAR_COUNT]*2+
-        indexes[_NORM_INDEX_COMBINE_DATA_COUNT]*2+
-        indexes[_NORM_INDEX_FCD_TRIE_SIZE]+
-        indexes[_NORM_INDEX_AUX_TRIE_SIZE]+
-        indexes[_NORM_INDEX_CANON_SET_COUNT]*2;
+    {
+        int64_t totalSize=
+            32*4+ /* size of indexes[] */
+            static_cast<int64_t>(indexes[_NORM_INDEX_TRIE_SIZE])+
+            static_cast<int64_t>(indexes[_NORM_INDEX_UCHAR_COUNT])*2+
+            static_cast<int64_t>(indexes[_NORM_INDEX_COMBINE_DATA_COUNT])*2+
+            indexes[_NORM_INDEX_FCD_TRIE_SIZE]+
+            indexes[_NORM_INDEX_AUX_TRIE_SIZE]+
+            static_cast<int64_t>(indexes[_NORM_INDEX_CANON_SET_COUNT])*2;
+        if(indexes[_NORM_INDEX_TRIE_SIZE]<0 ||
+           indexes[_NORM_INDEX_UCHAR_COUNT]<0 ||
+           indexes[_NORM_INDEX_COMBINE_DATA_COUNT]<0 ||
+           indexes[_NORM_INDEX_FCD_TRIE_SIZE]<0 ||
+           indexes[_NORM_INDEX_AUX_TRIE_SIZE]<0 ||
+           indexes[_NORM_INDEX_CANON_SET_COUNT]<0 ||
+           totalSize>INT32_MAX) {
+            udata_printError(ds, "unorm_swap(): invalid section size for unorm.icu\n");
+            *pErrorCode=U_INVALID_FORMAT_ERROR;
+            return 0;
+        }
+        size=static_cast<int32_t>(totalSize);
+    }
 
     if(length>=0) {
         if(length<size) {
@@ -643,6 +780,10 @@ unorm_swap(const UDataSwapper *ds,
         count=indexes[_NORM_INDEX_CANON_SET_COUNT]*2;
         ds->swapArray16(ds, inBytes+offset, count, outBytes+offset, pErrorCode);
         offset+=count;
+
+        if(U_FAILURE(*pErrorCode)) {
+            return 0;
+        }
     }
 
     return headerSize+size;
@@ -712,6 +853,22 @@ ulayout_swap(const UDataSwapper *ds,
     }
     int32_t size = indexes[ULAYOUT_IX_TRIES_TOP];
 
+    {
+        int64_t prev = static_cast<int64_t>(indexesLength) * 4;
+        UBool valid = size >= prev;
+        for (int32_t i = ULAYOUT_IX_INPC_TRIE_TOP; valid && i <= ULAYOUT_IX_TRIES_TOP; ++i) {
+            valid = indexes[i] >= prev && indexes[i] <= size;
+            prev = indexes[i];
+        }
+        if (!valid) {
+            udata_printError(ds,
+                "ulayout_swap(): invalid section offset "
+                "for text layout properties data\n");
+            *pErrorCode = U_INVALID_FORMAT_ERROR;
+            return 0;
+        }
+    }
+
     if (length >= 0) {
         if (length < size) {
             udata_printError(ds,
@@ -745,6 +902,9 @@ ulayout_swap(const UDataSwapper *ds,
         }
 
         U_ASSERT(offset == size);
+        if (U_FAILURE(*pErrorCode)) {
+            return 0;
+        }
     }
 
     return headerSize + size;
@@ -816,6 +976,25 @@ uemoji_swap(const UDataSwapper *ds,
     }
     int32_t size = indexes[EmojiProps::IX_TOTAL_SIZE];
 
+    {
+        /* Offsets are in file order; the string tries follow the cpTrie. */
+        int64_t prev = cpTrieOffset;
+        UBool valid = (cpTrieOffset & 3) == 0 && size >= cpTrieOffset;
+        for (int32_t i = EmojiProps::IX_CPTRIE_OFFSET + 1;
+             valid && i <= EmojiProps::IX_RGI_EMOJI_ZWJ_SEQUENCE_TRIE_OFFSET + 1; ++i) {
+            if (i == EmojiProps::IX_RESERVED2 || i == EmojiProps::IX_RESERVED3) { continue; }
+            valid = indexes[i] >= prev && indexes[i] <= size;
+            prev = indexes[i];
+        }
+        if (!valid) {
+            udata_printError(ds,
+                "uemoji_swap(): invalid section offset "
+                "for emoji properties data\n");
+            *pErrorCode = U_INVALID_FORMAT_ERROR;
+            return 0;
+        }
+    }
+
     if (length >= 0) {
         if (length < size) {
             udata_printError(ds,
@@ -854,6 +1033,9 @@ uemoji_swap(const UDataSwapper *ds,
         offset = top;
 
         U_ASSERT(offset == size);
+        if (U_FAILURE(*pErrorCode)) {
+            return 0;
+        }
     }
 
     return headerSize + size;

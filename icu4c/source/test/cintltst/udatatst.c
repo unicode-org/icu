@@ -49,6 +49,8 @@
 #include "udataswp.h"
 #include "sprpimpl.h"
 #include "rbbidata.h"
+#include "utrie.h"
+#include "swapimpl.h"
 
 /* swapping implementation in i18n */
 #include "uspoof_impl.h"
@@ -69,6 +71,7 @@ static void TestUDataGetMemory(void);
 static void TestErrorConditions(void);
 static void TestAppData(void);
 static void TestSwapData(void);
+static void TestSwapDataInvalid(void);
 #endif
 static void TestUDataSetAppData(void);
 static void TestICUDataName(void);
@@ -93,6 +96,7 @@ addUDataTest(TestNode** root)
     addTest(root, &TestErrorConditions, "udatatst/TestErrorConditions");
     addTest(root, &TestAppData, "udatatst/TestAppData" );
     addTest(root, &TestSwapData, "udatatst/TestSwapData" );
+    addTest(root, &TestSwapDataInvalid, "udatatst/TestSwapDataInvalid" );
 #endif
     addTest(root, &TestUDataSetAppData, "udatatst/TestUDataSetAppData" );
     addTest(root, &TestICUDataName, "udatatst/TestICUDataName" );
@@ -1734,6 +1738,246 @@ TestSwapData(void) {
     }
 
     free(buffer);
+}
+
+/* Invalid crafted headers must be rejected, not drive out-of-bounds accesses
+ * in the data swappers. Buffers are exactly sized. */
+static uint8_t *
+makeSwapTestData(int32_t length, const char *format, uint8_t version0, uint8_t version1) {
+    uint8_t *data=(uint8_t *)malloc(length);
+    uint16_t headerSize=32, infoSize=20;
+    if(data==NULL) { return NULL; }
+    memset(data, 0, length);
+    memcpy(data, &headerSize, 2);
+    data[2]=0xda; data[3]=0x27;
+    memcpy(data+4, &infoSize, 2);
+    data[8]=U_IS_BIG_ENDIAN; data[9]=U_ASCII_FAMILY; data[10]=2;
+    memcpy(data+12, format, 4);
+    data[16]=version0; data[17]=version1;
+    return data;
+}
+static void
+putSwapTest32(uint8_t *data, int32_t offset, uint32_t value) {
+    memcpy(data+offset, &value, 4);
+}
+static void
+expectSwapFailure(const char *name, UDataSwapFn *swapFn, uint8_t *data, int32_t length) {
+    UErrorCode errorCode=U_ZERO_ERROR;
+    UDataSwapper *ds=udata_openSwapper(U_IS_BIG_ENDIAN, U_ASCII_FAMILY,
+                                       !U_IS_BIG_ENDIAN, U_ASCII_FAMILY, &errorCode);
+    uint8_t *out=(length>=0) ? (uint8_t *)malloc(length) : NULL;
+    int32_t result;
+    if(ds==NULL || (length>=0 && out==NULL)) {
+        log_err("TestSwapDataInvalid(%s): allocation failure\n", name);
+        free(out); free(data);
+        if(ds!=NULL) { udata_closeSwapper(ds); }
+        return;
+    }
+    result=swapFn(ds, data, length, out, &errorCode);
+    if(U_SUCCESS(errorCode) || result!=0) {
+        log_err("TestSwapDataInvalid(%s): expected failure, got result=%d status=%s\n",
+                name, result, u_errorName(errorCode));
+    }
+    udata_closeSwapper(ds);
+    free(out); free(data);
+}
+static void
+expectSwapFailureCharset(const char *name, UDataSwapFn *swapFn, uint8_t *data, int32_t length) {
+    /* ASCII -> EBCDIC forces the formatVersion 1 table-key sort in ures_swap(). */
+    UErrorCode errorCode=U_ZERO_ERROR;
+    UDataSwapper *ds=udata_openSwapper(U_IS_BIG_ENDIAN, U_ASCII_FAMILY,
+                                       !U_IS_BIG_ENDIAN, U_EBCDIC_FAMILY, &errorCode);
+    uint8_t *out=(uint8_t *)malloc(length);
+    int32_t result;
+    if(ds==NULL || out==NULL) {
+        log_err("TestSwapDataInvalid(%s): allocation failure\n", name);
+        free(out); free(data);
+        if(ds!=NULL) { udata_closeSwapper(ds); }
+        return;
+    }
+    result=swapFn(ds, data, length, out, &errorCode);
+    if(U_SUCCESS(errorCode) || result!=0) {
+        log_err("TestSwapDataInvalid(%s): expected failure, got result=%d status=%s\n",
+                name, result, u_errorName(errorCode));
+    }
+    udata_closeSwapper(ds);
+    free(out); free(data);
+}
+static void
+TestSwapDataInvalid(void) {
+    uint8_t *data;
+    int32_t i;
+    /* Remaining swappers: internal offsets/counts must be validated
+     * against the declared total size, not only the total itself. */
+    data=makeSwapTestData(32+100+64, "cnvt", 6, 2);
+    putSwapTest32(data, 32, 100); data[32+4]='x'; data[32+69]=2;
+    data[132]=4; data[133]=1;
+    putSwapTest32(data, 132+4, 0x10000); /* countStates */
+    putSwapTest32(data, 132+12, 32);
+    putSwapTest32(data, 132+16, 32);
+    putSwapTest32(data, 132+20, 32);
+    putSwapTest32(data, 132+24, 1);
+    expectSwapFailure("ucnv wild countStates", ucnv_swap, data, 32+100+64);
+    data=makeSwapTestData(32+36+64, "CvAl", 3, 0);
+    putSwapTest32(data, 32, 8);
+    putSwapTest32(data, 32+4, 0x20000000u);
+    putSwapTest32(data, 32+32, 0x20000000u);
+    expectSwapFailure("ucnv aliases toc overflow", ucnv_swapAliases, data, 32+36+64);
+    data=makeSwapTestData(96, "pnam", 2, 0);
+    putSwapTest32(data, 32+4, 0x100000);
+    putSwapTest32(data, 32+20, 64);
+    expectSwapFailure("upname wild byte tries offset", udata_swap, data, 96);
+    data=makeSwapTestData(96, "unam", 1, 0);
+    putSwapTest32(data, 32, 20); putSwapTest32(data, 36, 0x100000);
+    putSwapTest32(data, 40, 24); putSwapTest32(data, 44, 28);
+    expectSwapFailure("unames wild groups offset", uchar_swapNames, data, 96);
+    data=makeSwapTestData(96, "cASE", 2, 0);
+    putSwapTest32(data, 32, 0x1000); putSwapTest32(data, 36, 64);
+    expectSwapFailure("ucase wild index top", udata_swap, data, 96);
+    data=makeSwapTestData(96, "BiDi", 2, 0);
+    putSwapTest32(data, 32, 0x1000); putSwapTest32(data, 36, 64);
+    expectSwapFailure("ubidi wild index top", udata_swap, data, 96);
+    data=makeSwapTestData(160, "Norm", 2, 0);
+    putSwapTest32(data, 32, 0x7fffff00u);
+    putSwapTest32(data, 32+10*4, 0x200u);
+    expectSwapFailure("unorm trie size overflow", udata_swap, data, 160);
+    data=makeSwapTestData(96, "Layo", 1, 0);
+    putSwapTest32(data, 32, 0x1000);
+    for(i=3; i<=7; ++i) { putSwapTest32(data, 32+i*4, 64); }
+    expectSwapFailure("ulayout wild indexes length", udata_swap, data, 96);
+    data=makeSwapTestData(96, "Emoj", 1, 0);
+    putSwapTest32(data, 32, 0x10000);
+    for(i=1; i<=13; ++i) { putSwapTest32(data, 32+i*4, 64); }
+    expectSwapFailure("uemoji wild cpTrie offset", udata_swap, data, 96);
+    {
+        /* uprops with a valid main trie but a wild exceptions top. */
+        int32_t trieBytes=16+0x800*2+32*2;
+        int32_t props32=16+trieBytes/4;
+        int32_t length=32+props32*4+64;
+        data=makeSwapTestData(length, "UPro", 9, 0);
+        for(i=0; i<16; ++i) { putSwapTest32(data, 32+i*4, (uint32_t)props32); }
+        putSwapTest32(data, 32+2*4, 0x10000);
+        putSwapTest32(data, 32+9*4, (uint32_t)(props32+16));
+        putSwapTest32(data, 32+16*4, 0x54726965);
+        putSwapTest32(data, 32+17*4, UTRIE_SHIFT|(UTRIE_INDEX_SHIFT<<4));
+        putSwapTest32(data, 32+18*4, 0x800);
+        putSwapTest32(data, 32+19*4, 32);
+        expectSwapFailure("uprops wild exceptions top", udata_swap, data, length);
+    }
+#if !UCONFIG_NO_COLLATION
+    /* Raw collation formatVersion 3 header with a wild options offset. */
+    data=(uint8_t *)malloc(232);
+    memset(data, 0, 232);
+    putSwapTest32(data, 0, 232);
+    putSwapTest32(data, 4, 0x100000);
+    putSwapTest32(data, 16, 0x20030618);
+    putSwapTest32(data, 24, 0x100100);
+    data[65]=U_IS_BIG_ENDIAN; data[66]=U_ASCII_FAMILY; data[80]=3;
+    expectSwapFailure("ucol v3 wild options offset", ucol_swap, data, 232);
+#endif
+    /* Review follow-ups: edge cases in the remaining-swapper checks. */
+    {
+        /* Alias string index 2 (non-zero) whose string is not
+         * NUL-terminated within the string table. A NUL sits at
+         * chars+strIndex, but the string starts at chars+2*strIndex. */
+        uint16_t v=2;
+        data=makeSwapTestData(84, "CvAl", 3, 0);
+        putSwapTest32(data, 32, 9);       /* tocLength */
+        putSwapTest32(data, 32+3*4, 1);   /* alias count */
+        putSwapTest32(data, 32+4*4, 1);   /* untagged array size */
+        putSwapTest32(data, 32+8*4, 4);   /* string table, 16-bit units */
+        memcpy(data+72, &v, 2);           /* alias entry: strIndex=2 */
+        memcpy(data+76, "AA\0AAAAA", 8);  /* string table bytes */
+        expectSwapFailureCharset("ucnv aliases unterminated string at "
+                                 "non-zero index", ucnv_swapAliases, data, 84);
+        /* Alias count exceeding the untagged converter array. */
+        data=makeSwapTestData(84, "CvAl", 3, 0);
+        putSwapTest32(data, 32, 9);
+        putSwapTest32(data, 32+3*4, 2);
+        putSwapTest32(data, 32+4*4, 1);
+        putSwapTest32(data, 32+8*4, 4);
+        expectSwapFailureCharset("ucnv aliases count exceeds untagged array",
+                                 ucnv_swapAliases, data, 84);
+    }
+    /* Converter static data smaller than the struct itself. */
+    data=makeSwapTestData(32+100, "cnvt", 6, 2);
+    putSwapTest32(data, 32, 4);           /* structSize */
+    data[32+4]='x';
+    expectSwapFailure("ucnv structSize smaller than static data",
+                      ucnv_swap, data, 32+100);
+    {
+        /* uprops reserved index before the sections it terminates. */
+        int32_t trieBytes=16+0x800*2+32*2;
+        int32_t props32=16+trieBytes/4;
+        int32_t length=32+props32*4+64;
+        data=makeSwapTestData(length, "UPro", 9, 0);
+        for(i=0; i<16; ++i) { putSwapTest32(data, 32+i*4, (uint32_t)props32); }
+        putSwapTest32(data, 32+8*4, 16);              /* reserved index */
+        putSwapTest32(data, 32+9*4, (uint32_t)(props32+16)); /* data top */
+        putSwapTest32(data, 32+16*4, 0x54726965);
+        putSwapTest32(data, 32+17*4, UTRIE_SHIFT|(UTRIE_INDEX_SHIFT<<4));
+        putSwapTest32(data, 32+18*4, 0x800);
+        putSwapTest32(data, 32+19*4, 32);
+        expectSwapFailure("uprops reserved index before sections",
+                          udata_swap, data, length);
+        /* uprops with a zero props32 index (only the block trie may be 0). */
+        data=makeSwapTestData(length, "UPro", 9, 0);
+        for(i=0; i<16; ++i) { putSwapTest32(data, 32+i*4, (uint32_t)props32); }
+        putSwapTest32(data, 32, 0);
+        putSwapTest32(data, 32+8*4, (uint32_t)(props32+16));
+        putSwapTest32(data, 32+9*4, (uint32_t)(props32+16));
+        putSwapTest32(data, 32+16*4, 0x54726965);
+        putSwapTest32(data, 32+17*4, UTRIE_SHIFT|(UTRIE_INDEX_SHIFT<<4));
+        putSwapTest32(data, 32+18*4, 0x800);
+        putSwapTest32(data, 32+19*4, 32);
+        expectSwapFailure("uprops zero props32 index", udata_swap, data, length);
+    }
+    {
+        /* unames group string of length 1 holding a token lead byte:
+         * there is no trail byte inside the group. */
+        uint16_t v=1;
+        int16_t token=-2;
+        data=makeSwapTestData(101, "unam", 1, 0);
+        putSwapTest32(data, 32, 20);      /* token strings */
+        putSwapTest32(data, 36, 20);      /* groups */
+        putSwapTest32(data, 40, 28);      /* group strings */
+        putSwapTest32(data, 44, 65);      /* algorithmic ranges */
+        memcpy(data+48, &v, 2);           /* tokenCount=1 */
+        memcpy(data+50, &token, 2);       /* tokens[0]=-2 (lead byte) */
+        memcpy(data+52, &v, 2);           /* one group */
+        data[60]=0x10;                    /* first string length 1, rest 0 */
+        /* group string byte at 76 is 0, the lead byte; no trail byte */
+        expectSwapFailureCharset("unames group ends with token lead byte",
+                                 uchar_swapNames, data, 101);
+    }
+#if !UCONFIG_NO_COLLATION
+    {
+        /* ucol v3: non-zero counts with a zero section offset would
+         * swap over the header. */
+        int32_t j;
+        for(j=0; j<3; ++j) {
+            data=(uint8_t *)malloc(232);
+            memset(data, 0, 232);
+            putSwapTest32(data, 0, 232);          /* size */
+            putSwapTest32(data, 16, 0x20030618);  /* magic */
+            data[65]=U_IS_BIG_ENDIAN; data[66]=U_ASCII_FAMILY; data[80]=3;
+            if(j==0) {
+                putSwapTest32(data, 32, 168);     /* contractionCEs */
+                putSwapTest32(data, 36, 1);       /* contractionSize */
+                /* contractionIndex (28) left 0 */
+            } else if(j==1) {
+                putSwapTest32(data, 48, 1);       /* endExpansionCECount */
+                /* endExpansionCE (40) left 0 */
+            } else {
+                putSwapTest32(data, 60, 1);       /* contractionUCACombosSize */
+                data[67]=1;                       /* combos width */
+                /* contractionUCACombos (12) left 0 */
+            }
+            expectSwapFailure("ucol v3 count with zero section offset",
+                              ucol_swap, data, 232);
+        }
+    }
+#endif
 }
 #endif
 

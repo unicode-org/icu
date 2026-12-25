@@ -151,13 +151,6 @@ swapFormatVersion3(const UDataSwapper *ds,
     }
 
     if(length>=0) {
-        /* copy everything, takes care of data that needs no swapping */
-        if(inBytes!=outBytes) {
-            uprv_memcpy(outBytes, inBytes, header.size);
-        }
-
-        /* swap the necessary pieces in the order of their occurrence in the data */
-
         /* read more of the UCATableHeader (the size field was read above) */
         header.options=                 ds->readUInt32(inHeader->options);
         header.UCAConsts=               ds->readUInt32(inHeader->UCAConsts);
@@ -173,7 +166,105 @@ swapFormatVersion3(const UDataSwapper *ds,
         header.contractionUCACombosSize=udata_readInt32(ds, inHeader->contractionUCACombosSize);
         header.scriptToLeadByte=        ds->readUInt32(inHeader->scriptToLeadByte);
         header.leadByteToScript=        ds->readUInt32(inHeader->leadByteToScript);
-        
+
+        /* Every section must lie within the declared total size. */
+        {
+            const int64_t total=header.size;
+            auto section=[total](int64_t offset, int64_t count) {
+                return offset>=0 && count>=0 && offset<=total && count<=total-offset;
+            };
+            auto offsetOk=[total](uint32_t offset) {
+                return offset==0 || (offset>=42*4 && offset<=total);
+            };
+            UBool valid=
+                offsetOk(header.options) && offsetOk(header.UCAConsts) &&
+                offsetOk(header.contractionUCACombos) &&
+                offsetOk(header.mappingPosition) && offsetOk(header.expansion) &&
+                offsetOk(header.contractionIndex) && offsetOk(header.contractionCEs) &&
+                offsetOk(header.endExpansionCE) &&
+                offsetOk(header.scriptToLeadByte) && offsetOk(header.leadByteToScript) &&
+                header.endExpansionCECount>=0 && header.contractionUCACombosSize>=0;
+            if(valid && header.options!=0) {
+                valid=header.expansion>=header.options &&
+                    section(header.options,
+                            static_cast<int64_t>(header.expansion)-header.options);
+            }
+            if(valid && header.mappingPosition!=0 && header.expansion!=0) {
+                uint32_t bound=header.contractionIndex!=0 ?
+                    header.contractionIndex : header.mappingPosition;
+                valid=bound>=header.expansion &&
+                    section(header.expansion,
+                            static_cast<int64_t>(bound)-header.expansion);
+            }
+            if(valid && header.contractionSize!=0) {
+                valid=header.contractionIndex!=0 && header.contractionCEs!=0 &&
+                    section(header.contractionIndex,
+                              static_cast<int64_t>(header.contractionSize)*2) &&
+                    section(header.contractionCEs,
+                            static_cast<int64_t>(header.contractionSize)*4);
+            }
+            if(valid && header.mappingPosition!=0) {
+                valid=header.endExpansionCE>=header.mappingPosition &&
+                    section(header.mappingPosition,
+                            static_cast<int64_t>(header.endExpansionCE)-
+                                header.mappingPosition);
+            }
+            if(valid && header.endExpansionCECount!=0) {
+                valid=header.endExpansionCE!=0 &&
+                    section(header.endExpansionCE,
+                              static_cast<int64_t>(header.endExpansionCECount)*4);
+            }
+            if(valid && header.UCAConsts!=0) {
+                valid=header.contractionUCACombos>=header.UCAConsts &&
+                    section(header.UCAConsts,
+                            static_cast<int64_t>(header.contractionUCACombos)-
+                                header.UCAConsts);
+            }
+            if(valid && header.contractionUCACombosSize!=0) {
+                valid=header.contractionUCACombos!=0 &&
+                    section(header.contractionUCACombos,
+                              static_cast<int64_t>(header.contractionUCACombosSize)*
+                                  inHeader->contractionUCACombosWidth*U_SIZEOF_UCHAR);
+            }
+            if(valid && header.scriptToLeadByte!=0) {
+                valid=section(header.scriptToLeadByte, 4);
+                if(valid) {
+                    int indexCount=ds->readUInt16(
+                        *((const uint16_t*)(inBytes+header.scriptToLeadByte)));
+                    int dataCount=ds->readUInt16(
+                        *((const uint16_t*)(inBytes+header.scriptToLeadByte+2)));
+                    valid=section(header.scriptToLeadByte,
+                                  4+4*static_cast<int64_t>(indexCount)+
+                                      2*static_cast<int64_t>(dataCount));
+                }
+            }
+            if(valid && header.leadByteToScript!=0) {
+                valid=section(header.leadByteToScript, 4);
+                if(valid) {
+                    int indexCount=ds->readUInt16(
+                        *((const uint16_t*)(inBytes+header.leadByteToScript)));
+                    int dataCount=ds->readUInt16(
+                        *((const uint16_t*)(inBytes+header.leadByteToScript+2)));
+                    valid=section(header.leadByteToScript,
+                                  4+2*static_cast<int64_t>(indexCount)+
+                                      2*static_cast<int64_t>(dataCount));
+                }
+            }
+            if(!valid) {
+                udata_printError(ds, "ucol_swap(formatVersion=3): invalid section "
+                                 "offset or size for collation data\n");
+                *pErrorCode=U_INVALID_FORMAT_ERROR;
+                return 0;
+            }
+        }
+
+        /* copy everything, takes care of data that needs no swapping */
+        if(inBytes!=outBytes) {
+            uprv_memcpy(outBytes, inBytes, header.size);
+        }
+
+        /* swap the necessary pieces in the order of their occurrence in the data */
+
         /* swap the 32-bit integers in the header */
         ds->swapArray32(ds, inHeader, static_cast<int32_t>(reinterpret_cast<const char*>(&inHeader->jamoSpecial) - reinterpret_cast<const char*>(inHeader)),
                            outHeader, pErrorCode);
@@ -261,6 +352,9 @@ swapFormatVersion3(const UDataSwapper *ds,
             ds->swapArray16(ds, inBytes+header.leadByteToScript, 
                                 4 + (2 * indexCount) + (2 * dataCount),
                                 outBytes+header.leadByteToScript, pErrorCode);
+        }
+        if(U_FAILURE(*pErrorCode)) {
+            return 0;
         }
     }
 
