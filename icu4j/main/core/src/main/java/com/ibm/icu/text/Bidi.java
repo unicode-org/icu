@@ -534,6 +534,7 @@ public class Bidi {
         byte lastStrong; /* bidi class of last strong char found in this run */
         byte lastBase; /* bidi class of last base char found in this run */
         byte contextDir; /* L or R to use as context for following openings */
+        boolean bracketOverflow; /* true if BD16 bracket stack overflowed */
     }
 
     static class BracketData {
@@ -1982,6 +1983,7 @@ public class Bidi {
         bd.isoRuns[0].lastStrong =
                 bd.isoRuns[0].lastBase = bd.isoRuns[0].contextDir = (byte) (GetParaLevelAt(0) & 1);
         bd.isoRuns[0].contextPos = 0;
+        bd.isoRuns[0].bracketOverflow = false;
         bd.openings = new Opening[SIMPLE_OPENINGS_COUNT];
         bd.isNumbersSpecial =
                 reorderingMode == REORDER_NUMBERS_SPECIAL
@@ -1995,6 +1997,7 @@ public class Bidi {
         bd.isoRuns[0].level = level;
         bd.isoRuns[0].lastStrong =
                 bd.isoRuns[0].lastBase = bd.isoRuns[0].contextDir = (byte) (level & 1);
+        bd.isoRuns[0].bracketOverflow = false;
         bd.isoRuns[0].contextPos = 0;
     }
 
@@ -2007,6 +2010,7 @@ public class Bidi {
             contextLevel = embeddingLevel;
         pLastIsoRun.limit = pLastIsoRun.start;
         pLastIsoRun.level = embeddingLevel;
+        pLastIsoRun.bracketOverflow = false;
         pLastIsoRun.lastStrong =
                 pLastIsoRun.lastBase = pLastIsoRun.contextDir = (byte) (contextLevel & 1);
         pLastIsoRun.contextPos = lastCcPos;
@@ -2022,6 +2026,7 @@ public class Bidi {
         pLastIsoRun = bd.isoRuns[bd.isoRunLast];
         if (pLastIsoRun == null) pLastIsoRun = bd.isoRuns[bd.isoRunLast] = new IsoRun();
         pLastIsoRun.start = pLastIsoRun.limit = lastLimit;
+        pLastIsoRun.bracketOverflow = false;
         pLastIsoRun.level = level;
         pLastIsoRun.lastStrong = pLastIsoRun.lastBase = pLastIsoRun.contextDir = (byte) (level & 1);
         pLastIsoRun.contextPos = 0;
@@ -2039,6 +2044,16 @@ public class Bidi {
     private void bracketAddOpening(BracketData bd, char match, int position) {
         IsoRun pLastIsoRun = bd.isoRuns[bd.isoRunLast];
         Opening pOpening;
+        final int MAX_BRACKET_OPENINGS = 63; /* BD16 maximum bracket stack depth */
+        if (pLastIsoRun.bracketOverflow) {
+            return;
+        }
+        if (pLastIsoRun.limit - pLastIsoRun.start >= MAX_BRACKET_OPENINGS) {
+            /* BD16 overflow: stop bracket pairing for this isolating run */
+            pLastIsoRun.bracketOverflow = true;
+            pLastIsoRun.limit = pLastIsoRun.start;
+            return;
+        }
         if (pLastIsoRun.limit >= bd.openings.length) {
             /* no available new entry */
             Opening[] saveOpenings = bd.openings;
@@ -2162,7 +2177,7 @@ public class Bidi {
         byte dirProp, newProp;
         byte level;
         dirProp = dirProps[position];
-        if (dirProp == ON) {
+        if (dirProp == ON && !pLastIsoRun.bracketOverflow) {
             char c, match;
             int idx;
             /* First see if it is a matching closing bracket. Hopefully, this is

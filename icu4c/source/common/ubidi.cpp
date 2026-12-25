@@ -686,6 +686,7 @@ bracketInit(UBiDi *pBiDi, BracketData *bd) {
     UBiDiLevel t = GET_PARALEVEL(pBiDi, 0) & 1;
     bd->isoRuns[0].lastStrong = bd->isoRuns[0].lastBase = t;
     bd->isoRuns[0].contextDir = static_cast<UBiDiDirection>(t);
+    bd->isoRuns[0].bracketOverflow=false;
     bd->isoRuns[0].contextPos=0;
     if(pBiDi->openingsMemory) {
         bd->openings=pBiDi->openingsMemory;
@@ -706,6 +707,7 @@ bracketProcessB(BracketData *bd, UBiDiLevel level) {
     bd->isoRuns[0].level=level;
     bd->isoRuns[0].lastStrong=bd->isoRuns[0].lastBase=level&1;
     bd->isoRuns[0].contextDir = static_cast<UBiDiDirection>(level & 1);
+    bd->isoRuns[0].bracketOverflow=false;
     bd->isoRuns[0].contextPos=0;
 }
 
@@ -721,6 +723,7 @@ bracketProcessBoundary(BracketData *bd, int32_t lastCcPos,
         contextLevel=embeddingLevel;
     pLastIsoRun->limit=pLastIsoRun->start;
     pLastIsoRun->level=embeddingLevel;
+    pLastIsoRun->bracketOverflow=false;
     pLastIsoRun->lastStrong=pLastIsoRun->lastBase=contextLevel&1;
     pLastIsoRun->contextDir = static_cast<UBiDiDirection>(contextLevel & 1);
     pLastIsoRun->contextPos = static_cast<UBiDiDirection>(lastCcPos);
@@ -736,6 +739,7 @@ bracketProcessLRI_RLI(BracketData *bd, UBiDiLevel level) {
     bd->isoRunLast++;
     pLastIsoRun++;
     pLastIsoRun->start=pLastIsoRun->limit=lastLimit;
+    pLastIsoRun->bracketOverflow=false;
     pLastIsoRun->level=level;
     pLastIsoRun->lastStrong=pLastIsoRun->lastBase=level&1;
     pLastIsoRun->contextDir = static_cast<UBiDiDirection>(level & 1);
@@ -756,6 +760,16 @@ static UBool                            /* return true if success */
 bracketAddOpening(BracketData *bd, char16_t match, int32_t position) {
     IsoRun *pLastIsoRun=&bd->isoRuns[bd->isoRunLast];
     Opening *pOpening;
+    const int32_t MAX_BRACKET_OPENINGS=63; /* BD16 maximum bracket stack depth */
+    if(pLastIsoRun->bracketOverflow) {
+        return true;
+    }
+    if(pLastIsoRun->limit-pLastIsoRun->start>=MAX_BRACKET_OPENINGS) {
+        /* BD16 overflow: stop bracket pairing for this isolating run */
+        pLastIsoRun->bracketOverflow=true;
+        pLastIsoRun->limit=pLastIsoRun->start;
+        return true;
+    }
     if(pLastIsoRun->limit>=bd->openingsCount) {  /* no available new entry */
         UBiDi *pBiDi=bd->pBiDi;
         if(!getInitialOpeningsMemory(pBiDi, pLastIsoRun->limit * 2))
@@ -889,7 +903,7 @@ bracketProcessChar(BracketData *bd, int32_t position) {
     UBiDiLevel level;
     dirProps=bd->pBiDi->dirProps;
     dirProp=dirProps[position];
-    if(dirProp==ON) {
+    if(dirProp==ON && !pLastIsoRun->bracketOverflow) {
         char16_t c, match;
         int32_t idx;
         /* First see if it is a matching closing bracket. Hopefully, this is
