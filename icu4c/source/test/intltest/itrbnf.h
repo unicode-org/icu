@@ -173,6 +173,7 @@ public:
     void TestDividedByZero();
     void TestTurkishSpellout();
     void TestNumeratorSubstitutionOverflow();
+    void TestNumeratorSubstitutionWithZerosZero();
     void TestPositionalBase20RoundTrip23653();
     void TestPositionalChineseRoundTrip23653();
     void TestPositionalFractionDigitsRoundTrip23653();
