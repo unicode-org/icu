@@ -436,7 +436,9 @@ ucnv_io_stripASCIIForCompare(char* dst U_LIFETIME_BOUND, const char* name) {
             afterDigit = false;
             break;
         }
-        *dstItr++ = c1;
+        if (dstItr < dst + UCNV_MAX_CONVERTER_NAME_LENGTH - 1) {
+            *dstItr++ = c1;
+        }
     }
     *dstItr = 0;
     return dst;
@@ -471,7 +473,9 @@ ucnv_io_stripEBCDICForCompare(char* dst U_LIFETIME_BOUND, const char* name) {
             afterDigit = false;
             break;
         }
-        *dstItr++ = c1;
+        if (dstItr < dst + UCNV_MAX_CONVERTER_NAME_LENGTH - 1) {
+            *dstItr++ = c1;
+        }
     }
     *dstItr = 0;
     return dst;
@@ -1222,15 +1226,31 @@ ucnv_swapAliases(const UDataSwapper *ds,
         toc[i]=ds->readUInt32(inSectionSizes[i]);
     }
 
-    /* compute offsets */
+    /* compute offsets, checking for overflow of the 16-bit unit counts */
     uprv_memset(offsets, 0, sizeof(offsets));
     offsets[converterListIndex]=2*(1+tocLength); /* count two 16-bit units per toc entry */
-    for(i=tagListIndex; i<=tocLength; ++i) {
-        offsets[i]=offsets[i-1]+toc[i-1];
+    {
+        uint64_t offset=offsets[converterListIndex];
+        for(i=tagListIndex; i<=tocLength; ++i) {
+            offset+=toc[i-1];
+            if(offset>0x7fffffff) {
+                udata_printError(ds, "ucnv_swapAliases(): section sizes overflow "
+                                 "for an alias table\n");
+                *pErrorCode=U_INVALID_FORMAT_ERROR;
+                return 0;
+            }
+            offsets[i]=(uint32_t)offset;
+        }
+        offset+=toc[i-1];
+        if(offset>0x3fffffff) {
+            udata_printError(ds, "ucnv_swapAliases(): section sizes overflow "
+                             "for an alias table\n");
+            *pErrorCode=U_INVALID_FORMAT_ERROR;
+            return 0;
+        }
+        /* compute the overall size of the after-header data, in numbers of 16-bit units */
+        topOffset=(uint32_t)offset;
     }
-
-    /* compute the overall size of the after-header data, in numbers of 16-bit units */
-    topOffset=offsets[i-1]+toc[i-1];
 
     if(length>=0) {
         uint16_t *outTable;
@@ -1249,6 +1269,9 @@ ucnv_swapAliases(const UDataSwapper *ds,
 
         /* swap the entire table of contents */
         ds->swapArray32(ds, inTable, 4*(1+tocLength), outTable, pErrorCode);
+        if(U_FAILURE(*pErrorCode)) {
+            return 0;
+        }
 
         /* swap unormalized strings & normalized strings */
         ds->swapInvChars(ds, inTable+offsets[stringTableIndex], 2*(int32_t)(toc[stringTableIndex]+toc[normalizedStringTableIndex]),
@@ -1268,6 +1291,12 @@ ucnv_swapAliases(const UDataSwapper *ds,
         } else {
             /* allocate the temporary table for sorting */
             count=toc[aliasListIndex];
+            if(count>toc[untaggedConvArrayIndex]) {
+                udata_printError(ds, "ucnv_swapAliases(): alias count exceeds "
+                                 "the untagged converter array\n");
+                *pErrorCode=U_INVALID_FORMAT_ERROR;
+                return 0;
+            }
 
             tempTable.chars=(const char *)(outTable+offsets[stringTableIndex]); /* sort by outCharset */
 
@@ -1307,7 +1336,21 @@ ucnv_swapAliases(const UDataSwapper *ds,
             q2=outTable+offsets[untaggedConvArrayIndex];
 
             for(i=0; i<count; ++i) {
-                tempTable.rows[i].strIndex=ds->readUInt16(p[i]);
+                uint32_t strIndex=ds->readUInt16(p[i]);
+                uint32_t stringTop=toc[stringTableIndex]+toc[normalizedStringTableIndex];
+                /* The sort compares the NUL-terminated string at strIndex. */
+                if(strIndex>=stringTop ||
+                   uprv_memchr(tempTable.chars+2*(size_t)strIndex, 0,
+                               2*(size_t)(stringTop-strIndex))==nullptr) {
+                    udata_printError(ds, "ucnv_swapAliases(): alias string index "
+                                     "out of bounds\n");
+                    *pErrorCode=U_INVALID_FORMAT_ERROR;
+                    if(tempTable.rows!=rows) {
+                        uprv_free(tempTable.rows);
+                    }
+                    return 0;
+                }
+                tempTable.rows[i].strIndex=(uint16_t)strIndex;
                 tempTable.rows[i].sortIndex=(uint16_t)i;
             }
 
@@ -1367,8 +1410,17 @@ ucnv_swapAliases(const UDataSwapper *ds,
                             outTable+offsets[taggedAliasArrayIndex],
                             pErrorCode);
         }
+        if(U_FAILURE(*pErrorCode)) {
+            return 0;
+        }
     }
 
+    if((uint64_t)headerSize+2*(uint64_t)topOffset>INT32_MAX) {
+        udata_printError(ds, "ucnv_swapAliases(): total size overflow "
+                         "for an alias table\n");
+        *pErrorCode=U_INVALID_FORMAT_ERROR;
+        return 0;
+    }
     return headerSize+2*(int32_t)topOffset;
 }
 

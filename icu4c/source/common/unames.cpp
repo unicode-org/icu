@@ -2058,6 +2058,36 @@ uchar_swapNames(const UDataSwapper *ds,
         }
     }
 
+    if(length>=0) {
+        /* All section offsets must be in file order and within the data. */
+        uint32_t tokenStringOffset0=ds->readUInt32(((const uint32_t *)inBytes)[0]);
+        uint32_t groupsOffset0=ds->readUInt32(((const uint32_t *)inBytes)[1]);
+        uint32_t groupStringOffset0=ds->readUInt32(((const uint32_t *)inBytes)[2]);
+        uint16_t tokenCount0=ds->readUInt16(*((const uint16_t *)(inBytes+16)));
+        if(tokenStringOffset0<18u+2u*tokenCount0 ||
+           groupsOffset0<tokenStringOffset0 ||
+           groupStringOffset0<groupsOffset0 ||
+           algNamesOffset<groupStringOffset0 ||
+           (uint64_t)algNamesOffset+4>(uint64_t)length ||
+           (uint64_t)groupsOffset0+2>(uint64_t)groupStringOffset0) {
+            udata_printError(ds, "uchar_swapNames(): invalid section offset "
+                             "for unames.icu\n");
+            *pErrorCode=U_INVALID_FORMAT_ERROR;
+            return 0;
+        }
+        /* The group table must fit before the group strings. */
+        {
+            uint32_t groupCount=ds->readUInt16(*((const uint16_t *)(inBytes+groupsOffset0)));
+            if((uint64_t)groupsOffset0+(1+(uint64_t)groupCount*3)*2>
+               (uint64_t)groupStringOffset0) {
+                udata_printError(ds, "uchar_swapNames(): group table exceeds "
+                                 "the group strings offset for unames.icu\n");
+                *pErrorCode=U_INVALID_FORMAT_ERROR;
+                return 0;
+            }
+        }
+    }
+
     if(length<0) {
         /* preflighting: iterate through algorithmic ranges */
         offset=algNamesOffset;
@@ -2189,6 +2219,12 @@ uchar_swapNames(const UDataSwapper *ds,
                 inStrings=nextInStrings;
 
                 count=offsets[31]+lengths[31]; /* total number of string bytes in this group */
+                if(count>stringsCount) {
+                    udata_printError(ds, "uchar_swapNames(): group string length "
+                                     "exceeds the remaining data for unames.icu\n");
+                    *pErrorCode=U_INVALID_FORMAT_ERROR;
+                    return 0;
+                }
                 stringsCount-=count;
 
                 /* swap the string bytes using map[] and trailMap[] */
@@ -2197,6 +2233,12 @@ uchar_swapNames(const UDataSwapper *ds,
                     *outStrings++=map[c];
                     if(tokens[c]!=-2) {
                         --count;
+                    } else if(count<2) {
+                        udata_printError(ds, "uchar_swapNames(): group string "
+                                         "ends with a token lead byte "
+                                         "for unames.icu\n");
+                        *pErrorCode=U_INVALID_FORMAT_ERROR;
+                        return 0;
                     } else {
                         /* token lead byte: swap the trail byte, too */
                         *outStrings++=trailMap[*inStrings++];
@@ -2220,15 +2262,38 @@ uchar_swapNames(const UDataSwapper *ds,
                 return 0;
             }
 
+            if((uint64_t)offset+sizeof(AlgorithmicRange)>(uint64_t)length) {
+                udata_printError(ds, "uchar_swapNames(): too few bytes (%d after header) for unames.icu algorithmic range %u\n",
+                                 length, i);
+                *pErrorCode=U_INDEX_OUTOFBOUNDS_ERROR;
+                return 0;
+            }
             inRange=(const AlgorithmicRange *)(inBytes+offset);
             outRange=(AlgorithmicRange *)(outBytes+offset);
-            offset+=ds->readUInt16(inRange->size);
+            {
+                uint32_t rangeSize=ds->readUInt16(inRange->size);
+                if(rangeSize<sizeof(AlgorithmicRange) ||
+                   (uint64_t)offset+rangeSize>(uint64_t)length) {
+                    udata_printError(ds, "uchar_swapNames(): invalid algorithmic "
+                                     "range size %u for unames.icu\n", rangeSize);
+                    *pErrorCode=U_INVALID_FORMAT_ERROR;
+                    return 0;
+                }
+                offset+=rangeSize;
+            }
 
             ds->swapArray32(ds, inRange, 8, outRange, pErrorCode);
             ds->swapArray16(ds, &inRange->size, 2, &outRange->size, pErrorCode);
             switch(inRange->type) {
             case 0:
-                /* swap prefix string */
+                /* swap prefix string, which must end inside the range */
+                if(uprv_memchr(inRange+1, 0,
+                               (size_t)((inBytes+offset)-(const uint8_t *)(inRange+1)))==nullptr) {
+                    udata_printError(ds, "uchar_swapNames(): unterminated prefix "
+                                     "string of algorithmic range %u\n", i);
+                    *pErrorCode=U_INVALID_FORMAT_ERROR;
+                    return 0;
+                }
                 ds->swapInvChars(ds, inRange+1, (int32_t)uprv_strlen((const char *)(inRange+1)),
                                     outRange+1, pErrorCode);
                 if(U_FAILURE(*pErrorCode)) {
@@ -2243,6 +2308,13 @@ uchar_swapNames(const UDataSwapper *ds,
                     uint32_t factorsCount;
 
                     factorsCount=inRange->variant;
+                    if((uint64_t)factorsCount*2>
+                       (uint64_t)((inBytes+offset)-(const uint8_t *)(inRange+1))) {
+                        udata_printError(ds, "uchar_swapNames(): factor count "
+                                         "exceeds algorithmic range %u\n", i);
+                        *pErrorCode=U_INVALID_FORMAT_ERROR;
+                        return 0;
+                    }
                     p=(const uint16_t *)(inRange+1);
                     q=(uint16_t *)(outRange+1);
                     ds->swapArray16(ds, p, (int32_t)(factorsCount*2), q, pErrorCode);

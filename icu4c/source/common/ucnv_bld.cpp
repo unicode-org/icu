@@ -1390,7 +1390,8 @@ ucnv_swap(const UDataSwapper *ds,
     } else {
         length-=headerSize;
         if( length<(int32_t)sizeof(UConverterStaticData) ||
-            (uint32_t)length<(staticDataSize=ds->readUInt32(inStaticData->structSize))
+            (uint32_t)length<(staticDataSize=ds->readUInt32(inStaticData->structSize)) ||
+            staticDataSize<sizeof(UConverterStaticData)
         ) {
             udata_printError(ds, "ucnv_swap(): too few bytes (%d after header) for an ICU .cnv conversion table\n",
                              length);
@@ -1410,6 +1411,12 @@ ucnv_swap(const UDataSwapper *ds,
         ds->swapArray32(ds, &inStaticData->codepage, 4,
                            &outStaticData->codepage, pErrorCode);
 
+        if(uprv_memchr(inStaticData->name, 0,
+                       sizeof(inStaticData->name))==nullptr) {
+            udata_printError(ds, "ucnv_swap(): unterminated converter name\n");
+            *pErrorCode=U_INVALID_FORMAT_ERROR;
+            return 0;
+        }
         ds->swapInvChars(ds, inStaticData->name, (int32_t)uprv_strlen(inStaticData->name),
                             outStaticData->name, pErrorCode);
         if(U_FAILURE(*pErrorCode)) {
@@ -1506,10 +1513,17 @@ ucnv_swap(const UDataSwapper *ds,
         }
 
         if(extOffset==0) {
-            size=(int32_t)(mbcsHeader.offsetFromUBytes+mbcsIndexLength);
+            int64_t total=(int64_t)mbcsHeader.offsetFromUBytes+mbcsIndexLength;
             if(!noFromU) {
-                size+=(int32_t)mbcsHeader.fromUBytesLength;
+                total+=mbcsHeader.fromUBytesLength;
             }
+            if(total>INT32_MAX) {
+                udata_printError(ds, "ucnv_swap(): invalid total size "
+                                 "for an ICU MBCS .cnv conversion table\n");
+                *pErrorCode=U_INVALID_FORMAT_ERROR;
+                return 0;
+            }
+            size=(int32_t)total;
 
             /* avoid compiler warnings - not otherwise necessary, and the value does not matter */
             inExtIndexes=nullptr;
@@ -1523,7 +1537,82 @@ ucnv_swap(const UDataSwapper *ds,
             }
 
             inExtIndexes=(const int32_t *)(inBytes+extOffset);
-            size=extOffset+udata_readInt32(ds, inExtIndexes[UCNV_EXT_SIZE]);
+            {
+                int64_t total=(int64_t)extOffset+
+                    udata_readInt32(ds, inExtIndexes[UCNV_EXT_SIZE]);
+                if(total<extOffset || total>INT32_MAX) {
+                    udata_printError(ds, "ucnv_swap(): invalid extension size "
+                                     "for an ICU MBCS .cnv conversion table\n");
+                    *pErrorCode=U_INVALID_FORMAT_ERROR;
+                    return 0;
+                }
+                size=(int32_t)total;
+            }
+        }
+
+        {
+            /* Validate every section against the declared total size. */
+            int64_t total=size;
+            int64_t headerBytes=(int64_t)mbcsHeaderLength*4;
+            UBool valid=mbcsHeaderLength>=8 && total>=headerBytes &&
+                (extOffset==0 || (extOffset>=headerBytes && extOffset<=total));
+            int64_t baseTop=extOffset!=0 ? extOffset : total;
+            if(valid && outputType==MBCS_OUTPUT_EXT_ONLY) {
+                /* Base name between the header and the extension data. */
+                valid=extOffset!=0 &&
+                    uprv_memchr(inBytes+headerBytes, 0,
+                                (size_t)(baseTop-headerBytes))!=nullptr;
+            } else if(valid) {
+                int64_t statesEnd=headerBytes+(int64_t)mbcsHeader.countStates*1024;
+                int64_t fallbacksEnd=statesEnd+(int64_t)mbcsHeader.countToUFallbacks*8;
+                int64_t stage1Bytes=(inStaticData->unicodeMask&UCNV_HAS_SUPPLEMENTARY) ?
+                    0x440*2 : 0x40*2;
+                valid=statesEnd<=baseTop && fallbacksEnd<=baseTop &&
+                    mbcsHeader.offsetToUCodeUnits>=fallbacksEnd &&
+                    mbcsHeader.offsetFromUTable>=mbcsHeader.offsetToUCodeUnits &&
+                    mbcsHeader.offsetFromUBytes>=mbcsHeader.offsetFromUTable &&
+                    mbcsHeader.offsetFromUBytes<=baseTop;
+                if(valid && outputType==MBCS_OUTPUT_1) {
+                    valid=(int64_t)mbcsHeader.offsetFromUBytes+
+                              mbcsHeader.fromUBytesLength<=baseTop;
+                } else if(valid) {
+                    valid=(int64_t)mbcsHeader.offsetFromUTable+stage1Bytes<=
+                              mbcsHeader.offsetFromUBytes &&
+                        (int64_t)mbcsHeader.offsetFromUBytes+
+                            (noFromU ? 0 : (int64_t)mbcsHeader.fromUBytesLength)+
+                            mbcsIndexLength<=baseTop;
+                }
+            }
+            if(valid && extOffset!=0) {
+                int64_t extSize=total-extOffset;
+                int32_t indexesLength=udata_readInt32(ds,
+                    inExtIndexes[UCNV_EXT_INDEXES_LENGTH]);
+                /* offset/length index pairs swapped below */
+                static const int32_t extSections[][3]={
+                    {UCNV_EXT_TO_U_INDEX, UCNV_EXT_TO_U_LENGTH, 4},
+                    {UCNV_EXT_TO_U_UCHARS_INDEX, UCNV_EXT_TO_U_UCHARS_LENGTH, 2},
+                    {UCNV_EXT_FROM_U_UCHARS_INDEX, UCNV_EXT_FROM_U_LENGTH, 2},
+                    {UCNV_EXT_FROM_U_VALUES_INDEX, UCNV_EXT_FROM_U_LENGTH, 4},
+                    {UCNV_EXT_FROM_U_STAGE_12_INDEX, UCNV_EXT_FROM_U_STAGE_12_LENGTH, 2},
+                    {UCNV_EXT_FROM_U_STAGE_3_INDEX, UCNV_EXT_FROM_U_STAGE_3_LENGTH, 2},
+                    {UCNV_EXT_FROM_U_STAGE_3B_INDEX, UCNV_EXT_FROM_U_STAGE_3B_LENGTH, 4}
+                };
+                valid=extSize>=UCNV_EXT_INDEXES_MIN_LENGTH*4 &&
+                    indexesLength>=UCNV_EXT_INDEXES_MIN_LENGTH &&
+                    (int64_t)indexesLength*4<=extSize;
+                for(size_t i=0; valid && i<sizeof(extSections)/sizeof(extSections[0]); ++i) {
+                    int64_t offset=udata_readInt32(ds, inExtIndexes[extSections[i][0]]);
+                    int64_t count=udata_readInt32(ds, inExtIndexes[extSections[i][1]]);
+                    valid=offset>=0 && count>=0 && offset<=extSize &&
+                        count*extSections[i][2]<=extSize-offset;
+                }
+            }
+            if(!valid) {
+                udata_printError(ds, "ucnv_swap(): invalid section offset or size "
+                                 "for an ICU MBCS .cnv conversion table\n");
+                *pErrorCode=U_INVALID_FORMAT_ERROR;
+                return 0;
+            }
         }
 
         if(length>=0) {
@@ -1676,6 +1765,9 @@ ucnv_swap(const UDataSwapper *ds,
                 length=udata_readInt32(ds, inExtIndexes[UCNV_EXT_INDEXES_LENGTH]);
                 ds->swapArray32(ds, inBytes, length*4, outBytes, pErrorCode);
             }
+            if(U_FAILURE(*pErrorCode)) {
+                return 0;
+            }
         }
     } else {
         udata_printError(ds, "ucnv_swap(): unknown conversionType=%d!=UCNV_MBCS\n",
@@ -1684,6 +1776,12 @@ ucnv_swap(const UDataSwapper *ds,
         return 0;
     }
 
+    if((int64_t)headerSize+staticDataSize+size>INT32_MAX) {
+        udata_printError(ds, "ucnv_swap(): total size overflow "
+                         "for an ICU .cnv conversion table\n");
+        *pErrorCode=U_INVALID_FORMAT_ERROR;
+        return 0;
+    }
     return headerSize+(int32_t)staticDataSize+size;
 }
 
