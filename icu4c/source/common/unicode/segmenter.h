@@ -282,8 +282,18 @@ class Boundaries {
             return getBoundaryIterator(i, false, BoundaryIterDirection::FORWARDS);
         }
 
+        // Q: keep this API to match the Java API functionality? or not needed?
+        // Note: lower_bound doesn't start where backFrom starts from
         BoundaryIterator<T> boundariesBackFrom(int32_t i) {
             return getBoundaryIterator(i, false, BoundaryIterDirection::BACKWARDS);
+        }
+
+        BoundaryIterator<T> lower_bound(int32_t i) {
+            if (isBoundary(i)) {
+                return getBoundaryIterator(i - 1, false, BoundaryIterDirection::FORWARDS);
+            } else {
+                return upper_bound(i);
+            }
         }
 
         BoundaryIterator<T> begin() {

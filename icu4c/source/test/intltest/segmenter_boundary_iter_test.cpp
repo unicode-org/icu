@@ -43,6 +43,7 @@ void BoundaryIterTest::runIndexedTest( int32_t index, UBool exec, const char* &n
     TESTCASE_AUTO(testPostDecrementOp);
     TESTCASE_AUTO(testPostDecrementOpCopiesOriginal);
     TESTCASE_AUTO(testUpperBound);
+    TESTCASE_AUTO(testLowerBound);
 
     TESTCASE_AUTO_END;
 }
@@ -376,7 +377,7 @@ void BoundaryIterTest::testPostDecrementOpCopiesOriginal() {
 }
 
 void BoundaryIterTest::testUpperBound() {
-    IcuTestErrorCode errorCode(*this, "testPostDecrementOpCopiesOriginal");
+    IcuTestErrorCode errorCode(*this, "testUpperBound");
 
     icu::segmenter::LocalizedSegmenter<std::u16string_view> enWordSegmenter =
         icu::segmenter::LocalizedSegmenterBuilder<std::u16string_view>()
@@ -397,6 +398,31 @@ void BoundaryIterTest::testUpperBound() {
     for (int32_t i = start; i <= end; i++) {
         std::string msg = "test Boundaries::upper_bound(" + std::to_string(i) + ")";
         assertEquals(msg.c_str(), *exp.upper_bound(i), *boundaries1->upper_bound(i));
+    }
+}
+
+void BoundaryIterTest::testLowerBound() {
+    IcuTestErrorCode errorCode(*this, "testLowerBound");
+
+    icu::segmenter::LocalizedSegmenter<std::u16string_view> enWordSegmenter =
+        icu::segmenter::LocalizedSegmenterBuilder<std::u16string_view>()
+            .setLocale(Locale::getEnglish())
+            .setSegmentationType(icu::segmenter::SegmentationType::WORD)
+            .build(errorCode);
+    
+    std::u16string_view source1 = u"The quick brown fox jumped over the lazy dog.";
+
+    // Create new Segments for source1
+    auto boundaries1 = enWordSegmenter.boundaries(source1, errorCode);
+
+    std::set<int32_t> exp = {0, 3, 4, 9, 10, 15, 16, 19, 20, 26, 27, 31, 32, 35, 36, 40, 41, 44, 45};
+
+    int32_t start = (*exp.begin());
+    int32_t end = (*exp.rbegin());
+
+    for (int32_t i = start; i <= end; i++) {
+        std::string msg = "test Boundaries::lower_bound(" + std::to_string(i) + ")";
+        assertEquals(msg.c_str(), *exp.lower_bound(i), *boundaries1->lower_bound(i));
     }
 }
 
