@@ -1,0 +1,174 @@
+// © 2026 and later: Unicode, Inc. and others.
+// License & terms of use: https://www.unicode.org/copyright.html
+
+#include "unicode/utypes.h"
+#if !UCONFIG_NO_BREAK_ITERATION
+
+#include "segmenter_boundaries_test.h"
+
+#include "unicode/segmenter.h"
+#include "unicode/segmenter_localized.h"
+#include "unicode/segmenter_rulebased.h"
+#include "unicode/segmenter_segment_iter.h"
+
+//---------------------------------------------
+//
+// runIndexedTest
+//
+//---------------------------------------------
+
+void BoundariesTest::runIndexedTest( int32_t index, UBool exec, const char* &name, char* params )
+{
+    if (exec) logln("TestSuite BoundariesTest: ");
+    fTestParams = params;
+
+    TESTCASE_AUTO_BEGIN;
+
+    TESTCASE_AUTO(testHelloWorld);
+    TESTCASE_AUTO(testMoveConstructor);
+    TESTCASE_AUTO(testMoveAssignment);
+    TESTCASE_AUTO(testIsBoundary);
+
+    TESTCASE_AUTO_END;
+}
+
+//--------------------------------------------------------------------------------------
+//
+//    BoundariesTest    constructor and destructor
+//
+//--------------------------------------------------------------------------------------
+
+BoundariesTest::BoundariesTest() {
+}
+
+BoundariesTest::~BoundariesTest() {
+}
+
+//---------------------------------------------
+//
+//     Tests
+//
+//---------------------------------------------
+
+void BoundariesTest::testHelloWorld() {
+    IcuTestErrorCode errorCode(*this, "testHelloWorld");
+
+    icu::segmenter::RuleBasedSegmenterBuilder<std::u16string_view> builder;
+    builder.setRules(u"[A-Za-züä]+;");
+    auto segmenter = builder.build(errorCode);
+
+    errorCode.errIfFailureAndReset();
+
+    auto boundaries = segmenter.boundaries(u"Kühlschränke kühlen Getränke", errorCode);
+
+    errorCode.errIfFailureAndReset();
+
+    assertTrue("Index 0 is boundary", boundaries->contains(0));
+}
+
+
+void BoundariesTest::testMoveConstructor() {
+    IcuTestErrorCode errorCode(*this, "testMoveConstructor");
+
+    icu::segmenter::RuleBasedSegmenterBuilder<std::u16string_view> builder;
+    builder.setRules(u"[A-Za-züä]+;");
+    auto segmenter1 = builder.build(errorCode);
+    errorCode.errIfFailureAndReset();
+    auto boundaries1 = segmenter1.boundaries(u"Kühlschränke kühlen Getränke", errorCode);
+    errorCode.errIfFailureAndReset();
+    assertTrue( "Index 0  is a boundary",     boundaries1->contains(0));
+    assertFalse("Index 1  is not a boundary", boundaries1->contains(1));
+    assertFalse("Index 2  is not a boundary", boundaries1->contains(2));
+    assertTrue( "Index 12 is a boundary",     boundaries1->contains(12));
+
+    auto segmenter2(std::move(segmenter1));
+
+    auto boundaries2 = segmenter2.boundaries(u"Kühlschränke kühlen Getränke", errorCode);
+    errorCode.errIfFailureAndReset();
+    assertTrue( "Index 0  is a boundary",     boundaries2->contains(0));
+    assertFalse("Index 1  is not a boundary", boundaries2->contains(1));
+    assertFalse("Index 2  is not a boundary", boundaries2->contains(2));
+    assertTrue( "Index 12 is a boundary",     boundaries2->contains(12));
+}
+
+void BoundariesTest::testMoveAssignment() {
+    IcuTestErrorCode errorCode(*this, "testMoveAssignment");
+
+    icu::segmenter::RuleBasedSegmenterBuilder<std::u16string_view> builder1;
+    builder1.setRules(u"[A-Za-züä]+;");
+    auto segmenter1 = builder1.build(errorCode);
+    errorCode.errIfFailureAndReset();
+    auto boundaries1 = segmenter1.boundaries(u"Kühlschränke kühlen Getränke", errorCode);
+    errorCode.errIfFailureAndReset();
+    assertTrue( "Index 0  is a boundary",     boundaries1->contains(0));
+    assertFalse("Index 1  is not a boundary", boundaries1->contains(1));
+    assertFalse("Index 2  is not a boundary", boundaries1->contains(2));
+    assertTrue( "Index 12 is a boundary",     boundaries1->contains(12));
+
+    icu::segmenter::RuleBasedSegmenterBuilder<std::u16string_view> builder2;
+    builder2.setRules(u"[a-z]+;");
+    auto segmenter2 = builder2.build(errorCode);
+    errorCode.errIfFailureAndReset();
+    auto boundaries2 = segmenter2.boundaries(u"Kühlschränke kühlen Getränke", errorCode);
+    errorCode.errIfFailureAndReset();
+    assertTrue("Index 0  is a boundary", boundaries2->contains(0));
+    assertTrue("Index 1  is a boundary", boundaries2->contains(1));
+    assertTrue("Index 2  is a boundary", boundaries2->contains(2));
+    assertTrue("Index 12 is a boundary", boundaries2->contains(12));
+
+    segmenter2 = std::move(segmenter1);
+    boundaries2 = segmenter2.boundaries(u"Kühlschränke kühlen Getränke", errorCode);
+    errorCode.errIfFailureAndReset();
+    assertTrue( "Index 0  is a boundary",     boundaries2->contains(0));
+    assertFalse("Index 1  is not a boundary", boundaries2->contains(1));
+    assertFalse("Index 2  is not a boundary", boundaries2->contains(2));
+    assertTrue( "Index 12 is a boundary",     boundaries2->contains(12));
+}
+
+void BoundariesTest::testIsBoundary() {
+    IcuTestErrorCode errorCode(*this, "testIsBoundary");
+
+    icu::segmenter::LocalizedSegmenter<std::u16string_view> enWordSegmenter =
+        icu::segmenter::LocalizedSegmenterBuilder<std::u16string_view>()
+            .setLocale(Locale::getEnglish())
+            .setSegmentationType(icu::segmenter::SegmentationType::WORD)
+            .build(errorCode);
+    errorCode.errIfFailureAndReset();
+
+    std::u16string_view source1 = u"The quick brown fox jumped over the lazy dog.";
+
+    // Create new Segments for source1
+    auto segments1 = enWordSegmenter.segment(source1, errorCode);
+    errorCode.errIfFailureAndReset();
+
+    // Create new Boundaries for source1
+    auto boundaries1 = enWordSegmenter.boundaries(source1, errorCode);
+    errorCode.errIfFailureAndReset();
+
+    // Make space for n+1 possible boundary positions for an input of length n
+    size_t bitsetSize = static_cast<size_t>(source1.length() + 1);
+    std::vector<bool> actBoundaries;
+    actBoundaries.resize(bitsetSize, false);
+    for (auto segmentIter = segments1->begin(); segmentIter != segments1->end(); ++segmentIter) {
+        auto segment = *segmentIter;
+        actBoundaries[segment.getStart()] = true;
+        actBoundaries[segment.getLimit()] = true;
+    }
+
+    for (int32_t i = 0; i < static_cast<int32_t>(source1.length()) + 1; i++) {
+        if (actBoundaries[i]) {
+            UnicodeString desc(u"Detected ");
+            desc.append(i);
+            desc.append(u" as boundary");
+            assertTrue(desc, boundaries1->contains(i));
+        }
+        else {
+            UnicodeString desc(u"Detected ");
+            desc.append(i);
+            desc.append(u" as not a boundary");
+            assertFalse(desc, boundaries1->contains(i));
+        }
+    }
+}
+
+#endif /* #if !UCONFIG_NO_BREAK_ITERATION */
