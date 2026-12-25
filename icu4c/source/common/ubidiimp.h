@@ -188,7 +188,8 @@ typedef struct IsoRun {
     DirProp lastStrong;                 /* bidi class of last strong char found in this run */
     DirProp lastBase;                   /* bidi class of last base char found in this run */
     UBiDiDirection contextDir;          /* L or R to use as context for following openings */
-} IsoRun;
+    UBool bracketOverflow;           /* true if BD16 bracket stack overflowed */
+    } IsoRun;
 
 typedef struct BracketData {
     UBiDi   *pBiDi;
