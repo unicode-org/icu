@@ -100,6 +100,7 @@ void IntlTestRBNF::runIndexedTest(int32_t index, UBool exec, const char* &name, 
         TESTCASE(50, TestPlainNumeratorRoundTrip23653);
         TESTCASE(51, TestPluralPositionalRoundTrip23653);
         TESTCASE(52, TestChineseYearDigitsData23653);
+        TESTCASE(53, TestNumeratorSubstitutionWithZerosZero);
 #else
         TESTCASE(0, TestRBNFDisabled);
 #endif
@@ -2947,6 +2948,69 @@ IntlTestRBNF::TestNumeratorSubstitutionOverflow() {
         Formattable result;
         rbfmt.parse(rulesStr, result, status);
     }
+}
+
+void
+IntlTestRBNF::TestNumeratorSubstitutionWithZerosZero() {
+    // A with-zeros numerator substitution (<<<) whose numerator rounds to
+    // 0 used to loop forever inserting " zero": 0 multiplied by 10 never
+    // reaches the denominator. It should terminate and pad like 1 does.
+    UnicodeString rules(
+        u"%main:\n"
+        u"x.x: << point >%%fraction>;\n"
+        u"0: zero; 1: one; 25: twenty-five;\n"
+        u"%%fraction:\n"
+        u"100: <<< hundredths;\n");
+    UParseError perror;
+    UErrorCode status = U_ZERO_ERROR;
+    RuleBasedNumberFormat formatter(rules, Locale::getUS(), perror, status);
+    assertSuccess("construct formatter", status);
+    UnicodeString result;
+    FieldPosition fieldPosition;
+    formatter.format(0.25, result, fieldPosition, status);
+    assertSuccess("format 0.25", status);
+    assertEquals("format 0.25", u"zero point twenty-five hundredths", result);
+    result.remove();
+    formatter.format(0.01, result, fieldPosition, status);
+    assertSuccess("format 0.01", status);
+    assertEquals("format 0.01", u"zero point zero one hundredths", result);
+    result.remove();
+    formatter.format(0.001, result, fieldPosition, status);
+    assertSuccess("format 0.001", status);
+    assertEquals("format 0.001", u"zero point zero zero hundredths", result);
+    result.remove();
+    UnicodeString thousandthsRules(
+        u"%main:\n"
+        u"x.x: << point >%%fraction>;\n"
+        u"0: zero; 1: one;\n"
+        u"%%fraction:\n"
+        u"1000: <<< thousandths;\n");
+    status = U_ZERO_ERROR;
+    RuleBasedNumberFormat thousandthsFormatter(thousandthsRules, Locale::getUS(), perror, status);
+    assertSuccess("construct thousandths formatter", status);
+    result.remove();
+    thousandthsFormatter.format(0.0001, result, fieldPosition, status);
+    assertSuccess("format 0.0001", status);
+    assertEquals("format 0.0001", u"zero point zero zero zero thousandths", result);
+    result.remove();
+    thousandthsFormatter.format(0.001, result, fieldPosition, status);
+    assertSuccess("format 0.001 thousandths", status);
+    assertEquals("format 0.001 thousandths", u"zero point zero zero one thousandths", result);
+
+    // A denominator above INT64_MAX / 10 with a large numerator must not
+    // overflow nf *= 10 while counting zeros (UBSan); it just terminates.
+    UnicodeString bigRules(
+        u"%main:\n"
+        u"x.x: << point >%%fraction>;\n"
+        u"0: zero; 1: one;\n"
+        u"%%fraction:\n"
+        u"9000000000000000000: <<< big;\n");
+    status = U_ZERO_ERROR;
+    RuleBasedNumberFormat bigFormatter(bigRules, Locale::getUS(), perror, status);
+    assertSuccess("construct big formatter", status);
+    result.remove();
+    bigFormatter.format(0.9999999999999999, result, fieldPosition, status);
+    assertSuccess("format large numerator", status);
 }
 
 /**

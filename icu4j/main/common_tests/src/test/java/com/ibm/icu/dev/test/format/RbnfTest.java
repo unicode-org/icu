@@ -2383,6 +2383,52 @@ public class RbnfTest extends CoreTestFmwk {
         }
     }
 
+    @Test
+    public void TestNumeratorSubstitutionWithZerosZero() {
+        // A with-zeros numerator substitution (<<<) whose numerator rounds to
+        // 0 used to loop forever inserting " zero": 0 multiplied by 10 never
+        // reaches the denominator. It should terminate and pad like 1 does.
+        String rules =
+                "%main:\n"
+                        + "x.x: << point >%%fraction>;\n"
+                        + "0: zero; 1: one; 25: twenty-five;\n"
+                        + "%%fraction:\n"
+                        + "100: <<< hundredths;\n";
+        RuleBasedNumberFormat formatter = new RuleBasedNumberFormat(rules, Locale.US);
+        assertEquals("format 0.25", "zero point twenty-five hundredths", formatter.format(0.25));
+        assertEquals("format 0.01", "zero point zero one hundredths", formatter.format(0.01));
+        assertEquals("format 0.001", "zero point zero zero hundredths", formatter.format(0.001));
+        String thousandthsRules =
+                "%main:\n"
+                        + "x.x: << point >%%fraction>;\n"
+                        + "0: zero; 1: one;\n"
+                        + "%%fraction:\n"
+                        + "1000: <<< thousandths;\n";
+        RuleBasedNumberFormat thousandthsFormatter =
+                new RuleBasedNumberFormat(thousandthsRules, Locale.US);
+        assertEquals(
+                "format 0.0001",
+                "zero point zero zero zero thousandths",
+                thousandthsFormatter.format(0.0001));
+        assertEquals(
+                "format 0.001 thousandths",
+                "zero point zero zero one thousandths",
+                thousandthsFormatter.format(0.001));
+
+        // A denominator above Long.MAX_VALUE / 10 with a large numerator must
+        // not overflow nf *= 10 while counting zeros; it just terminates.
+        String bigRules =
+                "%main:\n"
+                        + "x.x: << point >%%fraction>;\n"
+                        + "0: zero; 1: one;\n"
+                        + "%%fraction:\n"
+                        + "9000000000000000000: <<< big;\n";
+        RuleBasedNumberFormat bigFormatter = new RuleBasedNumberFormat(bigRules, Locale.US);
+        assertTrue(
+                "big denominator format terminates",
+                !bigFormatter.format(0.9999999999999999).isEmpty());
+    }
+
     /**
      * Formats the number, parses the result, and checks that parsing consumed all of the text and
      * produced the same number.

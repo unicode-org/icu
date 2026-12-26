@@ -1324,9 +1324,13 @@ NumeratorSubstitution::doSubstitution(double number, UnicodeString& toInsertInto
     const NFRuleSet* aruleSet = getRuleSet();
     if (withZeros && aruleSet != nullptr) {
         // if there are leading zeros in the decimal expansion then emit them
-        int64_t nf =longNF;
+        // A numerator that rounds to 0 would never reach the denominator,
+        // so count its zeros as if it were 1. A negative numerator gets no
+        // padding. The overflow check keeps nf *= 10 from overflowing for
+        // very large numerators, matching the guards in doParse() below.
+        int64_t nf = longNF == 0 ? 1 : longNF;
         int32_t len = toInsertInto.length();
-        while ((nf *= 10) < denominator) {
+        while (U_SUCCESS(status) && nf > 0 && nf <= INT64_MAX / 10 && (nf *= 10) < denominator) {
             toInsertInto.insert(apos + getPos(), gSpace);
             aruleSet->format(static_cast<int64_t>(0), toInsertInto, apos + getPos(), recursionCount, status);
         }

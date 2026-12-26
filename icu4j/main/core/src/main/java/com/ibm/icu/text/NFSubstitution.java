@@ -1671,9 +1671,16 @@ class NumeratorSubstitution extends NFSubstitution {
 
         if (withZeros && ruleSet != null) {
             // if there are leading zeros in the decimal expansion then emit them
+            // A numerator that rounds to 0 would never reach the denominator,
+            // so count its zeros as if it were 1. A negative numerator gets
+            // no padding, and the overflow check keeps nf *= 10 from
+            // overflowing for very large numerators.
             long nf = (long) numberToFormat;
+            if (nf == 0) {
+                nf = 1;
+            }
             int len = toInsertInto.length();
-            while ((nf *= 10) < denominator) {
+            while (nf > 0 && nf <= Long.MAX_VALUE / 10 && (nf *= 10) < denominator) {
                 toInsertInto.insert(position + pos, ' ');
                 ruleSet.format(0, toInsertInto, position + pos, recursionCount);
             }
