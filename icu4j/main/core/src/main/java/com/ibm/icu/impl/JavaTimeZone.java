@@ -34,7 +34,7 @@ public class JavaTimeZone extends TimeZone implements Cloneable {
     private java.util.TimeZone javatz;
     // This "protects" javacal, because synchronizing on non-final fields is not safe.
     // See errorprone https://errorprone.info/bugpattern/SynchronizeOnNonFinalField
-    private static final transient Object javacalSync = new Object();
+    private final Object javacalSync = new Object[0];
     private transient java.util.Calendar javacal; // use javacalSync to synchronize
     private static Method mObservesDaylightTime;
 
