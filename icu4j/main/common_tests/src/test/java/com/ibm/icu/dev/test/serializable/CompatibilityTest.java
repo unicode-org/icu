@@ -208,6 +208,12 @@ public class CompatibilityTest extends CoreTestFmwk {
     }
 
     private static final String[][] SKIP_CASES = {
+        // We start to serialize a final member used for locking.
+        {"ICU_76.1", "com.ibm.icu.impl.JavaTimeZone"},
+        {"ICU_77.1", "com.ibm.icu.impl.JavaTimeZone"},
+        {"ICU_78.1", "com.ibm.icu.impl.JavaTimeZone"},
+        {"ICU_79.1", "com.ibm.icu.impl.JavaTimeZone"},
+
         // com.ibm.icu.message2.Mf2DataModel$OrderedMap was very drafty
         {"ICU_72.1", "com.ibm.icu.message2.Mf2DataModel$OrderedMap"},
         {"ICU_73.1", "com.ibm.icu.message2.Mf2DataModel$OrderedMap"},
