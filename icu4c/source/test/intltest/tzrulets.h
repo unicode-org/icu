@@ -42,6 +42,7 @@ public:
     void TestT8943();
     void TestVTimeZoneRruleUntil();
     void TestVTimeZoneWriteTzinfoProp();
+    void TestVTimeZoneParseValidation();
 
 private:
     void verifyTransitions(BasicTimeZone& icutz, UDate start, UDate end);

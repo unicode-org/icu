@@ -142,6 +142,7 @@ void TimeZoneRuleTest::runIndexedTest( int32_t index, UBool exec, const char* &n
         CASE(17, TestT8943);
         CASE(18, TestVTimeZoneRruleUntil);
         CASE(19, TestVTimeZoneWriteTzinfoProp);
+        CASE(20, TestVTimeZoneParseValidation);
         default: name = ""; break;
     }
 }
@@ -2702,6 +2703,280 @@ TimeZoneRuleTest::TestVTimeZoneWriteTzinfoProp() {
             errln(UnicodeString(u"FAIL: Not an iCalendar property: ") + line);
         }
         start = end + 2;
+    }
+}
+
+
+void
+TimeZoneRuleTest::TestVTimeZoneParseValidation() {
+    static const struct {
+        const char* name;
+        const char16_t* vtz;
+    } invalidCases[] = {
+        // Out-of-bounds month values that previously indexed Grego::MONTH_LENGTH out of bounds
+        { "DTSTART month 99",
+          u"BEGIN:VTIMEZONE\r\nTZID:Test/M99\r\nBEGIN:STANDARD\r\n"
+          u"DTSTART:20069901T000000\r\nTZOFFSETFROM:+0000\r\nTZOFFSETTO:+0000\r\n"
+          u"END:STANDARD\r\nEND:VTIMEZONE\r\n" },
+        { "DTSTART month 00",
+          u"BEGIN:VTIMEZONE\r\nTZID:Test/M00\r\nBEGIN:STANDARD\r\n"
+          u"DTSTART:20060001T000000\r\nTZOFFSETFROM:+0000\r\nTZOFFSETTO:+0000\r\n"
+          u"END:STANDARD\r\nEND:VTIMEZONE\r\n" },
+        { "DTSTART month 13",
+          u"BEGIN:VTIMEZONE\r\nTZID:Test/M13\r\nBEGIN:STANDARD\r\n"
+          u"DTSTART:20061301T000000\r\nTZOFFSETFROM:+0000\r\nTZOFFSETTO:+0000\r\n"
+          u"END:STANDARD\r\nEND:VTIMEZONE\r\n" },
+        { "DTSTART negative month",
+          u"BEGIN:VTIMEZONE\r\nTZID:Test/MNeg\r\nBEGIN:STANDARD\r\n"
+          u"DTSTART:2006-901T000000\r\nTZOFFSETFROM:+0000\r\nTZOFFSETTO:+0000\r\n"
+          u"END:STANDARD\r\nEND:VTIMEZONE\r\n" },
+        { "DTSTART plus-signed month",
+          u"BEGIN:VTIMEZONE\r\nTZID:Test/MPlus\r\nBEGIN:STANDARD\r\n"
+          u"DTSTART:2006+101T000000\r\nTZOFFSETFROM:+0000\r\nTZOFFSETTO:+0000\r\n"
+          u"END:STANDARD\r\nEND:VTIMEZONE\r\n" },
+        { "RDATE month 99",
+          u"BEGIN:VTIMEZONE\r\nTZID:Test/RDateM99\r\nBEGIN:STANDARD\r\n"
+          u"DTSTART:20060101T000000\r\nRDATE:20069901T000000\r\n"
+          u"TZOFFSETFROM:+0000\r\nTZOFFSETTO:+0000\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\n" },
+        { "RRULE UNTIL month 99",
+          u"BEGIN:VTIMEZONE\r\nTZID:Test/UntilM99\r\nBEGIN:STANDARD\r\n"
+          u"DTSTART:20060101T000000\r\nTZOFFSETFROM:+0000\r\nTZOFFSETTO:+0000\r\n"
+          u"RRULE:FREQ=YEARLY;BYMONTH=1;UNTIL=20069901T000000Z\r\n"
+          u"END:STANDARD\r\nEND:VTIMEZONE\r\n" },
+        { "Non-leap Feb 29",
+          u"BEGIN:VTIMEZONE\r\nTZID:Test/NonLeap\r\nBEGIN:STANDARD\r\n"
+          u"DTSTART:20060229T000000\r\nTZOFFSETFROM:+0000\r\nTZOFFSETTO:+0000\r\n"
+          u"END:STANDARD\r\nEND:VTIMEZONE\r\n" },
+        // Signed int32_t overflow, sign-only, and out-of-range BYMONTHDAY
+        { "BYMONTHDAY INT32 overflow",
+          u"BEGIN:VTIMEZONE\r\nTZID:Test/DomOvfl\r\nBEGIN:STANDARD\r\n"
+          u"DTSTART:20060101T000000\r\nTZOFFSETFROM:+0000\r\nTZOFFSETTO:+0000\r\n"
+          u"RRULE:FREQ=YEARLY;BYMONTH=1;BYMONTHDAY=2147483648\r\n"
+          u"END:STANDARD\r\nEND:VTIMEZONE\r\n" },
+        { "BYMONTHDAY negative INT32 overflow",
+          u"BEGIN:VTIMEZONE\r\nTZID:Test/DomNegOvfl\r\nBEGIN:STANDARD\r\n"
+          u"DTSTART:20060101T000000\r\nTZOFFSETFROM:+0000\r\nTZOFFSETTO:+0000\r\n"
+          u"RRULE:FREQ=YEARLY;BYMONTH=1;BYMONTHDAY=-2147483648\r\n"
+          u"END:STANDARD\r\nEND:VTIMEZONE\r\n" },
+        { "BYMONTHDAY sign-only minus",
+          u"BEGIN:VTIMEZONE\r\nTZID:Test/DomMinus\r\nBEGIN:STANDARD\r\n"
+          u"DTSTART:20060101T000000\r\nTZOFFSETFROM:+0000\r\nTZOFFSETTO:+0000\r\n"
+          u"RRULE:FREQ=YEARLY;BYMONTH=1;BYMONTHDAY=-\r\n"
+          u"END:STANDARD\r\nEND:VTIMEZONE\r\n" },
+        { "BYMONTHDAY sign-only plus",
+          u"BEGIN:VTIMEZONE\r\nTZID:Test/DomPlus\r\nBEGIN:STANDARD\r\n"
+          u"DTSTART:20060101T000000\r\nTZOFFSETFROM:+0000\r\nTZOFFSETTO:+0000\r\n"
+          u"RRULE:FREQ=YEARLY;BYMONTH=1;BYMONTHDAY=+\r\n"
+          u"END:STANDARD\r\nEND:VTIMEZONE\r\n" },
+        { "BYMONTHDAY zero",
+          u"BEGIN:VTIMEZONE\r\nTZID:Test/DomZero\r\nBEGIN:STANDARD\r\n"
+          u"DTSTART:20060101T000000\r\nTZOFFSETFROM:+0000\r\nTZOFFSETTO:+0000\r\n"
+          u"RRULE:FREQ=YEARLY;BYMONTH=1;BYMONTHDAY=0\r\n"
+          u"END:STANDARD\r\nEND:VTIMEZONE\r\n" },
+        { "BYMONTHDAY negative zero",
+          u"BEGIN:VTIMEZONE\r\nTZID:Test/DomNegZero\r\nBEGIN:STANDARD\r\n"
+          u"DTSTART:20060101T000000\r\nTZOFFSETFROM:+0000\r\nTZOFFSETTO:+0000\r\n"
+          u"RRULE:FREQ=YEARLY;BYMONTH=1;BYMONTHDAY=-0\r\n"
+          u"END:STANDARD\r\nEND:VTIMEZONE\r\n" },
+        { "BYMONTHDAY > 31",
+          u"BEGIN:VTIMEZONE\r\nTZID:Test/Dom32\r\nBEGIN:STANDARD\r\n"
+          u"DTSTART:20060101T000000\r\nTZOFFSETFROM:+0000\r\nTZOFFSETTO:+0000\r\n"
+          u"RRULE:FREQ=YEARLY;BYMONTH=1;BYMONTHDAY=32\r\n"
+          u"END:STANDARD\r\nEND:VTIMEZONE\r\n" },
+        { "BYMONTHDAY < -31",
+          u"BEGIN:VTIMEZONE\r\nTZID:Test/DomNeg32\r\nBEGIN:STANDARD\r\n"
+          u"DTSTART:20060101T000000\r\nTZOFFSETFROM:+0000\r\nTZOFFSETTO:+0000\r\n"
+          u"RRULE:FREQ=YEARLY;BYMONTH=1;BYMONTHDAY=-32\r\n"
+          u"END:STANDARD\r\nEND:VTIMEZONE\r\n" },
+        // Signed BYMONTH, malformed BYDAY, and malformed TZOFFSETFROM / TZOFFSETTO
+        { "BYMONTH plus-signed",
+          u"BEGIN:VTIMEZONE\r\nTZID:Test/ByMonthPlus\r\nBEGIN:STANDARD\r\n"
+          u"DTSTART:20060101T000000\r\nTZOFFSETFROM:+0000\r\nTZOFFSETTO:+0000\r\n"
+          u"RRULE:FREQ=YEARLY;BYMONTH=+1\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\n" },
+        { "BYDAY double sign",
+          u"BEGIN:VTIMEZONE\r\nTZID:Test/ByDaySign\r\nBEGIN:STANDARD\r\n"
+          u"DTSTART:20060101T000000\r\nTZOFFSETFROM:+0000\r\nTZOFFSETTO:+0000\r\n"
+          u"RRULE:FREQ=YEARLY;BYMONTH=1;BYDAY=+-SU\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\n" },
+        { "TZOFFSETFROM embedded sign",
+          u"BEGIN:VTIMEZONE\r\nTZID:Test/OffSign\r\nBEGIN:STANDARD\r\n"
+          u"DTSTART:20060101T000000\r\nTZOFFSETFROM:+-1-2\r\nTZOFFSETTO:+0000\r\n"
+          u"END:STANDARD\r\nEND:VTIMEZONE\r\n" },
+        { "TZOFFSETFROM hour >= 24",
+          u"BEGIN:VTIMEZONE\r\nTZID:Test/OffHour24\r\nBEGIN:STANDARD\r\n"
+          u"DTSTART:20060101T000000\r\nTZOFFSETFROM:+2400\r\nTZOFFSETTO:+0000\r\n"
+          u"END:STANDARD\r\nEND:VTIMEZONE\r\n" },
+        { "TZOFFSETTO hour >= 24",
+          u"BEGIN:VTIMEZONE\r\nTZID:Test/OffToHour24\r\nBEGIN:STANDARD\r\n"
+          u"DTSTART:20060101T000000\r\nTZOFFSETFROM:+0000\r\nTZOFFSETTO:-2400\r\n"
+          u"END:STANDARD\r\nEND:VTIMEZONE\r\n" },
+        { "TZOFFSETFROM min >= 60",
+          u"BEGIN:VTIMEZONE\r\nTZID:Test/OffMin60\r\nBEGIN:STANDARD\r\n"
+          u"DTSTART:20060101T000000\r\nTZOFFSETFROM:+0060\r\nTZOFFSETTO:+0000\r\n"
+          u"END:STANDARD\r\nEND:VTIMEZONE\r\n" },
+        { "TZOFFSETFROM sec >= 60",
+          u"BEGIN:VTIMEZONE\r\nTZID:Test/OffSec60\r\nBEGIN:STANDARD\r\n"
+          u"DTSTART:20060101T000000\r\nTZOFFSETFROM:+000060\r\nTZOFFSETTO:+0000\r\n"
+          u"END:STANDARD\r\nEND:VTIMEZONE\r\n" },
+    };
+
+    for (const auto& tc : invalidCases) {
+        UErrorCode status = U_ZERO_ERROR;
+        LocalPointer<VTimeZone> vtz(
+            VTimeZone::createVTimeZone(UnicodeString(tc.vtz), status));
+        if (status != U_INVALID_FORMAT_ERROR || vtz.isValid()) {
+            errln("FAIL: Expected U_INVALID_FORMAT_ERROR and nullptr for %s, got status=%s",
+                  tc.name, u_errorName(status));
+        }
+    }
+
+    // Positive control 1: leap-year Feb 29 and max valid second-resolution offsets (+235959 / -235959)
+    {
+        IcuTestErrorCode ec(*this, "TestVTimeZoneParseValidation/leapAndMaxOffsets");
+        const char16_t* leapPosVtz =
+            u"BEGIN:VTIMEZONE\r\n"
+            u"TZID:Test/LeapMaxOffset\r\n"
+            u"BEGIN:STANDARD\r\n"
+            u"DTSTART:20040229T235959\r\n"
+            u"TZOFFSETFROM:+235959\r\n"
+            u"TZOFFSETTO:+235959\r\n"
+            u"END:STANDARD\r\n"
+            u"END:VTIMEZONE\r\n";
+        LocalPointer<VTimeZone> vtz(VTimeZone::createVTimeZone(UnicodeString(leapPosVtz), ec));
+        if (!ec.errIfFailureAndReset("Leap Feb 29 +235959 VTIMEZONE should parse") &&
+                assertTrue("LeapMaxOffset non-null", vtz.isValid())) {
+            UnicodeString tzid;
+            vtz->getID(tzid);
+            assertEquals("TZID", u"Test/LeapMaxOffset", tzid);
+            assertEquals("rawOffset", (23 * 3600 + 59 * 60 + 59) * 1000, vtz->getRawOffset());
+        }
+
+        const char16_t* negOffVtz =
+            u"BEGIN:VTIMEZONE\r\n"
+            u"TZID:Test/MinOffset\r\n"
+            u"BEGIN:STANDARD\r\n"
+            u"DTSTART:20040229T000000\r\n"
+            u"TZOFFSETFROM:-235959\r\n"
+            u"TZOFFSETTO:-235959\r\n"
+            u"END:STANDARD\r\n"
+            u"END:VTIMEZONE\r\n";
+        LocalPointer<VTimeZone> vtzNeg(VTimeZone::createVTimeZone(UnicodeString(negOffVtz), ec));
+        if (!ec.errIfFailureAndReset("Leap Feb 29 -235959 VTIMEZONE should parse") &&
+                assertTrue("MinOffset non-null", vtzNeg.isValid())) {
+            assertEquals("negRawOffset", -(23 * 3600 + 59 * 60 + 59) * 1000, vtzNeg->getRawOffset());
+        }
+    }
+
+    // Positive control 2: negative & explicit-plus BYMONTHDAY ranges with actual transition check
+    {
+        IcuTestErrorCode ec(*this, "TestVTimeZoneParseValidation/signedByMonthDay");
+        // Last Sunday of October (Oct 25..31 -> -7..-1) and first Sunday of April (+1..+7)
+        const char16_t* byMonthDayVtz =
+            u"BEGIN:VTIMEZONE\r\n"
+            u"TZID:Test/SignedByMonthDay\r\n"
+            u"BEGIN:STANDARD\r\n"
+            u"DTSTART:20071028T020000\r\n"
+            u"TZOFFSETFROM:+0100\r\n"
+            u"TZOFFSETTO:+0000\r\n"
+            u"RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=SU;BYMONTHDAY=-7,-6,-5,-4,-3,-2,-1\r\n"
+            u"END:STANDARD\r\n"
+            u"BEGIN:DAYLIGHT\r\n"
+            u"DTSTART:20070401T010000\r\n"
+            u"TZOFFSETFROM:+0000\r\n"
+            u"TZOFFSETTO:+0100\r\n"
+            u"RRULE:FREQ=YEARLY;BYMONTH=4;BYDAY=SU;BYMONTHDAY=+1,+2,+3,+4,+5,+6,+7\r\n"
+            u"END:DAYLIGHT\r\n"
+            u"END:VTIMEZONE\r\n";
+        LocalPointer<VTimeZone> vtz(VTimeZone::createVTimeZone(UnicodeString(byMonthDayVtz), ec));
+        if (!ec.errIfFailureAndReset("Signed BYMONTHDAY VTIMEZONE should parse") &&
+                assertTrue("SignedByMonthDay non-null", vtz.isValid())) {
+            // In 2008: April 6 is first Sunday (01:00 UTC); October 26 is last Sunday (02:00 BST = 01:00 UTC)
+            TimeZoneTransition tzt;
+            UDate jan2008 = getUTCMillis(2008, UCAL_JANUARY, 1);
+            if (assertTrue("has April 2008 transition", vtz->getNextTransition(jan2008, false, tzt))) {
+                assertEquals("April 2008 DST start", getUTCMillis(2008, UCAL_APRIL, 6, 1), tzt.getTime());
+                if (assertTrue("has October 2008 transition", vtz->getNextTransition(tzt.getTime(), false, tzt))) {
+                    assertEquals("October 2008 STD start", getUTCMillis(2008, UCAL_OCTOBER, 26, 1), tzt.getTime());
+                }
+            }
+        }
+    }
+
+    // Positive control 3: single perpetual final rule normalized against historical RDATE rules
+    {
+        IcuTestErrorCode ec(*this, "TestVTimeZoneParseValidation/singleFinalRuleNormalization");
+        // Historical RDATE in 2000 (earlier than perpetual rule starting Saturday 2005-01-01)
+        const char16_t* earlierRdateVtz =
+            u"BEGIN:VTIMEZONE\r\n"
+            u"TZID:Test/SingleFinalEarlier\r\n"
+            u"BEGIN:STANDARD\r\n"
+            u"DTSTART:20000101T000000\r\n"
+            u"RDATE:20000101T000000\r\n"
+            u"TZOFFSETFROM:+0100\r\n"
+            u"TZOFFSETTO:+0000\r\n"
+            u"END:STANDARD\r\n"
+            u"BEGIN:STANDARD\r\n"
+            u"DTSTART:20050101T000000\r\n"
+            u"TZOFFSETFROM:+0000\r\n"
+            u"TZOFFSETTO:+0200\r\n"
+            u"RRULE:FREQ=YEARLY;BYMONTH=1;BYDAY=+1SA\r\n"
+            u"END:STANDARD\r\n"
+            u"END:VTIMEZONE\r\n";
+        LocalPointer<VTimeZone> vtz1(VTimeZone::createVTimeZone(UnicodeString(earlierRdateVtz), ec));
+        if (!ec.errIfFailureAndReset("Single final rule with earlier RDATE should parse") &&
+                assertTrue("SingleFinalEarlier non-null", vtz1.isValid())) {
+            int32_t raw = 0, dst = 0;
+            vtz1->getOffset(getUTCMillis(2006, UCAL_JUNE, 1), false, raw, dst, ec);
+            if (!ec.errIfFailureAndReset("getOffset after single final rule")) {
+                assertEquals("offset after 2005 transition", 2 * HOUR, raw + dst);
+            }
+        }
+
+        // Perpetual rule synchronized to Sunday 2005-01-30 (-1SU in Jan) plus later 2010-06-01 RDATE
+        const char16_t* laterRdateVtz =
+            u"BEGIN:VTIMEZONE\r\n"
+            u"TZID:Test/SingleFinalLater\r\n"
+            u"BEGIN:STANDARD\r\n"
+            u"DTSTART:20050130T000000\r\n"
+            u"TZOFFSETFROM:+0000\r\n"
+            u"TZOFFSETTO:+0200\r\n"
+            u"RRULE:FREQ=YEARLY;BYMONTH=1;BYDAY=-1SU\r\n"
+            u"END:STANDARD\r\n"
+            u"BEGIN:STANDARD\r\n"
+            u"DTSTART:20100601T000000\r\n"
+            u"RDATE:20100601T000000\r\n"
+            u"TZOFFSETFROM:+0200\r\n"
+            u"TZOFFSETTO:+0300\r\n"
+            u"END:STANDARD\r\n"
+            u"END:VTIMEZONE\r\n";
+        LocalPointer<VTimeZone> vtz2(VTimeZone::createVTimeZone(UnicodeString(laterRdateVtz), ec));
+        if (!ec.errIfFailureAndReset("Single final rule with later RDATE should parse") &&
+                assertTrue("SingleFinalLater non-null", vtz2.isValid())) {
+            TimeZoneTransition tzt;
+            if (assertTrue("has 2010 RDATE transition",
+                           vtz2->getNextTransition(getUTCMillis(2010, UCAL_MAY, 1), false, tzt)) &&
+                    assertTrue("2010 transition target non-null", tzt.getTo() != nullptr)) {
+                assertEquals("2010 RDATE transition offset", 3 * HOUR,
+                             tzt.getTo()->getRawOffset() + tzt.getTo()->getDSTSavings());
+                // Normalized final rule next occurrence: last Sunday of Jan 2011 (Jan 30 00:00 +0300 = Jan 29 21:00 UTC)
+                if (assertTrue("has normalized 2011 final transition",
+                               vtz2->getNextTransition(tzt.getTime(), false, tzt)) &&
+                        assertTrue("2011 transition target non-null", tzt.getTo() != nullptr)) {
+                    assertEquals("2011 normalized transition time",
+                                 getUTCMillis(2011, UCAL_JANUARY, 29, 21), tzt.getTime());
+                    assertEquals("2011 normalized transition offset", 2 * HOUR,
+                                 tzt.getTo()->getRawOffset() + tzt.getTo()->getDSTSavings());
+                    const AnnualTimeZoneRule* normalizedRule =
+                        dynamic_cast<const AnnualTimeZoneRule*>(tzt.getTo());
+                    if (assertTrue("2011 transition target is AnnualTimeZoneRule",
+                                   normalizedRule != nullptr)) {
+                        assertEquals("2011 normalized rule endYear", 2011,
+                                     normalizedRule->getEndYear());
+                    }
+                    assertFalse("no transition after normalized endYear 2011",
+                                vtz2->getNextTransition(tzt.getTime(), false, tzt));
+                }
+            }
+        }
     }
 }
 

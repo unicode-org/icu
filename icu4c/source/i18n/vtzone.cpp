@@ -80,22 +80,29 @@ static const char16_t ICU_TZINFO_SIMPLE[] = {0x2F, 0x53, 0x69, 0x6D, 0x70, 0x6C,
 /*
  * Simple fixed digit ASCII number to integer converter
  */
-static int32_t parseAsciiDigits(const UnicodeString& str, int32_t start, int32_t length, UErrorCode& status) {
+static int32_t parseAsciiDigits(const UnicodeString& str, int32_t start, int32_t length,
+                                UErrorCode& status, UBool allowSign = false) {
     if (U_FAILURE(status)) {
         return 0;
     }
-    if (length <= 0 || str.length() < start || (start + length) > str.length()) {
+    if (start < 0 || length <= 0 || start > str.length() || length > str.length() - start) {
         status = U_INVALID_FORMAT_ERROR;
         return 0;
     }
     int32_t sign = 1;
-    if (str.charAt(start) == PLUS) {
-        start++;
-        length--;
-    } else if (str.charAt(start) == MINUS) {
-        sign = -1;
-        start++;
-        length--;
+    if (allowSign) {
+        if (str.charAt(start) == PLUS) {
+            start++;
+            length--;
+        } else if (str.charAt(start) == MINUS) {
+            sign = -1;
+            start++;
+            length--;
+        }
+        if (length <= 0) {
+            status = U_INVALID_FORMAT_ERROR;
+            return 0;
+        }
     }
     int32_t num = 0;
     for (int32_t i = 0; i < length; i++) {
@@ -104,9 +111,13 @@ static int32_t parseAsciiDigits(const UnicodeString& str, int32_t start, int32_t
             status = U_INVALID_FORMAT_ERROR;
             return 0;
         }
+        if (num > (INT32_MAX - digit) / 10) {
+            status = U_INVALID_FORMAT_ERROR;
+            return 0;
+        }
         num = 10 * num + digit;
     }
-    return sign * num;    
+    return sign * num;
 }
 
 static UnicodeString& appendAsciiDigits(int32_t number, uint8_t length, UnicodeString& str) {
@@ -258,8 +269,8 @@ static UDate parseDateTimeString(const UnicodeString& str, int32_t offset, UErro
         }
 
         // check valid range
-        int32_t maxDayOfMonth = Grego::monthLength(year, month);
-        if (year < 0 || month < 0 || month > 11 || day < 1 || day > maxDayOfMonth ||
+        if (year < 0 || month < 0 || month > 11 ||
+                day < 1 || day > Grego::monthLength(year, month) ||
                 hour < 0 || hour >= 24 || min < 0 || min >= 60 || sec < 0 || sec >= 60) {
             break;
         }
@@ -312,7 +323,7 @@ static int32_t offsetStrToMillis(const UnicodeString& str, UErrorCode& status) {
         if (length == 7) {
             sec = parseAsciiDigits(str, 5, 2, status);
         }
-        if (U_FAILURE(status)) {
+        if (U_FAILURE(status) || hour >= 24 || min >= 60 || sec >= 60) {
             break;
         }
         isValid = true;
@@ -489,8 +500,8 @@ static void parseRRULE(const UnicodeString& rrule, int32_t& month, int32_t& dow,
                     nextDOM = false;
                 }
                 if (dom_idx < domCount) {
-                    dom[dom_idx] = parseAsciiDigits(value, dom_start, dom_end - dom_start, status);
-                    if (U_FAILURE(status)) {
+                    dom[dom_idx] = parseAsciiDigits(value, dom_start, dom_end - dom_start, status, true);
+                    if (U_FAILURE(status) || dom[dom_idx] == 0 || dom[dom_idx] < -31 || dom[dom_idx] > 31) {
                         goto rruleParseError;
                     }
                     dom_idx++;
@@ -1641,22 +1652,27 @@ VTimeZone::parse(UErrorCode& status) {
             int32_t tmpDST = finalRule->getDSTSavings();
 
             // Find the last non-final rule
-            UDate finalStart, start;
-            finalRule->getFirstStart(initialRawOffset, initialDSTSavings, finalStart);
-            start = finalStart;
+            UDate finalStart = 0;
+            if (!finalRule->getFirstStart(initialRawOffset, initialDSTSavings, finalStart)) {
+                status = U_INVALID_FORMAT_ERROR;
+                return;
+            }
+            UDate start = finalStart;
             for (n = 0; n < rules.size(); n++) {
                 if (finalRuleIdx == n) {
                     continue;
                 }
                 TimeZoneRule* r = static_cast<TimeZoneRule*>(rules.elementAt(n));
-                UDate lastStart;
-                r->getFinalStart(tmpRaw, tmpDST, lastStart);
-                if (lastStart > start) {
-                    finalRule->getNextStart(lastStart,
-                        r->getRawOffset(),
-                        r->getDSTSavings(),
-                        false,
-                        start);
+                UDate lastStart = 0;
+                if (r->getFinalStart(tmpRaw, tmpDST, lastStart) && lastStart > start) {
+                    UDate nextStart = 0;
+                    if (finalRule->getNextStart(lastStart,
+                            r->getRawOffset(),
+                            r->getDSTSavings(),
+                            false,
+                            nextStart)) {
+                        start = nextStart;
+                    }
                 }
             }
 
