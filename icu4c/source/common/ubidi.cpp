@@ -1874,9 +1874,22 @@ processPropertySeq(UBiDi *pBiDi, LevState *pLevState, uint8_t _prop,
     UBiDiLevel * levels=pBiDi->levels;
     UBiDiLevel level, addLevel;
     InsertPoints * pInsertPoints;
-    int32_t start0, k;
+    int32_t start0, startON, k;
 
     start0=start;                           /* save original start position */
+    /* When isolate state is restored across same-level runs, the state
+     * may describe a pending ON sequence whose start was never recorded
+     * (startON==-1), because the ON sequence is processed under a
+     * different levels table than the one that saved the state.
+     * Record the start of an ON/S sequence in that case, so that a
+     * later action that prepends or re-levels the ON sequence uses
+     * the real sequence instead of index -1. */
+    if((_prop==DirProp_ON || _prop==DirProp_S) && pLevState->startON<0) {
+        pLevState->startON=start0;
+    }
+    /* If there is still no recorded ON sequence, treat it as empty
+     * so that -1 is never used as an index into dirProps[]/levels[]. */
+    startON=pLevState->startON>=0 ? pLevState->startON : start0;
     oldStateSeq = static_cast<uint8_t>(pLevState->state);
     cell=(*pImpTab)[oldStateSeq][_prop];
     pLevState->state=GET_STATE(cell);       /* isolate the new state */
@@ -1890,17 +1903,17 @@ processPropertySeq(UBiDi *pBiDi, LevState *pLevState, uint8_t _prop,
             break;
 
         case 2:                         /* prepend ON seq to current seq */
-            start=pLevState->startON;
+            start=startON;
             break;
 
         case 3:                         /* EN/AN after R+ON */
             level=pLevState->runLevel+1;
-            setLevelsOutsideIsolates(pBiDi, pLevState->startON, start0, level);
+            setLevelsOutsideIsolates(pBiDi, startON, start0, level);
             break;
 
         case 4:                         /* EN/AN before R for NUMBERS_SPECIAL */
             level=pLevState->runLevel+2;
-            setLevelsOutsideIsolates(pBiDi, pLevState->startON, start0, level);
+            setLevelsOutsideIsolates(pBiDi, startON, start0, level);
             break;
 
         case 5:                         /* L or S after possible relevant EN/AN */
@@ -2018,7 +2031,7 @@ processPropertySeq(UBiDi *pBiDi, LevState *pLevState, uint8_t _prop,
 
         case 12:                        /* L after L+ON/AN */
             level=pLevState->runLevel + addLevel;
-            for(k=pLevState->startON; k<start0; k++) {
+            for(k=startON; k<start0; k++) {
                 if (levels[k]<level)
                     levels[k]=level;
             }
@@ -2029,7 +2042,7 @@ processPropertySeq(UBiDi *pBiDi, LevState *pLevState, uint8_t _prop,
 
         case 13:                        /* L after L+ON+EN/AN/ON */
             level=pLevState->runLevel;
-            for(k=start0-1; k>=pLevState->startON; k--) {
+            for(k=start0-1; k>=startON; k--) {
                 if(levels[k]==level+3) {
                     while(levels[k]==level+3) {
                         levels[k--]-=2;
@@ -2048,7 +2061,7 @@ processPropertySeq(UBiDi *pBiDi, LevState *pLevState, uint8_t _prop,
 
         case 14:                        /* R after L+ON+EN/AN/ON */
             level=pLevState->runLevel+1;
-            for(k=start0-1; k>=pLevState->startON; k--) {
+            for(k=start0-1; k>=startON; k--) {
                 if(levels[k]>level) {
                     levels[k]-=2;
                 }
