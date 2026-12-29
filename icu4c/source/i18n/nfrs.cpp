@@ -243,7 +243,9 @@ NFRuleSet::parseRules(UnicodeString& description, UErrorCode& status)
             defaultBaseValue = baseValue;
         }
         if (!fIsFractionRuleSet) {
-            ++defaultBaseValue;
+            if (defaultBaseValue < INT64_MAX) {
+                ++defaultBaseValue;
+            }
         }
     }
 

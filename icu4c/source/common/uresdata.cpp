@@ -227,6 +227,10 @@ res_init(ResourceData *pResData,
         ) {
             pResData->p16BitUnits = reinterpret_cast<const uint16_t*>(pResData->pRoot + indexes[URES_INDEX_KEYS_TOP]);
         }
+        pResData->rootSize = indexes[URES_INDEX_BUNDLE_TOP];
+        if(length >= 0 && (length >> 2) < pResData->rootSize) {
+            pResData->rootSize = length >> 2;
+        }
     }
 
     if(formatVersion[0]==1 || U_CHARSET_FAMILY==U_ASCII_FAMILY) {
@@ -335,6 +339,14 @@ res_getStringNoTrace(const ResourceData *pResData, Resource res, int32_t *pLengt
     } else if(res==offset) /* RES_GET_TYPE(res)==URES_STRING */ {
         const int32_t *p32= res==0 ? &gEmptyString.length : pResData->pRoot+res;
         length=*p32++;
+        if(res != 0 && pResData->rootSize > 0) {
+            /* 1 (length) + ceil(length * sizeof(char16_t) / 4) int32_t units */
+            int32_t strEnd = (int32_t)offset + 1 + ((length + 1) >> 1);
+            if(strEnd > pResData->rootSize || length < 0) {
+                if(pLength) { *pLength = 0; }
+                return nullptr;
+            }
+        }
         p=(const char16_t *)p32;
     } else {
         p=nullptr;
@@ -424,6 +436,13 @@ res_getAlias(const ResourceData *pResData, Resource res, int32_t *pLength) {
     if(RES_GET_TYPE(res)==URES_ALIAS) {
         const int32_t *p32= offset==0 ? &gEmptyString.length : pResData->pRoot+offset;
         length=*p32++;
+        if(offset != 0 && pResData->rootSize > 0) {
+            int32_t aliasEnd = (int32_t)offset + 1 + ((length + 1) >> 1);
+            if(aliasEnd > pResData->rootSize || length < 0) {
+                if(pLength) { *pLength = 0; }
+                return nullptr;
+            }
+        }
         p=(const char16_t *)p32;
     } else {
         p=nullptr;
@@ -443,6 +462,14 @@ res_getBinaryNoTrace(const ResourceData *pResData, Resource res, int32_t *pLengt
     if(RES_GET_TYPE(res)==URES_BINARY) {
         const int32_t *p32= offset==0 ? (const int32_t*)&gEmpty32 : pResData->pRoot+offset;
         length=*p32++;
+        if(offset != 0 && pResData->rootSize > 0) {
+            /* 1 (length) + ceil(length/4) int32_t units */
+            int32_t binEnd = (int32_t)offset + 1 + ((length + 3) >> 2);
+            if(binEnd > pResData->rootSize || length < 0) {
+                if(pLength) { *pLength = 0; }
+                return nullptr;
+            }
+        }
         p=(const uint8_t *)p32;
     } else {
         p=nullptr;
@@ -463,6 +490,14 @@ res_getIntVectorNoTrace(const ResourceData *pResData, Resource res, int32_t *pLe
     if(RES_GET_TYPE(res)==URES_INT_VECTOR) {
         p= offset==0 ? (const int32_t *)&gEmpty32 : pResData->pRoot+offset;
         length=*p++;
+        if(offset != 0 && pResData->rootSize > 0) {
+            /* 1 (count) + count int32_t units */
+            int32_t ivEnd = (int32_t)offset + 1 + length;
+            if(ivEnd > pResData->rootSize || length < 0) {
+                if(pLength) { *pLength = 0; }
+                return nullptr;
+            }
+        }
     } else {
         p=nullptr;
         length=0;
@@ -486,9 +521,13 @@ res_countArrayItems(const ResourceData *pResData, Resource res) {
         return 1;
     case URES_ARRAY:
     case URES_TABLE32:
-        return offset==0 ? 0 : *(pResData->pRoot+offset);
+        if(offset == 0) { return 0; }
+        if(pResData->rootSize > 0 && (int32_t)offset >= pResData->rootSize) { return 0; }
+        return *(pResData->pRoot+offset);
     case URES_TABLE:
-        return offset==0 ? 0 : *((const uint16_t *)(pResData->pRoot+offset));
+        if(offset == 0) { return 0; }
+        if(pResData->rootSize > 0 && (int32_t)offset >= pResData->rootSize) { return 0; }
+        return *((const uint16_t *)(pResData->pRoot+offset));
     case URES_ARRAY16:
     case URES_TABLE16:
         return pResData->p16BitUnits[offset];
@@ -722,6 +761,16 @@ res_getTableItemByKey(const ResourceData *pResData, Resource table,
         if (offset!=0) { /* empty if offset==0 */
             const uint16_t *p= (const uint16_t *)(pResData->pRoot+offset);
             length=*p++;
+            if(pResData->rootSize > 0) {
+                /* Validate: key offsets + Resource values must fit in bundle.
+                 * uint16_t portion: 1 (count) + length (keys) + (~length&1) (padding).
+                 * Then length Resource (int32_t) values follow. */
+                int32_t uint16Units = 1 + length + ((~length) & 1);
+                int32_t tableEnd = (int32_t)offset + (uint16Units >> 1) + length;
+                if(tableEnd > pResData->rootSize) {
+                    break;
+                }
+            }
             *indexR=idx=_res_findTableItem(pResData, p, length, *key, key);
             if(idx>=0) {
                 const Resource *p32=(const Resource *)(p+length+(~length&1));
@@ -743,6 +792,13 @@ res_getTableItemByKey(const ResourceData *pResData, Resource table,
         if (offset!=0) { /* empty if offset==0 */
             const int32_t *p= pResData->pRoot+offset;
             length=*p++;
+            if(pResData->rootSize > 0) {
+                /* 1 (count) + length (keys) + length (resources) int32_t units */
+                int32_t tableEnd = (int32_t)offset + 1 + 2 * length;
+                if(tableEnd > pResData->rootSize) {
+                    break;
+                }
+            }
             *indexR=idx=_res_findTable32Item(pResData, p, length, *key, key);
             if(idx>=0) {
                 return (Resource)p[length+idx];
@@ -769,6 +825,13 @@ res_getTableItemByIndex(const ResourceData *pResData, Resource table,
         if (offset != 0) { /* empty if offset==0 */
             const uint16_t *p= (const uint16_t *)(pResData->pRoot+offset);
             length=*p++;
+            if(pResData->rootSize > 0) {
+                int32_t uint16Units = 1 + length + ((~length) & 1);
+                int32_t tableEnd = (int32_t)offset + (uint16Units >> 1) + length;
+                if(tableEnd > pResData->rootSize) {
+                    break;
+                }
+            }
             if(indexR<length) {
                 const Resource *p32=(const Resource *)(p+length+(~length&1));
                 if(key!=nullptr) {
@@ -794,6 +857,12 @@ res_getTableItemByIndex(const ResourceData *pResData, Resource table,
         if (offset != 0) { /* empty if offset==0 */
             const int32_t *p= pResData->pRoot+offset;
             length=*p++;
+            if(pResData->rootSize > 0) {
+                int32_t tableEnd = (int32_t)offset + 1 + 2 * length;
+                if(tableEnd > pResData->rootSize) {
+                    break;
+                }
+            }
             if(indexR<length) {
                 if(key!=nullptr) {
                     *key=RES_GET_KEY32(pResData, p[indexR]);
@@ -875,7 +944,15 @@ res_getArrayItem(const ResourceData *pResData, Resource array, int32_t indexR) {
     case URES_ARRAY: {
         if (offset!=0) { /* empty if offset==0 */
             const int32_t *p= pResData->pRoot+offset;
-            if(indexR<*p) {
+            int32_t count = *p;
+            if(pResData->rootSize > 0) {
+                /* 1 (count) + count (Resource values) int32_t units */
+                int32_t arrayEnd = (int32_t)offset + 1 + count;
+                if(arrayEnd > pResData->rootSize) {
+                    break;
+                }
+            }
+            if(indexR<count) {
                 return (Resource)p[1+indexR];
             }
         }

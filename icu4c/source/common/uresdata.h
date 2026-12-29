@@ -393,6 +393,7 @@ typedef struct ResourceData {
     const uint16_t *poolBundleStrings;
     int32_t poolStringIndexLimit;
     int32_t poolStringIndex16Limit;
+    int32_t rootSize;  /* total bundle data size in int32_t units, 0 if unknown */
     UBool noFallback; /* see URES_ATT_NO_FALLBACK */
     UBool isPoolBundle;
     UBool usesPoolBundle;

@@ -1298,7 +1298,8 @@ int32_t GregorianCalendar::handleGetExtendedYear(UErrorCode& status) {
             // The year defaults to the epoch start, the era to AD
             int32_t era = internalGet(UCAL_ERA, AD);
             if (era == BC) {
-                year = 1 - internalGet(UCAL_YEAR, 1); // Convert to extended year
+                auto safeYear = Int32(1, status) - internalGet(UCAL_YEAR, 1);
+                year = safeYear.get();
             } else if (era == AD) {
                 year = internalGet(UCAL_YEAR, kEpochYear);
             } else {
@@ -1336,7 +1337,8 @@ int32_t GregorianCalendar::handleGetExtendedYearFromWeekFields(int32_t yearWoy, 
     // convert year to extended form
     int32_t era = internalGet(UCAL_ERA, AD);
     if(era == BC) {
-        yearWoy = 1 - yearWoy;
+        auto safeYear = Int32(1, status) - yearWoy;
+        yearWoy = safeYear.get();
     }
     return Calendar::handleGetExtendedYearFromWeekFields(yearWoy, woy, status);
 }

@@ -15,6 +15,7 @@
 #include "umutex.h"
 #include "coptccal.h"
 #include "cecal.h"
+#include "safe32.h"
 #include <float.h>
 
 U_NAMESPACE_BEGIN
@@ -69,7 +70,8 @@ CopticCalendar::handleGetExtendedYear(UErrorCode& status)
     // The year defaults to the epoch start, the era to CE
     int32_t era = internalGet(UCAL_ERA, CE);
     if (era == BCE) {
-        return 1 - internalGet(UCAL_YEAR, 1); // Convert to extended year
+        auto year = Int32(1, status) - internalGet(UCAL_YEAR, 1);
+        return year.get();
     }
     if (era == CE){
         return internalGet(UCAL_YEAR, 1); // Default to year 1

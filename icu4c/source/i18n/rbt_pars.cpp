@@ -310,6 +310,8 @@ public:
      */
     int32_t nextSegmentNumber;
 
+    int32_t parseSectionDepth;
+
     TransliteratorParser& parser;
 
     //--------------------------------------------------
@@ -366,6 +368,7 @@ RuleHalf::RuleHalf(TransliteratorParser& p) :
     cursorOffsetPos = 0;
     anchorStart = anchorEnd = false;
     nextSegmentNumber = 1;
+    parseSectionDepth = 0;
 }
 
 RuleHalf::~RuleHalf() {
@@ -416,6 +419,12 @@ int32_t RuleHalf::parseSection(const UnicodeString& rule, int32_t pos, int32_t l
                                UnicodeString& buf,
                                const UnicodeString& illegal,
                                UBool isSegment, UErrorCode& status) {
+    static constexpr int32_t kMaxParseSectionDepth = 100;
+    if (++parseSectionDepth > kMaxParseSectionDepth) {
+        status = U_ILLEGAL_ARGUMENT_ERROR;
+        --parseSectionDepth;
+        return pos;
+    }
     int32_t start = pos;
     ParsePosition pp;
     UnicodeString scratch;
@@ -789,6 +798,7 @@ int32_t RuleHalf::parseSection(const UnicodeString& rule, int32_t pos, int32_t l
         }
     }
 
+    --parseSectionDepth;
     return pos;
 }
 

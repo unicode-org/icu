@@ -17,6 +17,7 @@
 #include "unicode/gregocal.h"
 #include "uvector.h"
 #include "gregoimp.h"
+#include "safe32.h"
 #include "cmemory.h"
 #include "umutex.h"
 
@@ -381,8 +382,8 @@ RuleBasedTimeZone::getOffset(uint8_t era, int32_t year, int32_t month, int32_t d
         return 0;
     }
     if (era == GregorianCalendar::BC) {
-        // Convert to extended year
-        year = 1 - year;
+        auto safeYear = Int32(1, status) - year;
+        year = safeYear.get();
     }
     int32_t rawOffset, dstOffset;
     UDate time = static_cast<UDate>(Grego::fieldsToDay(year, month, day)) * U_MILLIS_PER_DAY + millis;
