@@ -1866,6 +1866,18 @@ void RBBITableBuilder::buildSafeReverseTable(UErrorCode &status) {
                         s = START_STATE;
                         uprv_memset(lookaheadPositions.get(), LOOKAHEAD_NOT_SET, fLASlotsInUse + 1);
                         i = lastBreak;
+                        // The search for the next break starts at lastBreak, so an
+                        // accepting position found by a previous search no longer
+                        // applies. Without this reset, a dead transition below
+                        // would set lastBreak back to that stale position and
+                        // re-simulate the same segment forever; for example, with
+                        // rules "a/b; c;", a lookahead break at position 1 in the
+                        // pair (a, b) is followed by 'b' being dead from the start
+                        // state, which would revert lastBreak to 0 and loop.
+                        // With the reset, that case is caught by the
+                        // lastAcceptingPosition == lastBreak check below and the
+                        // pair is (conservatively) treated as unsafe.
+                        lastAcceptingPosition = lastBreak;
                         // Loop Find_Next_Break in L2/26-135.
                         for (;;) {
                         dfaStep:
