@@ -193,11 +193,16 @@ int32_t PersianCalendar::monthStart(int32_t year, int32_t month, UErrorCode& sta
  * @param year  The Persian year
  * @param year  The Persian month, 0-based
  */
-int32_t PersianCalendar::handleGetMonthLength(int32_t extendedYear, int32_t month, UErrorCode& /*status*/) const {
+int32_t PersianCalendar::handleGetMonthLength(int32_t extendedYear, int32_t month, UErrorCode& status) const {
     // If the month is out of range, adjust it into range, and
     // modify the extended year value accordingly.
     if (month < 0 || month > 11) {
-        extendedYear += ClockMath::floorDivide(month, 12, &month);
+        if (auto ey = Int32(extendedYear, status) + ClockMath::floorDivide(month, 12, &month);
+                ey.ok()) {
+            extendedYear = ey.get();
+        } else {
+            return 0;
+        }
     }
 
     return isLeapYear(extendedYear) ? kPersianLeapMonthLength[month] : kPersianMonthLength[month];

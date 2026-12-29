@@ -479,7 +479,11 @@ int32_t daysInYear(int32_t eyear, UErrorCode& status) {
     if (U_FAILURE(status)) {
        return 0;
     }
-    return startOfYear(eyear+1, status) - startOfYear(eyear, status);
+    auto nextYear = Int32(eyear, status) + 1;
+    if (nextYear.notOk()) {
+        return 0;
+    }
+    return startOfYear(nextYear.get(), status) - startOfYear(eyear, status);
 }
 
 /**
@@ -564,12 +568,38 @@ int32_t HebrewCalendar::handleGetMonthLength(int32_t extendedYear, int32_t month
     // on the year) but since we _always_ number from 0..12, and
     // the leap year determines whether or not month 5 (Adar 1)
     // is present, we allow 0..12 in any given year.
+    // The month could be in large value, we first roll 235 months to 19 years
+    // before the while loop, as in handleComputeMonthStart().
+    if (month <= -MONTHS_IN_CYCLE || month >= MONTHS_IN_CYCLE) {
+        if (auto ey = Int32(extendedYear, status) +
+                ((month / MONTHS_IN_CYCLE) * YEARS_IN_CYCLE);
+                ey.ok()) {
+            extendedYear = ey.get();
+        } else {
+            return 0;
+        }
+        month %= MONTHS_IN_CYCLE;
+    }
     while (month < 0) {
-        month += monthsInYear(--extendedYear);
+        auto ey = Int32(extendedYear, status) - 1;
+        auto mo = Int32(month, status) + monthsInYear(ey.get());
+        if (mo.ok()) {
+            extendedYear = ey.get();
+            month = mo.get();
+        } else {
+            return 0;
+        }
     }
     // Careful: allow 0..12 in all years
     while (month > 12) {
-        month -= monthsInYear(extendedYear++);
+        auto mo = Int32(month, status) - monthsInYear(extendedYear);
+        auto ey = Int32(extendedYear, status) + 1;
+        if (ey.ok()) {
+            month = mo.get();
+            extendedYear = ey.get();
+        } else {
+            return 0;
+        }
     }
 
     switch (month) {

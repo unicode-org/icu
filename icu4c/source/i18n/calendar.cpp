@@ -3795,7 +3795,11 @@ int32_t Calendar::handleGetMonthLength(int32_t extendedYear, int32_t month, UErr
 
 int32_t Calendar::handleGetYearLength(int32_t eyear, UErrorCode& status) const
 {
-    int32_t result = handleComputeMonthStart(eyear+1, 0, false, status) -
+    auto nextYear = Int32(eyear, status) + 1;
+    if (nextYear.notOk()) {
+        return 0;
+    }
+    int32_t result = handleComputeMonthStart(nextYear.get(), 0, false, status) -
         handleComputeMonthStart(eyear, 0, false, status);
     if (U_FAILURE(status)) return 0;
     return result;

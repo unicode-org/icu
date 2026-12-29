@@ -300,7 +300,7 @@ static const int8_t umAlQuraYrStartEstimateFix[] = {
 * Determine whether a year is a leap year in the Islamic civil calendar
 */
 inline bool civilLeapYear(int32_t year) {
-    return (14 + 11 * year) % 30 < 11;
+    return (14 + 11LL * year) % 30 < 11;
 }
 
 int32_t trueMonthStart(int32_t month, UErrorCode& status);
@@ -312,7 +312,10 @@ int32_t trueMonthStart(int32_t month, UErrorCode& status);
 * from the Hijri epoch, origin 0.
 */
 int64_t IslamicCalendar::yearStart(int32_t year, UErrorCode& status) const {
-    return trueMonthStart(12*(year-1), status);
+    if (auto epochMonth = (Int32(year, status) - 1) * 12; epochMonth.ok()) {
+        return trueMonthStart(epochMonth.get(), status);
+    }
+    return 0;
 }
 
 /**
@@ -412,8 +415,13 @@ double moonAge(UDate time) {
 */
 int32_t IslamicCalendar::handleGetMonthLength(int32_t extendedYear, int32_t month,
                                               UErrorCode& status) const {
-    month = 12*(extendedYear-1) + month;
-    int32_t len = trueMonthStart(month+1, status) - trueMonthStart(month, status) ;
+    auto epochMonth = (Int32(extendedYear, status) - 1) * 12 + month;
+    auto nextMonth = epochMonth + 1;
+    if (nextMonth.notOk()) {
+        return 0;
+    }
+    month = epochMonth.get();
+    int32_t len = trueMonthStart(nextMonth.get(), status) - trueMonthStart(month, status) ;
     if (U_FAILURE(status)) {
         return 0;
     }
@@ -423,8 +431,13 @@ int32_t IslamicCalendar::handleGetMonthLength(int32_t extendedYear, int32_t mont
 namespace {
 
 int32_t yearLength(int32_t extendedYear, UErrorCode& status) {
-    int32_t month = 12*(extendedYear-1);
-    int32_t length = trueMonthStart(month + 12, status) - trueMonthStart(month, status);
+    auto epochMonth = (Int32(extendedYear, status) - 1) * 12;
+    auto nextYearMonth = epochMonth + 12;
+    if (nextYearMonth.notOk()) {
+        return 0;
+    }
+    int32_t month = epochMonth.get();
+    int32_t length = trueMonthStart(nextYearMonth.get(), status) - trueMonthStart(month, status);
     if (U_FAILURE(status)) {
         return 0;
     }
@@ -682,7 +695,7 @@ int64_t IslamicCivilCalendar::monthStart(int32_t year, int32_t month, UErrorCode
 */
 int32_t IslamicCivilCalendar::handleGetMonthLength(int32_t extendedYear, int32_t month,
                                                    UErrorCode& /* status */) const {
-    int32_t length = 29 + (month+1) % 2;
+    int32_t length = 29 + static_cast<int32_t>((month + 1LL) % 2);
     if (month == DHU_AL_HIJJAH && civilLeapYear(extendedYear)) {
         length++;
     }

@@ -683,12 +683,17 @@ int64_t GregorianCalendar::handleComputeMonthStart(int32_t eyear, int32_t month,
     return julianDay;
 }
 
-int32_t GregorianCalendar::handleGetMonthLength(int32_t extendedYear, int32_t month, UErrorCode& /* status */)  const
+int32_t GregorianCalendar::handleGetMonthLength(int32_t extendedYear, int32_t month, UErrorCode& status)  const
 {
     // If the month is out of range, adjust it into range, and
     // modify the extended year value accordingly.
     if (month < 0 || month > 11) {
-        extendedYear += ClockMath::floorDivide(month, 12, &month);
+        if (auto ey = Int32(extendedYear, status) + ClockMath::floorDivide(month, 12, &month);
+                ey.ok()) {
+            extendedYear = ey.get();
+        } else {
+            return 0;
+        }
     }
 
     return isLeapYear(extendedYear) ? kLeapMonthLength[month] : kMonthLength[month];

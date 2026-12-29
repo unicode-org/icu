@@ -93,9 +93,9 @@ int32_t IndianCalendar::handleGetLimit(UCalendarDateFields field, ELimitType lim
 /*
  * Determine whether the given gregorian year is a Leap year 
  */
-static UBool isGregorianLeap(int32_t year)
+static UBool isGregorianLeap(int64_t year)
 {
-    return Grego::isLeapYear(year);
+    return year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
 }
   
 //----------------------------------------------------------------------
@@ -108,12 +108,17 @@ static UBool isGregorianLeap(int32_t year)
  * @param eyear  The year in Saka Era
  * @param month  The month(0-based) in Indian calendar
  */
-int32_t IndianCalendar::handleGetMonthLength(int32_t eyear, int32_t month, UErrorCode& /* status */) const {
+int32_t IndianCalendar::handleGetMonthLength(int32_t eyear, int32_t month, UErrorCode& status) const {
    if (month < 0 || month > 11) {
-      eyear += ClockMath::floorDivide(month, 12, &month);
+      if (auto ey = Int32(eyear, status) + ClockMath::floorDivide(month, 12, &month);
+              ey.ok()) {
+          eyear = ey.get();
+      } else {
+          return 0;
+      }
    }
 
-   if (isGregorianLeap(eyear + INDIAN_ERA_START) && month == 0) {
+   if (isGregorianLeap(static_cast<int64_t>(eyear) + INDIAN_ERA_START) && month == 0) {
        return 31;
    }
 
@@ -131,7 +136,7 @@ int32_t IndianCalendar::handleGetMonthLength(int32_t eyear, int32_t month, UErro
  */
 int32_t IndianCalendar::handleGetYearLength(int32_t eyear, UErrorCode& status) const {
     if (U_FAILURE(status)) return 0;
-    return isGregorianLeap(eyear + INDIAN_ERA_START) ? 366 : 365;
+    return isGregorianLeap(static_cast<int64_t>(eyear) + INDIAN_ERA_START) ? 366 : 365;
 }
 /*
  * Returns the Julian Day corresponding to gregorian date
