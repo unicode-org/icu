@@ -1355,7 +1355,6 @@ static UBiDiDirection
 checkExplicitLevels(UBiDi *pBiDi, UErrorCode *pErrorCode) {
     DirProp *dirProps=pBiDi->dirProps;
     UBiDiLevel *levels=pBiDi->levels;
-    int32_t isolateCount=0;
 
     int32_t length=pBiDi->length;
     Flags flags=0;  /* collect all directionalities in the text */
@@ -1369,14 +1368,23 @@ checkExplicitLevels(UBiDi *pBiDi, UErrorCode *pErrorCode) {
         UBiDiLevel level=levels[i];
         DirProp dirProp=dirProps[i];
         if(dirProp==LRI || dirProp==RLI) {
-            isolateCount++;
-            if(isolateCount>pBiDi->isolateCount)
-                pBiDi->isolateCount=isolateCount;
+            /*
+             * Count every isolate initiator; do not decrement for PDI or
+             * reset for B. pBiDi->isolateCount sizes the isolates[] array,
+             * and resolveImplicitLevels() pushes one entry per same-level
+             * run ending in an initiator, but pops only for a PDI at the
+             * start of a run and resets only for a B inside a run that is
+             * not overridden. With caller-supplied levels, run boundaries
+             * need not match the text's isolate nesting, so the stack depth
+             * can exceed the maximum nesting depth counted here if PDI or B
+             * reduced the count (for example, a PDI or B in an override run
+             * never pops or resets the stack). The total number of
+             * initiators is an upper bound on the number of pushes, because
+             * each push is for a distinct initiator at the end of a run.
+             * (FSI has already been replaced with LRI or RLI by getDirProps().)
+             */
+            pBiDi->isolateCount++;
         }
-        else if(dirProp==PDI)
-            isolateCount--;
-        else if(dirProp==B)
-            isolateCount=0;
 
         // optimized version of  int32_t currentParaLevel = GET_PARALEVEL(pBiDi, i);
         if (pBiDi->defaultParaLevel != 0 &&
