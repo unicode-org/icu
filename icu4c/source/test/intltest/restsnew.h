@@ -48,6 +48,7 @@ public:
 
     void TestOpenDirectFillIn();
     void TestStackReuse();
+    void TestLongDefaultLocaleFallback();
 
 private:
     /**
