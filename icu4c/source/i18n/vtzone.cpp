@@ -1050,7 +1050,8 @@ VTimeZone::operator==(const TimeZone& that) const {
         return false;
     }
     VTimeZone *vtz = (VTimeZone*)&that;
-    if (*tz == *(vtz->tz)
+    if ((tz == nullptr ? vtz->tz == nullptr
+                       : (vtz->tz != nullptr && *tz == *(vtz->tz)))
         && tzurl == vtz->tzurl
         && lastmod == vtz->lastmod
         /* && olsonzid = that.olsonzid */
@@ -1131,6 +1132,10 @@ VTimeZone::createVTimeZone(const UnicodeString& vtzdata, UErrorCode& status) {
         return nullptr;
     }
     vtz->load(reader, status);
+    if (U_SUCCESS(status) && vtz->tz == nullptr) {
+        // The VTIMEZONE data contained no usable observance rule.
+        status = U_INVALID_FORMAT_ERROR;
+    }
     if (U_FAILURE(status)) {
         delete vtz;
         return nullptr;
@@ -1435,6 +1440,7 @@ VTimeZone::parse(UErrorCode& status) {
                 if (value.compare(ICAL_STANDARD, -1) == 0 || isDST) {
                     // tzid must be ready at this point
                     if (tzid.length() == 0) {
+                        status = U_INVALID_FORMAT_ERROR;
                         return;
                     }
                     // initialize current zone properties
@@ -1450,6 +1456,7 @@ VTimeZone::parse(UErrorCode& status) {
                 } else {
                     // BEGIN property other than STANDARD/DAYLIGHT
                     // must not be there.
+                    status = U_INVALID_FORMAT_ERROR;
                     return;
                 }
             } else if (name.compare(ICAL_END, -1) == 0) {
@@ -1468,6 +1475,7 @@ VTimeZone::parse(UErrorCode& status) {
             } else if (name.compare(ICAL_RDATE, -1) == 0) {
                 // RDATE mixed with RRULE is not supported
                 if (isRRULE) {
+                    status = U_INVALID_FORMAT_ERROR;
                     return;
                 }
                 // RDATE value may contain multiple date delimited
@@ -1492,6 +1500,7 @@ VTimeZone::parse(UErrorCode& status) {
             } else if (name.compare(ICAL_RRULE, -1) == 0) {
                 // RRULE mixed with RDATE is not supported
                 if (!isRRULE && dates.size() != 0) {
+                    status = U_INVALID_FORMAT_ERROR;
                     return;
                 }
                 isRRULE = true;
@@ -1503,6 +1512,7 @@ VTimeZone::parse(UErrorCode& status) {
             } else if (name.compare(ICAL_END, -1) == 0) {
                 // Mandatory properties
                 if (dtstart.length() == 0 || from.length() == 0 || to.length() == 0) {
+                    status = U_INVALID_FORMAT_ERROR;
                     return;
                 }
                 // if zonename is not available, create one from tzid
@@ -1590,6 +1600,7 @@ VTimeZone::parse(UErrorCode& status) {
     }
     // Must have at least one rule
     if (rules.size() == 0) {
+        status = U_INVALID_FORMAT_ERROR;
         return;
     }
 
