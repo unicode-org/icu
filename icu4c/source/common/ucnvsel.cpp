@@ -593,9 +593,9 @@ ucnvsel_openFromSerialized(const void* buffer U_LIFETIME_BOUND,
 // a bunch of functions for the enumeration thingie! Nothing fancy here. Just
 // iterate over the selected encodings
 struct Enumerator {
-  int16_t* index;
-  int16_t length;
-  int16_t cur;
+  int32_t* index;
+  int32_t length;
+  int32_t cur;
   const UConverterSelector* sel;
 };
 
@@ -627,7 +627,7 @@ static const char* U_CALLCONV ucnvsel_next_encoding(UEnumeration* enumerator,
     return nullptr;
   }
 
-  int16_t cur = ((Enumerator*)(enumerator->context))->cur;
+  int32_t cur = ((Enumerator*)(enumerator->context))->cur;
   const UConverterSelector* sel;
   const char* result;
   if (cur >= ((Enumerator*)(enumerator->context))->length) {
@@ -678,7 +678,7 @@ static UBool intersectMasks(uint32_t* dest, const uint32_t* source1, int32_t len
 
 // internal fn to count how many 1's are there in a mask
 // algorithm taken from  http://graphics.stanford.edu/~seander/bithacks.html
-static int16_t countOnes(uint32_t* mask, int32_t len) {
+static int32_t countOnes(uint32_t* mask, int32_t len) {
   int32_t i, totalOnes = 0;
   for (i = 0 ; i < len ; ++i) {
     uint32_t ent = mask[i];
@@ -687,7 +687,7 @@ static int16_t countOnes(uint32_t* mask, int32_t len) {
       ent &= ent - 1; // clear the least significant bit set
     }
   }
-  return static_cast<int16_t>(totalOnes);
+  return totalOnes;
 }
 
 
@@ -717,16 +717,16 @@ selectForMask(const UConverterSelector* sel U_LIFETIME_BOUND,
   memcpy(en.getAlias(), &defaultEncodings, sizeof(UEnumeration));
   
   int32_t columns = (sel->encodingsCount+31)/32;
-  int16_t numOnes = countOnes(mask.getAlias(), columns);
+  int32_t numOnes = countOnes(mask.getAlias(), columns);
   // now, we know the exact space we need for index
   if (numOnes > 0) {
-    result->index = static_cast<int16_t*>(uprv_malloc(numOnes * sizeof(int16_t)));
+    result->index = static_cast<int32_t*>(uprv_malloc(numOnes * sizeof(int32_t)));
     if (result->index == nullptr) {
       *status = U_MEMORY_ALLOCATION_ERROR;
       return nullptr;
     }
     int32_t i, j;
-    int16_t k = 0;
+    int32_t k = 0;
     for (j = 0 ; j < columns; j++) {
       uint32_t v = mask[j];
       for (i = 0 ; i < 32 && k < sel->encodingsCount; i++, k++) {
