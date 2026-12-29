@@ -2387,6 +2387,12 @@ setParaRunsOnly(UBiDi *pBiDi, const char16_t *text, int32_t length,
             start, limit, step, indexOddBit, logicalPos,
             index0, index1;
     uint32_t saveOptions;
+    /* state of the original text that the second ubidi_setPara() call
+     * on the visual text overwrites and that must be restored */
+    void *saveStateMemory=nullptr;
+    Para *saveParas=nullptr;
+    DirProp *saveDirProps=nullptr;
+    int32_t saveParaCount=0, saveControlCount=0;
 
     pBiDi->reorderingMode=UBIDI_REORDER_DEFAULT;
     if(length==0) {
@@ -2420,6 +2426,29 @@ setParaRunsOnly(UBiDi *pBiDi, const char16_t *text, int32_t length,
     saveTrailingWSStart=pBiDi->trailingWSStart;
     saveLength=pBiDi->length;
     saveDirection=pBiDi->direction;
+    /* The second ubidi_setPara() call below runs on the visual text,
+     * which can be shorter than the original text (for example with
+     * UBIDI_OPTION_REMOVE_CONTROLS). Save the paragraph state and the
+     * other fields describing the original text, so that they can be
+     * restored in cleanup2. Otherwise paras[] limits would describe
+     * the shorter visual text while length is restored to the
+     * original length, and ubidi_getParagraph() would walk off the
+     * end of paras[] for a character index near the end. */
+    saveParaCount=pBiDi->paraCount;
+    saveControlCount=pBiDi->controlCount;
+    /* (+ sizeof(Para) so that the size is never zero) */
+    saveStateMemory=uprv_malloc(
+        (size_t)saveParaCount*sizeof(Para) + (size_t)saveLength*sizeof(DirProp)
+        + sizeof(Para));
+    if(saveStateMemory==nullptr) {
+        *pErrorCode=U_MEMORY_ALLOCATION_ERROR;
+        pBiDi->reorderingOptions=saveOptions;
+        goto cleanup3;
+    }
+    saveParas=static_cast<Para *>(saveStateMemory);
+    saveDirProps=reinterpret_cast<DirProp *>(&saveParas[saveParaCount]);
+    uprv_memcpy(saveParas, pBiDi->paras, (size_t)saveParaCount*sizeof(Para));
+    uprv_memcpy(saveDirProps, pBiDi->dirProps, (size_t)saveLength*sizeof(DirProp));
 
     /* FOOD FOR THOUGHT: instead of writing the visual text, we could use
      * the visual map and the dirProps array to drive the second call
@@ -2549,6 +2578,16 @@ setParaRunsOnly(UBiDi *pBiDi, const char16_t *text, int32_t length,
     pBiDi->length=saveLength;
     pBiDi->originalLength=length;
     pBiDi->direction=saveDirection;
+    /* restore the paragraph state and other fields of the real text
+     * that were saved before the second ubidi_setPara() call */
+    pBiDi->paraCount=saveParaCount;
+    uprv_memcpy(pBiDi->paras, saveParas, (size_t)saveParaCount*sizeof(Para));
+    uprv_memcpy(pBiDi->dirProps, saveDirProps, (size_t)saveLength*sizeof(DirProp));
+    pBiDi->controlCount=saveControlCount;
+    /* resultLength is not restored: after the second call it already
+     * describes the transformed (RUNS_ONLY) result, including any
+     * inserted marks, which is what ubidi_getResultLength() and
+     * ubidi_writeReordered() expect. */
     /* the saved levels should never excess levelsSize, but we check anyway */
     if(saveLength>pBiDi->levelsSize) {
         saveLength=pBiDi->levelsSize;
@@ -2561,6 +2600,7 @@ setParaRunsOnly(UBiDi *pBiDi, const char16_t *text, int32_t length,
   cleanup3:
     /* free memory for mapping table and visual text */
     uprv_free(runsOnlyMemory);
+    uprv_free(saveStateMemory);
 
     pBiDi->reorderingMode=UBIDI_REORDER_RUNS_ONLY;
 }
@@ -2993,7 +3033,8 @@ ubidi_getParagraph(const UBiDi *pBiDi, int32_t charIndex,
     pBiDi=pBiDi->pParaBiDi;             /* get Para object if Line object */
     RETURN_IF_BAD_RANGE(charIndex, 0, pBiDi->length, *pErrorCode, -1);
 
-    for(paraIndex=0; charIndex>=pBiDi->paras[paraIndex].limit; paraIndex++);
+    for(paraIndex=0; paraIndex+1<pBiDi->paraCount &&
+                     charIndex>=pBiDi->paras[paraIndex].limit; paraIndex++);
     ubidi_getParagraphByIndex(pBiDi, paraIndex, pParaStart, pParaLimit, pParaLevel, pErrorCode);
     return paraIndex;
 }
