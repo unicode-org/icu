@@ -646,6 +646,38 @@ public final class StringSearch extends SearchIterator {
         return sourcece;
     }
 
+    // Soft maximum array length on HotSpot/OpenJDK JVMs (array header reserves up to 8 elements).
+    private static final int MAX_ARRAY_SIZE = Integer.MAX_VALUE - 8;
+
+    /**
+     * Computes the next capacity for a pattern CE/PCE table using geometric growth (at least
+     * doubling the current capacity) with bounds checking.
+     */
+    private static int computePatternTableCapacity(
+            int currentCapacity, int offset, int increments) {
+        if (offset < 0) {
+            throw new IllegalArgumentException("Invalid pattern table offset");
+        }
+        // Mandatory minimum capacity to write destination[offset].
+        long minRequired = (long) offset + 1L;
+        if (minRequired > Integer.MAX_VALUE) {
+            throw new OutOfMemoryError("Pattern table size exceeds maximum array length");
+        }
+        // Grow geometrically so repeated small increments (e.g. non-FCD patterns where
+        // coleiter.getOffset() remains at patternlength) stay O(N) amortized instead of O(N^2).
+        long doubled = (long) currentCapacity * 2L;
+        long newLength = Math.max(minRequired, Math.min(doubled, MAX_ARRAY_SIZE));
+        // Treat `increments` as a sizing hint only when it fits within MAX_ARRAY_SIZE,
+        // so an overestimate on a large pattern with ignorables does not cause spurious OOM.
+        if (increments > 0) {
+            long hint = (long) offset + increments;
+            if (hint <= MAX_ARRAY_SIZE && hint > newLength) {
+                newLength = hint;
+            }
+        }
+        return (int) newLength;
+    }
+
     /**
      * Direct port of ICU4C static int32_t * addTouint32_tArray(...) in usearch.cpp (except not
      * taking destination buffer size and status param). This is used for appending a PCE to
@@ -659,9 +691,9 @@ public final class StringSearch extends SearchIterator {
      */
     private static int[] addToIntArray(int[] destination, int offset, int value, int increments) {
         if (offset >= destination.length) {
-            int newlength = offset + increments;
+            int newlength = computePatternTableCapacity(destination.length, offset, increments);
             int temp[] = new int[newlength];
-            System.arraycopy(destination, 0, temp, 0, offset);
+            System.arraycopy(destination, 0, temp, 0, destination.length);
             destination = temp;
         }
         destination[offset] = value;
@@ -683,9 +715,9 @@ public final class StringSearch extends SearchIterator {
     private static long[] addToLongArray(
             long[] destination, int offset, long value, int increments) {
         if (offset >= destination.length) {
-            int newlength = offset + increments;
+            int newlength = computePatternTableCapacity(destination.length, offset, increments);
             long temp[] = new long[newlength];
-            System.arraycopy(destination, 0, temp, 0, offset);
+            System.arraycopy(destination, 0, temp, 0, destination.length);
             destination = temp;
         }
         destination[offset] = value;
@@ -719,9 +751,14 @@ public final class StringSearch extends SearchIterator {
         while ((ce = coleiter.next()) != CollationElementIterator.NULLORDER) {
             int newce = getCE(ce);
             if (newce != CollationElementIterator.IGNORABLE /* 0 */) {
-                cetable =
-                        addToIntArray(
-                                cetable, offset, newce, patternlength - coleiter.getOffset() + 1);
+                int colOffset = coleiter.getOffset();
+                int remaining =
+                        (colOffset >= 0 && colOffset < patternlength)
+                                ? (patternlength - colOffset)
+                                : 0;
+                int increments =
+                        (remaining < Integer.MAX_VALUE) ? remaining + 1 : Integer.MAX_VALUE;
+                cetable = addToIntArray(cetable, offset, newce, increments);
                 offset++;
             }
             result += (coleiter.getMaxExpansion(ce) - 1);
@@ -763,8 +800,11 @@ public final class StringSearch extends SearchIterator {
         // ** (the rest of the code in this file seems to play fast-and-loose with
         // ** whether a CE is signed or unsigned. For example, look at routine above this one.)
         while ((pce = iter.nextProcessed(null)) != CollationPCE.PROCESSED_NULLORDER) {
-            pcetable =
-                    addToLongArray(pcetable, offset, pce, patternlength - coleiter.getOffset() + 1);
+            int colOffset = coleiter.getOffset();
+            int remaining =
+                    (colOffset >= 0 && colOffset < patternlength) ? (patternlength - colOffset) : 0;
+            int increments = (remaining < Integer.MAX_VALUE) ? remaining + 1 : Integer.MAX_VALUE;
+            pcetable = addToLongArray(pcetable, offset, pce, increments);
             offset++;
         }
 

@@ -172,6 +172,7 @@ void StringSearchTest::runIndexedTest(int32_t index, UBool exec,
         CASE(36, TestDiacriticMatch)
         CASE(37, TestBug22775)
         CASE(38, TestCEIndexOverflow)
+        CASE(39, TestNonFCDPatternTableGrowth)
         default: name = ""; break;
     }
 #else
@@ -2507,6 +2508,83 @@ void StringSearchTest::TestCEIndexOverflow() {
         assertEquals("backward match", 0, search.last(errorCode));
         assertEquals("backward match length", shortPattern.length(), search.getMatchedLength());
     }
+}
+
+void StringSearchTest::TestNonFCDPatternTableGrowth() {
+    // ICU-23712: Non-FCD pattern normalized as one segment caused ucol_getOffset() to stay at
+    // patternLength for every CE/PCE, triggering O(N^2) linear growth in pattern CE/PCE tables.
+    constexpr int32_t kRepeat = 20000;
+    UnicodeString pattern;
+    pattern.append(u'a');
+    pattern.append(static_cast<char16_t>(0x0363)); // ccc 230
+    pattern.append(static_cast<char16_t>(0x0323)); // ccc 220 (non-FCD)
+    for (int32_t i = 0; i < kRepeat; ++i) {
+        pattern.append(static_cast<char16_t>(0x2DF5)); // ccc 230, 2 primary weights
+    }
+    if (!assertFalse("pattern allocation", pattern.isBogus())) {
+        return;
+    }
+
+    // Use the canonically equivalent NFD-ordered sequence in `text` (U+0323 before U+0363)
+    // so matching succeeds only when FCD normalization is genuinely active.
+    UnicodeString text(u"abca");
+    text.append(static_cast<char16_t>(0x0323));
+    text.append(static_cast<char16_t>(0x0363));
+    for (int32_t i = 0; i < kRepeat; ++i) {
+        text.append(static_cast<char16_t>(0x2DF5));
+    }
+    text.append(u"xyz");
+    if (!assertFalse("text allocation", text.isBogus())) {
+        return;
+    }
+
+    IcuTestErrorCode status(*this, "TestNonFCDPatternTableGrowth");
+    LocalUStringSearchPointer srch(
+        usearch_open(pattern.getBuffer(), pattern.length(),
+                     text.getBuffer(), text.length(),
+                     "en_US@collation=search", nullptr, status));
+    if (status.errDataIfFailureAndReset("usearch_open") || srch.isNull()) {
+        return;
+    }
+    assertEquals("normalization enabled", static_cast<int32_t>(UCOL_ON),
+                 static_cast<int32_t>(ucol_getAttribute(
+                     usearch_getCollator(srch.getAlias()), UCOL_NORMALIZATION_MODE, status)));
+    if (status.errIfFailureAndReset("ucol_getAttribute")) {
+        return;
+    }
+
+    assertEquals("forward match pos", 3, usearch_first(srch.getAlias(), status));
+    assertEquals("forward match len", pattern.length(),
+                 usearch_getMatchedLength(srch.getAlias()));
+    if (status.errIfFailureAndReset("usearch_first")) {
+        return;
+    }
+
+    assertEquals("backward match pos", 3, usearch_last(srch.getAlias(), status));
+    assertEquals("backward match len", pattern.length(),
+                 usearch_getMatchedLength(srch.getAlias()));
+    if (status.errIfFailureAndReset("usearch_last")) {
+        return;
+    }
+
+    // Recompile a second non-FCD pattern starting directly with combining marks (miss case).
+    UnicodeString pattern2(pattern, 1);
+    pattern2.append(u'!');
+    if (!assertFalse("pattern2 allocation", pattern2.isBogus())) {
+        return;
+    }
+    usearch_setPattern(srch.getAlias(), pattern2.getBuffer(), pattern2.length(), status);
+    if (status.errIfFailureAndReset("usearch_setPattern")) {
+        return;
+    }
+    assertEquals("miss forward", static_cast<int32_t>(USEARCH_DONE),
+                 usearch_first(srch.getAlias(), status));
+    if (status.errIfFailureAndReset("miss forward")) {
+        return;
+    }
+    assertEquals("miss backward", static_cast<int32_t>(USEARCH_DONE),
+                 usearch_last(srch.getAlias(), status));
+    status.errIfFailureAndReset("miss backward");
 }
 
 #endif /* !UCONFIG_NO_BREAK_ITERATION */
