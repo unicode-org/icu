@@ -485,10 +485,14 @@ public final class StringSearch extends SearchIterator {
     @Override
     protected int handleNext(int position) {
         if (pattern_.CELength_ == 0) {
-            search_.matchedIndex_ =
-                    search_.matchedIndex_ == DONE ? getIndex() : search_.matchedIndex_ + 1;
+            if (search_.matchedIndex_ == DONE) {
+                setTextIterOffsetForward(position);
+                search_.matchedIndex_ = getIndex();
+            } else {
+                search_.matchedIndex_ = search_.matchedIndex_ + 1;
+                textIter_.setOffset(search_.matchedIndex_);
+            }
             search_.setMatchedLength(0);
-            textIter_.setOffset(search_.matchedIndex_);
             if (search_.matchedIndex_ == search_.endIndex()) {
                 search_.matchedIndex_ = DONE;
             }

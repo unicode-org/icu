@@ -2524,10 +2524,21 @@ void StringSearchTest::TestOverlapSnapBack() {
         int32_t expectedLen[4];
     };
 
+    static const char16_t kUnpairedLeadBeforePairText[] = {0xD800, 0xD83D, 0xDD12, u'x', 0};
+    static const char16_t kUnpairedLeadText[] = {0xD800, u'x', 0};
+    static const char16_t kUnpairedLeadPat[] = {0xD800, 0};
+    static const char16_t kUnpairedTrailText[] = {u'a', 0xDC00, u'x', 0};
+    static const char16_t kUnpairedTrailPat[] = {0xDC00, 0};
+
     const OverlapCase cases[] = {
         {
             "surrogate pair mid-word", "en", UCOL_OFF, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
             u"\U0001F512 Secure", u"\U0001F512 Secur", 1, {0}, {8}
+        },
+        {
+            "surrogate pair non-zero start", "en", UCOL_OFF, false,
+            USEARCH_STANDARD_ELEMENT_COMPARISON,
+            u"x\U0001F512 Secure", u"\U0001F512 Secur", 1, {1}, {8}
         },
         {
             "surrogate pair asymmetric", "en", UCOL_OFF, false,
@@ -2576,6 +2587,11 @@ void StringSearchTest::TestOverlapSnapBack() {
             u"\u0438\u0306x", u"\u0439", 1, {0}, {2}
         },
         {
+            "russian discontiguous contraction", "ru", UCOL_ON, false,
+            USEARCH_STANDARD_ELEMENT_COMPARISON,
+            u"\u0438\u0323\u0306x", u"\u0439\u0323", 1, {0}, {3}
+        },
+        {
             "bengali contraction", "bn", UCOL_OFF, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
             u"\u09C7\u09BEx", u"\u09C7\u09BE", 1, {0}, {2}
         },
@@ -2607,6 +2623,19 @@ void StringSearchTest::TestOverlapSnapBack() {
         {
             "BMP true overlap", "en", UCOL_OFF, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
             u"aaaa", u"aa", 3, {0, 1, 2}, {2, 2, 2}
+        },
+        {
+            "unpaired lead before pair", "en", UCOL_OFF, false,
+            USEARCH_STANDARD_ELEMENT_COMPARISON,
+            kUnpairedLeadBeforePairText, u"\U0001F512", 1, {1}, {2}
+        },
+        {
+            "unpaired lead", "en", UCOL_OFF, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            kUnpairedLeadText, kUnpairedLeadPat, 1, {0}, {1}
+        },
+        {
+            "unpaired trail", "en", UCOL_OFF, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            kUnpairedTrailText, kUnpairedTrailPat, 1, {1}, {1}
         },
     };
 
@@ -2700,20 +2729,56 @@ void StringSearchTest::TestOverlapSnapBack() {
         }
     }
 
-    // Verify Thai contraction+expansion re-sync does not leak buffered expansion CEs.
+    // Verify following(1) across Thai contraction+expansion and non-FCD lands cleanly on 'x' (2).
     {
-        IcuTestErrorCode status(*this, "thai expansion resync");
+        IcuTestErrorCode status(*this, "thai following(1) to next char");
         LocalPointer<RuleBasedCollator> coll(
             dynamic_cast<RuleBasedCollator *>(Collator::createInstance(Locale("th"), status)),
             status);
         if (!status.errDataIfFailureAndReset()) {
             UnicodeString text(u"\u0E40\u0E01x");
-            UnicodeString pattern(u"\u0E40");
+            UnicodeString pattern(u"x");
             StringSearch srch(pattern, text, coll.getAlias(), nullptr, status);
             if (!status.errIfFailureAndReset()) {
-                assertEquals("th following(1) for U+0E40", static_cast<int32_t>(USEARCH_DONE),
-                             srch.following(1, status));
+                assertEquals("th following(1) for x", 2, srch.following(1, status));
                 status.errIfFailureAndReset();
+            }
+        }
+    }
+    {
+        IcuTestErrorCode status(*this, "non-FCD following(1) to next char");
+        LocalPointer<RuleBasedCollator> coll(
+            dynamic_cast<RuleBasedCollator *>(Collator::createInstance(Locale("en"), status)),
+            status);
+        if (!status.errDataIfFailureAndReset()) {
+            coll->setAttribute(UCOL_NORMALIZATION_MODE, UCOL_ON, status);
+            UnicodeString text(u"\u00E1\u0323x");
+            UnicodeString pattern(u"x");
+            StringSearch srch(pattern, text, coll.getAlias(), nullptr, status);
+            if (!status.errIfFailureAndReset()) {
+                assertEquals("non-FCD following(1) for x", 2, srch.following(1, status));
+                status.errIfFailureAndReset();
+            }
+        }
+    }
+
+    // Verify ignorable-only pattern (cesLength == 0) following(1) advances past surrogate pair.
+    {
+        IcuTestErrorCode status(*this, "ignorable pattern following(1)");
+        LocalPointer<RuleBasedCollator> coll(
+            dynamic_cast<RuleBasedCollator *>(Collator::createInstance(Locale("en"), status)),
+            status);
+        if (!status.errDataIfFailureAndReset()) {
+            coll->setAttribute(UCOL_STRENGTH, UCOL_PRIMARY, status);
+            UnicodeString text(u"\U0001F512x");
+            UnicodeString pattern(u"\u0301");
+            StringSearch srch(pattern, text, coll.getAlias(), nullptr, status);
+            if (!status.errIfFailureAndReset()) {
+                srch.following(1, status);
+                if (!status.errIfFailureAndReset()) {
+                    assertEquals("ignorable following(1) matchedStart", 2, srch.getMatchedStart());
+                    assertEquals("ignorable following(1) offset", 2, srch.getOffset());
+                }
             }
         }
     }

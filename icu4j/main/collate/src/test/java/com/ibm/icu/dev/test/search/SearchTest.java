@@ -3643,6 +3643,17 @@ public class SearchTest extends TestFmwk {
                 new int[] {8},
             },
             {
+                "surrogate pair non-zero start",
+                "en",
+                Collator.NO_DECOMPOSITION,
+                false,
+                SearchIterator.ElementComparisonType.STANDARD_ELEMENT_COMPARISON,
+                "x\uD83D\uDD12 Secure",
+                "\uD83D\uDD12 Secur",
+                new int[] {1},
+                new int[] {8},
+            },
+            {
                 "surrogate pair asymmetric",
                 "en",
                 Collator.NO_DECOMPOSITION,
@@ -3764,6 +3775,17 @@ public class SearchTest extends TestFmwk {
                 new int[] {2},
             },
             {
+                "russian discontiguous contraction",
+                "ru",
+                Collator.CANONICAL_DECOMPOSITION,
+                false,
+                SearchIterator.ElementComparisonType.STANDARD_ELEMENT_COMPARISON,
+                "\u0438\u0323\u0306x",
+                "\u0439\u0323",
+                new int[] {0},
+                new int[] {3},
+            },
+            {
                 "bengali contraction",
                 "bn",
                 Collator.NO_DECOMPOSITION,
@@ -3851,6 +3873,39 @@ public class SearchTest extends TestFmwk {
                 new int[] {0, 1, 2},
                 new int[] {2, 2, 2},
             },
+            {
+                "unpaired lead before pair",
+                "en",
+                Collator.NO_DECOMPOSITION,
+                false,
+                SearchIterator.ElementComparisonType.STANDARD_ELEMENT_COMPARISON,
+                "\uD800\uD83D\uDD12x",
+                "\uD83D\uDD12",
+                new int[] {1},
+                new int[] {2},
+            },
+            {
+                "unpaired lead",
+                "en",
+                Collator.NO_DECOMPOSITION,
+                false,
+                SearchIterator.ElementComparisonType.STANDARD_ELEMENT_COMPARISON,
+                "\uD800x",
+                "\uD800",
+                new int[] {0},
+                new int[] {1},
+            },
+            {
+                "unpaired trail",
+                "en",
+                Collator.NO_DECOMPOSITION,
+                false,
+                SearchIterator.ElementComparisonType.STANDARD_ELEMENT_COMPARISON,
+                "a\uDC00x",
+                "\uDC00",
+                new int[] {1},
+                new int[] {1},
+            },
         };
 
         final int maxIterations = 16;
@@ -3916,11 +3971,27 @@ public class SearchTest extends TestFmwk {
         StringSearch huSrch = new StringSearch("dzs", new StringCharacterIterator("dzsx"), huColl);
         assertEquals("hu following(2)", SearchIterator.DONE, huSrch.following(2));
 
-        // Verify Thai contraction+expansion re-sync does not leak buffered expansion CEs.
+        // Verify following(1) across Thai contraction+expansion and non-FCD lands cleanly on 'x'
+        // (index 2).
         RuleBasedCollator thColl = (RuleBasedCollator) Collator.getInstance(new ULocale("th"));
         StringSearch thSrch =
-                new StringSearch("\u0E40", new StringCharacterIterator("\u0E40\u0E01x"), thColl);
-        assertEquals("th following(1) for U+0E40", SearchIterator.DONE, thSrch.following(1));
+                new StringSearch("x", new StringCharacterIterator("\u0E40\u0E01x"), thColl);
+        assertEquals("th following(1) for x", 2, thSrch.following(1));
+
+        RuleBasedCollator fcdColl = (RuleBasedCollator) Collator.getInstance(new ULocale("en"));
+        fcdColl.setDecomposition(Collator.CANONICAL_DECOMPOSITION);
+        StringSearch fcdSrch =
+                new StringSearch("x", new StringCharacterIterator("\u00E1\u0323x"), fcdColl);
+        assertEquals("non-FCD following(1) for x", 2, fcdSrch.following(1));
+
+        // Verify ignorable-only pattern (CELength_ == 0) following(1) advances past surrogate pair.
+        RuleBasedCollator primColl = (RuleBasedCollator) Collator.getInstance(new ULocale("en"));
+        primColl.setStrength(Collator.PRIMARY);
+        StringSearch ignSrch =
+                new StringSearch("\u0301", new StringCharacterIterator("\uD83D\uDD12x"), primColl);
+        ignSrch.following(1);
+        assertEquals("ignorable following(1) matchStart", 2, ignSrch.getMatchStart());
+        assertEquals("ignorable following(1) index", 2, ignSrch.getIndex());
 
         // Verify direction switch (previous from reset -> next -> next) in overlap mode terminates
         // cleanly.

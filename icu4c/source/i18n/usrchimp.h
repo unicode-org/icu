@@ -124,6 +124,15 @@ private:
     uint64_t processCE(uint32_t ce);
 };
 
+/**
+ * Sets a collation element iterator to offset, advancing forward past any
+ * enclosing multi-code-unit collation step (surrogate pair, contraction, or
+ * non-FCD sequence) if ucol_setOffset() snapped back before offset.
+ */
+void usearch_setTextIterOffsetForward(UCollationElements *elems,
+                                      int32_t             offset,
+                                      UErrorCode         *status);
+
 U_NAMESPACE_END
 
 #define INITIAL_ARRAY_SIZE_       256
@@ -237,16 +246,6 @@ UBool usearch_handlePreviousExact(UStringSearch *strsrch, UErrorCode *status);
 U_CFUNC
 UBool usearch_handlePreviousCanonical(UStringSearch *strsrch, 
                                       UErrorCode    *status);
-
-/**
-* Sets a collation element iterator to offset, advancing forward past any
-* enclosing multi-code-unit collation step (surrogate pair, contraction, or
-* non-FCD sequence) if ucol_setOffset() snapped back before offset.
-*/
-U_CFUNC
-void usearch_setTextIterOffsetForward(UCollationElements *elems,
-                                      int32_t             offset,
-                                      UErrorCode         *status);
 
 #endif /* #if !UCONFIG_NO_COLLATION */
 

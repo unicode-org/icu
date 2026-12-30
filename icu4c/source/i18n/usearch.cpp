@@ -52,11 +52,11 @@ inline void setColEIterOffset(UCollationElements *elems,
     ucol_setOffset(elems, offset, &status);
 }
 
-void usearch_setTextIterOffsetForward(UCollationElements *elems,
-                                      int32_t             offset,
-                                      UErrorCode         *status)
+static
+inline void advanceColEIterForward(UCollationElements *elems,
+                                   int32_t             offset,
+                                   UErrorCode         *status)
 {
-    ucol_setOffset(elems, offset, status);
     if (U_FAILURE(*status) || ucol_getOffset(elems) >= offset) {
         return;
     }
@@ -70,6 +70,18 @@ void usearch_setTextIterOffsetForward(UCollationElements *elems,
         ucol_setOffset(elems, ucol_getOffset(elems), status);
     }
 }
+
+U_NAMESPACE_BEGIN
+
+void usearch_setTextIterOffsetForward(UCollationElements *elems,
+                                      int32_t             offset,
+                                      UErrorCode         *status)
+{
+    ucol_setOffset(elems, offset, status);
+    advanceColEIterForward(elems, offset, status);
+}
+
+U_NAMESPACE_END
 
 /**
 * Getting the mask for collation strength
@@ -1081,9 +1093,7 @@ U_CAPI int32_t U_EXPORT2 usearch_following(UStringSearch *strsrch,
         // position checked in usearch_setOffset
         usearch_setOffset(strsrch, position, status);
         if (U_SUCCESS(*status)) {
-            if (ucol_getOffset(strsrch->textIter) < position) {
-                usearch_setTextIterOffsetForward(strsrch->textIter, position, status);
-            }
+            advanceColEIterForward(strsrch->textIter, position, status);
             return usearch_next(strsrch, status);
         }
     }

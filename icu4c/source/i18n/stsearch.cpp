@@ -311,12 +311,18 @@ int32_t StringSearch::handleNext(int32_t position, UErrorCode &status)
     // values passed here are already in the pre-shift position
     if (U_SUCCESS(status)) {
         if (m_strsrch_->pattern.cesLength == 0) {
-            m_search_->matchedIndex =
-                                    m_search_->matchedIndex == USEARCH_DONE ?
-                                    getOffset() : m_search_->matchedIndex + 1;
+            if (m_search_->matchedIndex == USEARCH_DONE) {
+                usearch_setTextIterOffsetForward(m_strsrch_->textIter, position, &status);
+                if (U_FAILURE(status)) {
+                    return USEARCH_DONE;
+                }
+                m_search_->matchedIndex = getOffset();
+            }
+            else {
+                m_search_->matchedIndex++;
+                ucol_setOffset(m_strsrch_->textIter, m_search_->matchedIndex, &status);
+            }
             m_search_->matchedLength = 0;
-            ucol_setOffset(m_strsrch_->textIter, m_search_->matchedIndex,
-                           &status);
             if (m_search_->matchedIndex == m_search_->textLength) {
                 m_search_->matchedIndex = USEARCH_DONE;
             }

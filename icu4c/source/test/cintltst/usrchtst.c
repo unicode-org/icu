@@ -3076,6 +3076,11 @@ static void TestOverlapSnapBack(void)
             "\\U0001F512 Secure", "\\U0001F512 Secur", 1, {0, 0, 0, 0}, {8, 0, 0, 0}
         },
         {
+            "surrogate pair non-zero start", "en", UCOL_OFF, false,
+            USEARCH_STANDARD_ELEMENT_COMPARISON,
+            "x\\U0001F512 Secure", "\\U0001F512 Secur", 1, {1, 0, 0, 0}, {8, 0, 0, 0}
+        },
+        {
             "surrogate pair asymmetric", "en", UCOL_OFF, false,
             USEARCH_PATTERN_BASE_WEIGHT_IS_WILDCARD,
             "\\U0001F512 Secure", "\\U0001F512 Secur", 1, {0, 0, 0, 0}, {8, 0, 0, 0}
@@ -3123,6 +3128,11 @@ static void TestOverlapSnapBack(void)
             "\\u0438\\u0306x", "\\u0439", 1, {0, 0, 0, 0}, {2, 0, 0, 0}
         },
         {
+            "russian discontiguous contraction", "ru", UCOL_ON, false,
+            USEARCH_STANDARD_ELEMENT_COMPARISON,
+            "\\u0438\\u0323\\u0306x", "\\u0439\\u0323", 1, {0, 0, 0, 0}, {3, 0, 0, 0}
+        },
+        {
             "bengali contraction", "bn", UCOL_OFF, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
             "\\u09C7\\u09BEx", "\\u09C7\\u09BE", 1, {0, 0, 0, 0}, {2, 0, 0, 0}
         },
@@ -3154,6 +3164,19 @@ static void TestOverlapSnapBack(void)
         {
             "BMP true overlap", "en", UCOL_OFF, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
             "aaaa", "aa", 3, {0, 1, 2, 0}, {2, 2, 2, 0}
+        },
+        {
+            "unpaired lead before pair", "en", UCOL_OFF, false,
+            USEARCH_STANDARD_ELEMENT_COMPARISON,
+            "\\uD800\\U0001F512x", "\\U0001F512", 1, {1, 0, 0, 0}, {2, 0, 0, 0}
+        },
+        {
+            "unpaired lead", "en", UCOL_OFF, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            "\\uD800x", "\\uD800", 1, {0, 0, 0, 0}, {1, 0, 0, 0}
+        },
+        {
+            "unpaired trail", "en", UCOL_OFF, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            "a\\uDC00x", "\\uDC00", 1, {1, 0, 0, 0}, {1, 0, 0, 0}
         }
     };
 
@@ -3177,15 +3200,15 @@ static void TestOverlapSnapBack(void)
         UBool directFound;
 
         if (U_FAILURE(status)) {
-            log_data_err("%s: ucol_open(%s) failed: %s\n",
-                         tc->label, tc->locale, u_errorName(status));
+            log_err_status(status, "%s: ucol_open(%s) failed: %s\n",
+                           tc->label, tc->locale, u_errorName(status));
             continue;
         }
         ucol_setAttribute(coll, UCOL_NORMALIZATION_MODE, tc->normalization, &status);
         srch = usearch_openFromCollator(pat, patLen, text, textLen, coll, NULL, &status);
         if (U_FAILURE(status)) {
-            log_err("%s: usearch_openFromCollator failed: %s\n",
-                    tc->label, u_errorName(status));
+            log_err_status(status, "%s: usearch_openFromCollator failed: %s\n",
+                           tc->label, u_errorName(status));
             ucol_close(coll);
             continue;
         }
@@ -3256,7 +3279,8 @@ static void TestOverlapSnapBack(void)
         ucol_close(coll);
     }
 
-    /* Verify Hungarian 3-code-unit contraction following(2) and Thai expansion re-sync. */
+    /* Verify Hungarian 3-code-unit contraction following(2), Thai/non-FCD following(1) to 'x',
+       and ignorable-only pattern following(1). */
     {
         UErrorCode status = U_ZERO_ERROR;
         UChar text[16];
@@ -3272,7 +3296,7 @@ static void TestOverlapSnapBack(void)
             }
             usearch_close(srch);
         } else {
-            log_data_err("hu usearch_open failed: %s\n", u_errorName(status));
+            log_err_status(status, "hu usearch_open failed: %s\n", u_errorName(status));
         }
     }
     {
@@ -3280,17 +3304,71 @@ static void TestOverlapSnapBack(void)
         UChar text[16];
         UChar pat[16];
         int32_t textLen = u_unescape("\\u0E40\\u0E01x", text, UPRV_LENGTHOF(text));
-        int32_t patLen = u_unescape("\\u0E40", pat, UPRV_LENGTHOF(pat));
+        int32_t patLen = u_unescape("x", pat, UPRV_LENGTHOF(pat));
         UStringSearch *srch = usearch_open(pat, patLen, text, textLen, "th", NULL, &status);
         if (U_SUCCESS(status)) {
             int32_t pos = usearch_following(srch, 1, &status);
-            if (U_FAILURE(status) || pos != USEARCH_DONE) {
-                log_err("th usearch_following(1) got %d (%s), expected USEARCH_DONE\n",
+            if (U_FAILURE(status) || pos != 2) {
+                log_err("th usearch_following(1) for x got %d (%s), expected 2\n",
                         pos, u_errorName(status));
             }
             usearch_close(srch);
         } else {
-            log_data_err("th usearch_open failed: %s\n", u_errorName(status));
+            log_err_status(status, "th usearch_open failed: %s\n", u_errorName(status));
+        }
+    }
+    {
+        UErrorCode status = U_ZERO_ERROR;
+        UChar text[16];
+        UChar pat[16];
+        int32_t textLen = u_unescape("\\u00E1\\u0323x", text, UPRV_LENGTHOF(text));
+        int32_t patLen = u_unescape("x", pat, UPRV_LENGTHOF(pat));
+        UCollator *coll = ucol_open("en", &status);
+        if (U_SUCCESS(status)) {
+            UStringSearch *srch;
+            ucol_setAttribute(coll, UCOL_NORMALIZATION_MODE, UCOL_ON, &status);
+            srch = usearch_openFromCollator(pat, patLen, text, textLen, coll, NULL, &status);
+            if (U_SUCCESS(status)) {
+                int32_t pos = usearch_following(srch, 1, &status);
+                if (U_FAILURE(status) || pos != 2) {
+                    log_err("non-FCD usearch_following(1) for x got %d (%s), expected 2\n",
+                            pos, u_errorName(status));
+                }
+                usearch_close(srch);
+            } else {
+                log_err_status(status, "non-FCD usearch_openFromCollator failed: %s\n",
+                               u_errorName(status));
+            }
+            ucol_close(coll);
+        } else {
+            log_err_status(status, "non-FCD ucol_open failed: %s\n", u_errorName(status));
+        }
+    }
+    {
+        UErrorCode status = U_ZERO_ERROR;
+        UChar text[16];
+        UChar pat[16];
+        int32_t textLen = u_unescape("\\U0001F512x", text, UPRV_LENGTHOF(text));
+        int32_t patLen = u_unescape("\\u0301", pat, UPRV_LENGTHOF(pat));
+        UCollator *coll = ucol_open("en", &status);
+        if (U_SUCCESS(status)) {
+            UStringSearch *srch;
+            ucol_setAttribute(coll, UCOL_STRENGTH, UCOL_PRIMARY, &status);
+            srch = usearch_openFromCollator(pat, patLen, text, textLen, coll, NULL, &status);
+            if (U_SUCCESS(status)) {
+                int32_t pos = usearch_following(srch, 1, &status);
+                if (U_FAILURE(status) || pos != 2) {
+                    log_err("ignorable usearch_following(1) got %d (%s), expected 2\n",
+                            pos, u_errorName(status));
+                }
+                usearch_close(srch);
+            } else {
+                log_err_status(status, "ignorable usearch_openFromCollator failed: %s\n",
+                               u_errorName(status));
+            }
+            ucol_close(coll);
+        } else {
+            log_err_status(status, "ignorable ucol_open failed: %s\n", u_errorName(status));
         }
     }
     /* Verify direction switch (last -> next -> next) in overlap mode terminates cleanly. */
@@ -3311,7 +3389,8 @@ static void TestOverlapSnapBack(void)
             }
             usearch_close(srch);
         } else {
-            log_data_err("direction switch usearch_open failed: %s\n", u_errorName(status));
+            log_err_status(status, "direction switch usearch_open failed: %s\n",
+                           u_errorName(status));
         }
     }
 }
