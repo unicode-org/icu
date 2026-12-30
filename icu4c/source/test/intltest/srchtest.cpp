@@ -15,9 +15,11 @@
 #include "../cintltst/usrchdat.inc"
 #endif
 #include "unicode/stsearch.h"
+#include "unicode/coleitr.h"
 #include "unicode/ustring.h"
 #include "unicode/schriter.h"
 #include "cmemory.h"
+#include <string>
 #include <string.h>
 #include <stdio.h>
 
@@ -172,6 +174,8 @@ void StringSearchTest::runIndexedTest(int32_t index, UBool exec,
         CASE(36, TestDiacriticMatch)
         CASE(37, TestBug22775)
         CASE(38, TestCEIndexOverflow)
+        CASE(39, TestCEIBufferSizeOverflow)
+        CASE(40, TestNonFCDPatternTableGrowth)
         default: name = ""; break;
     }
 #else
@@ -2507,6 +2511,222 @@ void StringSearchTest::TestCEIndexOverflow() {
         assertEquals("backward match", 0, search.last(errorCode));
         assertEquals("backward match length", shortPattern.length(), search.getMatchedLength());
     }
+}
+
+void StringSearchTest::TestCEIBufferSizeOverflow() {
+    // Verify CollationElementIterator::setText(CharacterIterator&) handles a bogus 0-length string.
+    {
+        UErrorCode status = U_ZERO_ERROR;
+        LocalPointer<CollationElementIterator> it(
+            m_en_us_->createCollationElementIterator(UnicodeString(u"abc")));
+        if (assertTrue("createCollationElementIterator", it.isValid())) {
+            UnicodeString bogus;
+            bogus.setToBogus();
+            StringCharacterIterator bogusIter(bogus);
+            it->setText(bogusIter, status);
+            assertSuccess("setText(bogus StringCharacterIterator)", status);
+            assertEquals("next() on bogus iter",
+                         static_cast<int32_t>(CollationElementIterator::NULLORDER),
+                         it->next(status));
+            assertSuccess("next() status on bogus iter", status);
+        }
+    }
+
+    if (quick) {
+        return;
+    }
+    // Verify asymmetric CEIBuffer size bounds checking in both forward and backward search.
+    auto checkOverflowPattern = [&](const char *label, const char16_t *pattern, int32_t patLen,
+                                    UCollator *coll) {
+        char16_t text[64];
+        for (int32_t i = 0; i < 64; ++i) {
+            text[i] = u'b';
+        }
+        UErrorCode status = U_ZERO_ERROR;
+        LocalUStringSearchPointer srch(
+            coll != nullptr
+                ? usearch_openFromCollator(pattern, patLen, text, 64, coll, nullptr, &status)
+                : usearch_open(pattern, patLen, text, 64, "en_US", nullptr, &status));
+        if (status == U_MEMORY_ALLOCATION_ERROR) {
+            logln("%s: skipped due to OOM in usearch_open", label);
+            return;
+        }
+        if (U_FAILURE(status) || srch.isNull()) {
+            dataerrln("%s: usearch_open failed: %s", label, u_errorName(status));
+            return;
+        }
+
+        const USearchAttributeValue modes[] = {
+            USEARCH_PATTERN_BASE_WEIGHT_IS_WILDCARD,
+            USEARCH_ANY_BASE_WEIGHT_IS_WILDCARD,
+        };
+        for (USearchAttributeValue mode : modes) {
+            status = U_ZERO_ERROR;
+            usearch_setAttribute(srch.getAlias(), USEARCH_ELEMENT_COMPARISON, mode, &status);
+            if (U_FAILURE(status)) {
+                errln("%s: usearch_setAttribute failed: %s", label, u_errorName(status));
+                return;
+            }
+
+            // Forward search must fail cleanly with U_MEMORY_ALLOCATION_ERROR.
+            status = U_ZERO_ERROR;
+            int32_t pos = usearch_first(srch.getAlias(), &status);
+            assertEquals((std::string(label) + " forward pos").c_str(),
+                         static_cast<int32_t>(USEARCH_DONE), pos);
+            assertEquals((std::string(label) + " forward status").c_str(),
+                         U_MEMORY_ALLOCATION_ERROR, status);
+
+            // Backward search (starting at textLength and before textLength) must also fail cleanly.
+            status = U_ZERO_ERROR;
+            pos = usearch_last(srch.getAlias(), &status);
+            assertEquals((std::string(label) + " backward last pos").c_str(),
+                         static_cast<int32_t>(USEARCH_DONE), pos);
+            assertEquals((std::string(label) + " backward last status").c_str(),
+                         U_MEMORY_ALLOCATION_ERROR, status);
+
+            status = U_ZERO_ERROR;
+            pos = usearch_preceding(srch.getAlias(), 32, &status);
+            assertEquals((std::string(label) + " backward preceding pos").c_str(),
+                         static_cast<int32_t>(USEARCH_DONE), pos);
+            assertEquals((std::string(label) + " backward preceding status").c_str(),
+                         U_MEMORY_ALLOCATION_ERROR, status);
+        }
+    };
+
+    // Ignorable pattern whose CEIBuffer byte size exceeds NonNeg32 bounds (INT32_MAX bytes).
+    // Placing 'a' at the end keeps pattern CE/PCE tables on the stack (1 entry).
+    {
+        constexpr int32_t patLen = 89478476;
+        LocalMemory<char16_t> pattern(static_cast<char16_t *>(
+            uprv_malloc(static_cast<size_t>(patLen) * sizeof(char16_t))));
+        if (pattern.isNull()) {
+            logln("Skipping ignorable byte-size limit test: insufficient memory");
+        } else {
+            for (int32_t i = 0; i < patLen - 1; ++i) {
+                pattern[i] = 0x0001;
+            }
+            pattern[patLen - 1] = u'a';
+            checkOverflowPattern("ignorable byte-size limit", pattern.getAlias(), patLen, nullptr);
+        }
+    }
+
+    if constexpr (sizeof(size_t) <= 4) {
+        // Jamo L pattern whose CEIBuffer byte size exceeds NonNeg32 bounds.
+        constexpr int32_t jamoCount = 29826158;
+        constexpr int32_t jamoPatLen = jamoCount + 1;
+        LocalMemory<char16_t> jamoPat(static_cast<char16_t *>(
+            uprv_malloc(static_cast<size_t>(jamoPatLen) * sizeof(char16_t))));
+        if (jamoPat.isNull()) {
+            logln("Skipping Jamo L byte-size limit test: insufficient memory");
+        } else {
+            for (int32_t i = 0; i < jamoCount; ++i) {
+                jamoPat[i] = 0x1102;
+            }
+            jamoPat[jamoCount] = 0x034F;
+            checkOverflowPattern("Jamo L byte-size limit", jamoPat.getAlias(), jamoPatLen, nullptr);
+        }
+    } else {
+        // Pattern whose CEIBuffer entry count exceeds INT32_MAX using a tailored collator
+        // where U+1102 is ignorable (placing 'a' at the end keeps pattern CE/PCE tables tiny).
+        UErrorCode status = U_ZERO_ERROR;
+        LocalUCollatorPointer coll(
+            ucol_openRules(u"&[first tertiary ignorable] = \\u1102", -1,
+                           UCOL_OFF, UCOL_TERTIARY, nullptr, &status));
+        if (U_FAILURE(status) || coll.isNull()) {
+            dataerrln("int32_t entry-count limit: ucol_openRules failed: %s", u_errorName(status));
+            return;
+        }
+        constexpr int32_t patLen = 268435453;
+        LocalMemory<char16_t> pattern(static_cast<char16_t *>(
+            uprv_malloc(static_cast<size_t>(patLen) * sizeof(char16_t))));
+        if (pattern.isNull()) {
+            logln("Skipping int32_t entry-count limit test: insufficient memory");
+        } else {
+            for (int32_t i = 0; i < patLen - 1; ++i) {
+                pattern[i] = 0x1102;
+            }
+            pattern[patLen - 1] = u'a';
+            checkOverflowPattern("int32_t entry-count limit", pattern.getAlias(), patLen,
+                                 coll.getAlias());
+        }
+    }
+}
+
+void StringSearchTest::TestNonFCDPatternTableGrowth() {
+    // ICU-23712: Non-FCD pattern normalized as one segment caused ucol_getOffset() to stay at
+    // patternLength for every CE/PCE, triggering O(N^2) linear growth in pattern CE/PCE tables.
+    constexpr int32_t kRepeat = 20000;
+    UnicodeString pattern;
+    pattern.append(u'a');
+    pattern.append(static_cast<char16_t>(0x0363)); // ccc 230
+    pattern.append(static_cast<char16_t>(0x0323)); // ccc 220 (non-FCD)
+    for (int32_t i = 0; i < kRepeat; ++i) {
+        pattern.append(static_cast<char16_t>(0x2DF5)); // ccc 230, 2 primary weights
+    }
+    if (!assertFalse("pattern allocation", pattern.isBogus())) {
+        return;
+    }
+
+    // Use the canonically equivalent NFD-ordered sequence in `text` (U+0323 before U+0363)
+    // so matching succeeds only when FCD normalization is genuinely active.
+    UnicodeString text(u"abca");
+    text.append(static_cast<char16_t>(0x0323));
+    text.append(static_cast<char16_t>(0x0363));
+    for (int32_t i = 0; i < kRepeat; ++i) {
+        text.append(static_cast<char16_t>(0x2DF5));
+    }
+    text.append(u"xyz");
+    if (!assertFalse("text allocation", text.isBogus())) {
+        return;
+    }
+
+    IcuTestErrorCode status(*this, "TestNonFCDPatternTableGrowth");
+    LocalUStringSearchPointer srch(
+        usearch_open(pattern.getBuffer(), pattern.length(),
+                     text.getBuffer(), text.length(),
+                     "en_US@collation=search", nullptr, status));
+    if (status.errDataIfFailureAndReset("usearch_open") || srch.isNull()) {
+        return;
+    }
+    assertEquals("normalization enabled", static_cast<int32_t>(UCOL_ON),
+                 static_cast<int32_t>(ucol_getAttribute(
+                     usearch_getCollator(srch.getAlias()), UCOL_NORMALIZATION_MODE, status)));
+    if (status.errIfFailureAndReset("ucol_getAttribute")) {
+        return;
+    }
+
+    assertEquals("forward match pos", 3, usearch_first(srch.getAlias(), status));
+    assertEquals("forward match len", pattern.length(),
+                 usearch_getMatchedLength(srch.getAlias()));
+    if (status.errIfFailureAndReset("usearch_first")) {
+        return;
+    }
+
+    assertEquals("backward match pos", 3, usearch_last(srch.getAlias(), status));
+    assertEquals("backward match len", pattern.length(),
+                 usearch_getMatchedLength(srch.getAlias()));
+    if (status.errIfFailureAndReset("usearch_last")) {
+        return;
+    }
+
+    // Recompile a second non-FCD pattern starting directly with combining marks (miss case).
+    UnicodeString pattern2(pattern, 1);
+    pattern2.append(u'!');
+    if (!assertFalse("pattern2 allocation", pattern2.isBogus())) {
+        return;
+    }
+    usearch_setPattern(srch.getAlias(), pattern2.getBuffer(), pattern2.length(), status);
+    if (status.errIfFailureAndReset("usearch_setPattern")) {
+        return;
+    }
+    assertEquals("miss forward", static_cast<int32_t>(USEARCH_DONE),
+                 usearch_first(srch.getAlias(), status));
+    if (status.errIfFailureAndReset("miss forward")) {
+        return;
+    }
+    assertEquals("miss backward", static_cast<int32_t>(USEARCH_DONE),
+                 usearch_last(srch.getAlias(), status));
+    status.errIfFailureAndReset("miss backward");
 }
 
 #endif /* !UCONFIG_NO_BREAK_ITERATION */
