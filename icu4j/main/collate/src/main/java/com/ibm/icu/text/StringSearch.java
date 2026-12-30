@@ -485,10 +485,14 @@ public final class StringSearch extends SearchIterator {
     @Override
     protected int handleNext(int position) {
         if (pattern_.CELength_ == 0) {
-            search_.matchedIndex_ =
-                    search_.matchedIndex_ == DONE ? getIndex() : search_.matchedIndex_ + 1;
+            if (search_.matchedIndex_ == DONE) {
+                setTextIterOffsetForward(position);
+                search_.matchedIndex_ = getIndex();
+            } else {
+                search_.matchedIndex_ = search_.matchedIndex_ + 1;
+                textIter_.setOffset(search_.matchedIndex_);
+            }
             search_.setMatchedLength(0);
-            textIter_.setOffset(search_.matchedIndex_);
             if (search_.matchedIndex_ == search_.endIndex()) {
                 search_.matchedIndex_ = DONE;
             }
@@ -503,7 +507,7 @@ public final class StringSearch extends SearchIterator {
                 search_.matchedIndex_ = position - 1;
             }
 
-            textIter_.setOffset(position);
+            setTextIterOffsetForward(position);
 
             // ICU4C comment:
             // if strsrch_->breakIter is always the same as m_breakiterator_
@@ -560,6 +564,22 @@ public final class StringSearch extends SearchIterator {
     }
 
     // ------------------ Internal implementation code ---------------------------
+
+    /**
+     * Sets {@code textIter_} to {@code position}, advancing forward past any enclosing
+     * multi-code-unit collation step (surrogate pair, contraction, or non-FCD sequence) if {@link
+     * CollationElementIterator#setOffset(int)} snapped back before {@code position}.
+     */
+    private void setTextIterOffsetForward(int position) {
+        textIter_.setOffset(position);
+        if (textIter_.getOffset() < position) {
+            while (textIter_.getOffset() < position
+                    && textIter_.next() != CollationElementIterator.NULLORDER) {}
+            // Re-sync iterator state (clears any pending continuation CE half,
+            // buffered expansion CEs, or FCD normalization buffer and resets dir_).
+            textIter_.setOffset(textIter_.getOffset());
+        }
+    }
 
     private static final int INITIAL_ARRAY_SIZE_ = 256;
 
@@ -1014,7 +1034,7 @@ public final class StringSearch extends SearchIterator {
             initializePatternPCETable();
         }
 
-        textIter_.setOffset(startIdx);
+        setTextIterOffsetForward(startIdx);
         CEBuffer ceb = new CEBuffer(this);
 
         int targetIx = 0;

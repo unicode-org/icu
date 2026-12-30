@@ -3625,4 +3625,385 @@ public class SearchTest extends TestFmwk {
                 new StringSearch(pattern, new StringCharacterIterator(" "), collator);
         stringSearch.next();
     }
+
+    @Test
+    public void TestOverlapSnapBack() {
+        Object[][] cases = {
+            // label, locale, decomposition, canonical, elemComp, text, pattern, expectedStarts,
+            // expectedLens
+            {
+                "surrogate pair mid-word",
+                "en",
+                Collator.NO_DECOMPOSITION,
+                false,
+                SearchIterator.ElementComparisonType.STANDARD_ELEMENT_COMPARISON,
+                "\uD83D\uDD12 Secure",
+                "\uD83D\uDD12 Secur",
+                new int[] {0},
+                new int[] {8},
+            },
+            {
+                "surrogate pair non-zero start",
+                "en",
+                Collator.NO_DECOMPOSITION,
+                false,
+                SearchIterator.ElementComparisonType.STANDARD_ELEMENT_COMPARISON,
+                "x\uD83D\uDD12 Secure",
+                "\uD83D\uDD12 Secur",
+                new int[] {1},
+                new int[] {8},
+            },
+            {
+                "surrogate pair asymmetric",
+                "en",
+                Collator.NO_DECOMPOSITION,
+                false,
+                SearchIterator.ElementComparisonType.PATTERN_BASE_WEIGHT_IS_WILDCARD,
+                "\uD83D\uDD12 Secure",
+                "\uD83D\uDD12 Secur",
+                new int[] {0},
+                new int[] {8},
+            },
+            {
+                "surrogate pair canonical",
+                "en",
+                Collator.CANONICAL_DECOMPOSITION,
+                true,
+                SearchIterator.ElementComparisonType.STANDARD_ELEMENT_COMPARISON,
+                "\uD83D\uDD12 Secure",
+                "\uD83D\uDD12 Secur",
+                new int[] {0},
+                new int[] {8},
+            },
+            {
+                "surrogate pair at end",
+                "en",
+                Collator.NO_DECOMPOSITION,
+                false,
+                SearchIterator.ElementComparisonType.STANDARD_ELEMENT_COMPARISON,
+                "\uD83D\uDD12 Secur",
+                "\uD83D\uDD12 Secur",
+                new int[] {0},
+                new int[] {8},
+            },
+            {
+                "surrogate pair only",
+                "en",
+                Collator.NO_DECOMPOSITION,
+                false,
+                SearchIterator.ElementComparisonType.STANDARD_ELEMENT_COMPARISON,
+                "\uD83D\uDD12",
+                "\uD83D\uDD12",
+                new int[] {0},
+                new int[] {2},
+            },
+            {
+                "surrogate pair adjacent",
+                "en",
+                Collator.NO_DECOMPOSITION,
+                false,
+                SearchIterator.ElementComparisonType.STANDARD_ELEMENT_COMPARISON,
+                "\uD83D\uDD12\uD83D\uDD12",
+                "\uD83D\uDD12",
+                new int[] {0, 2},
+                new int[] {2, 2},
+            },
+            {
+                "surrogate pair true overlap",
+                "en",
+                Collator.NO_DECOMPOSITION,
+                false,
+                SearchIterator.ElementComparisonType.STANDARD_ELEMENT_COMPARISON,
+                "\uD83D\uDD12a\uD83D\uDD12a\uD83D\uDD12",
+                "\uD83D\uDD12a\uD83D\uDD12",
+                new int[] {0, 3},
+                new int[] {5, 5},
+            },
+            {
+                "czech ch contraction",
+                "cs",
+                Collator.NO_DECOMPOSITION,
+                false,
+                SearchIterator.ElementComparisonType.STANDARD_ELEMENT_COMPARISON,
+                "chx",
+                "ch",
+                new int[] {0},
+                new int[] {2},
+            },
+            {
+                "czech chch contraction",
+                "cs",
+                Collator.NO_DECOMPOSITION,
+                false,
+                SearchIterator.ElementComparisonType.STANDARD_ELEMENT_COMPARISON,
+                "chch",
+                "ch",
+                new int[] {0, 2},
+                new int[] {2, 2},
+            },
+            {
+                "welsh ll contraction lll",
+                "cy",
+                Collator.NO_DECOMPOSITION,
+                false,
+                SearchIterator.ElementComparisonType.STANDARD_ELEMENT_COMPARISON,
+                "lll",
+                "ll",
+                new int[] {0},
+                new int[] {2},
+            },
+            {
+                "welsh ll contraction llll",
+                "cy",
+                Collator.NO_DECOMPOSITION,
+                false,
+                SearchIterator.ElementComparisonType.STANDARD_ELEMENT_COMPARISON,
+                "llll",
+                "ll",
+                new int[] {0, 2},
+                new int[] {2, 2},
+            },
+            {
+                "russian contraction",
+                "ru",
+                Collator.NO_DECOMPOSITION,
+                false,
+                SearchIterator.ElementComparisonType.STANDARD_ELEMENT_COMPARISON,
+                "\u0438\u0306x",
+                "\u0439",
+                new int[] {0},
+                new int[] {2},
+            },
+            {
+                "russian discontiguous contraction",
+                "ru",
+                Collator.CANONICAL_DECOMPOSITION,
+                false,
+                SearchIterator.ElementComparisonType.STANDARD_ELEMENT_COMPARISON,
+                "\u0438\u0323\u0306x",
+                "\u0439\u0323",
+                new int[] {0},
+                new int[] {3},
+            },
+            {
+                "bengali contraction",
+                "bn",
+                Collator.NO_DECOMPOSITION,
+                false,
+                SearchIterator.ElementComparisonType.STANDARD_ELEMENT_COMPARISON,
+                "\u09C7\u09BEx",
+                "\u09C7\u09BE",
+                new int[] {0},
+                new int[] {2},
+            },
+            {
+                "hungarian dzs contraction",
+                "hu",
+                Collator.NO_DECOMPOSITION,
+                false,
+                SearchIterator.ElementComparisonType.STANDARD_ELEMENT_COMPARISON,
+                "dzsx",
+                "dzs",
+                new int[] {0},
+                new int[] {3},
+            },
+            {
+                "thai contraction expansion",
+                "th",
+                Collator.NO_DECOMPOSITION,
+                false,
+                SearchIterator.ElementComparisonType.STANDARD_ELEMENT_COMPARISON,
+                "\u0E40\u0E01x",
+                "\u0E40\u0E01",
+                new int[] {0},
+                new int[] {2},
+            },
+            {
+                "non-FCD precomposed",
+                "en",
+                Collator.CANONICAL_DECOMPOSITION,
+                false,
+                SearchIterator.ElementComparisonType.STANDARD_ELEMENT_COMPARISON,
+                "\u00E1\u0323x",
+                "\u00E1\u0323",
+                new int[] {0},
+                new int[] {2},
+            },
+            {
+                "non-FCD tibetan",
+                "en",
+                Collator.CANONICAL_DECOMPOSITION,
+                false,
+                SearchIterator.ElementComparisonType.STANDARD_ELEMENT_COMPARISON,
+                "\u0F72\u0F71x",
+                "\u0F72\u0F71",
+                new int[] {0},
+                new int[] {2},
+            },
+            {
+                "non-FCD tibetan composite",
+                "en",
+                Collator.CANONICAL_DECOMPOSITION,
+                false,
+                SearchIterator.ElementComparisonType.STANDARD_ELEMENT_COMPARISON,
+                "\u0F71\u0F73x",
+                "\u0F71\u0F73",
+                new int[] {0},
+                new int[] {2},
+            },
+            {
+                "non-FCD repeated",
+                "en",
+                Collator.CANONICAL_DECOMPOSITION,
+                false,
+                SearchIterator.ElementComparisonType.STANDARD_ELEMENT_COMPARISON,
+                "\u00E1\u0323\u00E1\u0323",
+                "\u00E1\u0323",
+                new int[] {0, 2},
+                new int[] {2, 2},
+            },
+            {
+                "BMP true overlap",
+                "en",
+                Collator.NO_DECOMPOSITION,
+                false,
+                SearchIterator.ElementComparisonType.STANDARD_ELEMENT_COMPARISON,
+                "aaaa",
+                "aa",
+                new int[] {0, 1, 2},
+                new int[] {2, 2, 2},
+            },
+            {
+                "unpaired lead before pair",
+                "en",
+                Collator.NO_DECOMPOSITION,
+                false,
+                SearchIterator.ElementComparisonType.STANDARD_ELEMENT_COMPARISON,
+                "\uD800\uD83D\uDD12x",
+                "\uD83D\uDD12",
+                new int[] {1},
+                new int[] {2},
+            },
+            {
+                "unpaired lead",
+                "en",
+                Collator.NO_DECOMPOSITION,
+                false,
+                SearchIterator.ElementComparisonType.STANDARD_ELEMENT_COMPARISON,
+                "\uD800x",
+                "\uD800",
+                new int[] {0},
+                new int[] {1},
+            },
+            {
+                "unpaired trail",
+                "en",
+                Collator.NO_DECOMPOSITION,
+                false,
+                SearchIterator.ElementComparisonType.STANDARD_ELEMENT_COMPARISON,
+                "a\uDC00x",
+                "\uDC00",
+                new int[] {1},
+                new int[] {1},
+            },
+        };
+
+        final int maxIterations = 16;
+        for (Object[] tc : cases) {
+            String label = (String) tc[0];
+            String locale = (String) tc[1];
+            int decomp = (Integer) tc[2];
+            boolean canonical = (Boolean) tc[3];
+            SearchIterator.ElementComparisonType elemComp =
+                    (SearchIterator.ElementComparisonType) tc[4];
+            String text = (String) tc[5];
+            String pattern = (String) tc[6];
+            int[] expectedStarts = (int[]) tc[7];
+            int[] expectedLens = (int[]) tc[8];
+
+            RuleBasedCollator coll = (RuleBasedCollator) Collator.getInstance(new ULocale(locale));
+            coll.setDecomposition(decomp);
+            StringSearch srch = new StringSearch(pattern, new StringCharacterIterator(text), coll);
+            srch.setOverlapping(true);
+            srch.setCanonical(canonical);
+            srch.setElementComparisonType(elemComp);
+
+            int count = 0;
+            int pos = srch.first();
+            while (pos != SearchIterator.DONE) {
+                if (count >= maxIterations) {
+                    errln(
+                            label
+                                    + ": StringSearch.next() exceeded "
+                                    + maxIterations
+                                    + " iterations (stuck at offset "
+                                    + pos
+                                    + ")");
+                    break;
+                }
+                if (count < expectedStarts.length) {
+                    assertEquals(label + " match " + count + " start", expectedStarts[count], pos);
+                    assertEquals(
+                            label + " match " + count + " length",
+                            expectedLens[count],
+                            srch.getMatchLength());
+                }
+                count++;
+                pos = srch.next();
+            }
+            assertEquals(label + " match count", expectedStarts.length, count);
+
+            // Verify following(matchedStart + 1) does not snap back to the previous match.
+            int expectedFollow =
+                    expectedStarts.length > 1 ? expectedStarts[1] : SearchIterator.DONE;
+            assertEquals(
+                    label + " following(" + (expectedStarts[0] + 1) + ")",
+                    expectedFollow,
+                    srch.following(expectedStarts[0] + 1));
+            assertEquals(
+                    label + " following(textLength)",
+                    SearchIterator.DONE,
+                    srch.following(text.length()));
+        }
+
+        // Verify 3-code-unit Hungarian contraction following(2) does not snap back.
+        RuleBasedCollator huColl = (RuleBasedCollator) Collator.getInstance(new ULocale("hu"));
+        StringSearch huSrch = new StringSearch("dzs", new StringCharacterIterator("dzsx"), huColl);
+        assertEquals("hu following(2)", SearchIterator.DONE, huSrch.following(2));
+
+        // Verify following(1) across Thai contraction+expansion and non-FCD lands cleanly on 'x'
+        // (index 2).
+        RuleBasedCollator thColl = (RuleBasedCollator) Collator.getInstance(new ULocale("th"));
+        StringSearch thSrch =
+                new StringSearch("x", new StringCharacterIterator("\u0E40\u0E01x"), thColl);
+        assertEquals("th following(1) for x", 2, thSrch.following(1));
+
+        RuleBasedCollator fcdColl = (RuleBasedCollator) Collator.getInstance(new ULocale("en"));
+        fcdColl.setDecomposition(Collator.CANONICAL_DECOMPOSITION);
+        StringSearch fcdSrch =
+                new StringSearch("x", new StringCharacterIterator("\u00E1\u0323x"), fcdColl);
+        assertEquals("non-FCD following(1) for x", 2, fcdSrch.following(1));
+
+        // Verify ignorable-only pattern (CELength_ == 0) following(1) advances past surrogate pair.
+        RuleBasedCollator primColl = (RuleBasedCollator) Collator.getInstance(new ULocale("en"));
+        primColl.setStrength(Collator.PRIMARY);
+        StringSearch ignSrch =
+                new StringSearch("\u0301", new StringCharacterIterator("\uD83D\uDD12x"), primColl);
+        ignSrch.following(1);
+        assertEquals("ignorable following(1) matchStart", 2, ignSrch.getMatchStart());
+        assertEquals("ignorable following(1) index", 2, ignSrch.getIndex());
+
+        // Verify direction switch (previous from reset -> next -> next) in overlap mode terminates
+        // cleanly.
+        RuleBasedCollator enColl = (RuleBasedCollator) Collator.getInstance(new ULocale("en"));
+        StringSearch dirSrch =
+                new StringSearch(
+                        "\uD83D\uDD12 Secur",
+                        new StringCharacterIterator("\uD83D\uDD12 Secure"),
+                        enColl);
+        dirSrch.setOverlapping(true);
+        assertEquals("direction switch previous()", 0, dirSrch.previous());
+        assertEquals("direction switch first next()", 0, dirSrch.next());
+        assertEquals("direction switch second next()", SearchIterator.DONE, dirSrch.next());
+    }
 }
