@@ -342,7 +342,7 @@ int32_t StringSearch::handleNext(int32_t position, UErrorCode &status)
                 m_search_->matchedIndex = position - 1;
             }
 
-            ucol_setOffset(m_strsrch_->textIter, position, &status);
+            usearch_setTextIterOffsetForward(m_strsrch_->textIter, position, &status);
             
 #if 0
             for (;;) {

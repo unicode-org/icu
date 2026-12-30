@@ -3055,6 +3055,267 @@ static void TestIndicPrefixMatch(void)
     closeStaticCollators();
 }
 
+static void TestOverlapSnapBack(void)
+{
+    typedef struct {
+        const char *label;
+        const char *locale;
+        UColAttributeValue normalization;
+        UBool canonical;
+        USearchAttributeValue elemComp;
+        const char *textEsc;
+        const char *patEsc;
+        int32_t expectedCount;
+        int32_t expectedStart[4];
+        int32_t expectedLen[4];
+    } OverlapCase;
+
+    static const OverlapCase cases[] = {
+        {
+            "surrogate pair mid-word", "en", UCOL_OFF, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            "\\U0001F512 Secure", "\\U0001F512 Secur", 1, {0, 0, 0, 0}, {8, 0, 0, 0}
+        },
+        {
+            "surrogate pair asymmetric", "en", UCOL_OFF, false,
+            USEARCH_PATTERN_BASE_WEIGHT_IS_WILDCARD,
+            "\\U0001F512 Secure", "\\U0001F512 Secur", 1, {0, 0, 0, 0}, {8, 0, 0, 0}
+        },
+        {
+            "surrogate pair canonical", "en", UCOL_ON, true, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            "\\U0001F512 Secure", "\\U0001F512 Secur", 1, {0, 0, 0, 0}, {8, 0, 0, 0}
+        },
+        {
+            "surrogate pair at end", "en", UCOL_OFF, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            "\\U0001F512 Secur", "\\U0001F512 Secur", 1, {0, 0, 0, 0}, {8, 0, 0, 0}
+        },
+        {
+            "surrogate pair only", "en", UCOL_OFF, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            "\\U0001F512", "\\U0001F512", 1, {0, 0, 0, 0}, {2, 0, 0, 0}
+        },
+        {
+            "surrogate pair adjacent", "en", UCOL_OFF, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            "\\U0001F512\\U0001F512", "\\U0001F512", 2, {0, 2, 0, 0}, {2, 2, 0, 0}
+        },
+        {
+            "surrogate pair true overlap", "en", UCOL_OFF, false,
+            USEARCH_STANDARD_ELEMENT_COMPARISON,
+            "\\U0001F512a\\U0001F512a\\U0001F512", "\\U0001F512a\\U0001F512",
+            2, {0, 3, 0, 0}, {5, 5, 0, 0}
+        },
+        {
+            "czech ch contraction", "cs", UCOL_OFF, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            "chx", "ch", 1, {0, 0, 0, 0}, {2, 0, 0, 0}
+        },
+        {
+            "czech chch contraction", "cs", UCOL_OFF, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            "chch", "ch", 2, {0, 2, 0, 0}, {2, 2, 0, 0}
+        },
+        {
+            "welsh ll contraction lll", "cy", UCOL_OFF, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            "lll", "ll", 1, {0, 0, 0, 0}, {2, 0, 0, 0}
+        },
+        {
+            "welsh ll contraction llll", "cy", UCOL_OFF, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            "llll", "ll", 2, {0, 2, 0, 0}, {2, 2, 0, 0}
+        },
+        {
+            "russian contraction", "ru", UCOL_OFF, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            "\\u0438\\u0306x", "\\u0439", 1, {0, 0, 0, 0}, {2, 0, 0, 0}
+        },
+        {
+            "bengali contraction", "bn", UCOL_OFF, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            "\\u09C7\\u09BEx", "\\u09C7\\u09BE", 1, {0, 0, 0, 0}, {2, 0, 0, 0}
+        },
+        {
+            "hungarian dzs contraction", "hu", UCOL_OFF, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            "dzsx", "dzs", 1, {0, 0, 0, 0}, {3, 0, 0, 0}
+        },
+        {
+            "thai contraction expansion", "th", UCOL_OFF, false,
+            USEARCH_STANDARD_ELEMENT_COMPARISON,
+            "\\u0E40\\u0E01x", "\\u0E40\\u0E01", 1, {0, 0, 0, 0}, {2, 0, 0, 0}
+        },
+        {
+            "non-FCD precomposed", "en", UCOL_ON, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            "\\u00E1\\u0323x", "\\u00E1\\u0323", 1, {0, 0, 0, 0}, {2, 0, 0, 0}
+        },
+        {
+            "non-FCD tibetan", "en", UCOL_ON, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            "\\u0F72\\u0F71x", "\\u0F72\\u0F71", 1, {0, 0, 0, 0}, {2, 0, 0, 0}
+        },
+        {
+            "non-FCD tibetan composite", "en", UCOL_ON, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            "\\u0F71\\u0F73x", "\\u0F71\\u0F73", 1, {0, 0, 0, 0}, {2, 0, 0, 0}
+        },
+        {
+            "non-FCD repeated", "en", UCOL_ON, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            "\\u00E1\\u0323\\u00E1\\u0323", "\\u00E1\\u0323", 2, {0, 2, 0, 0}, {2, 2, 0, 0}
+        },
+        {
+            "BMP true overlap", "en", UCOL_OFF, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            "aaaa", "aa", 3, {0, 1, 2, 0}, {2, 2, 2, 0}
+        }
+    };
+
+    const int32_t kMaxIterations = 16;
+    int32_t i;
+    for (i = 0; i < UPRV_LENGTHOF(cases); ++i) {
+        const OverlapCase *tc = &cases[i];
+        UErrorCode status = U_ZERO_ERROR;
+        UChar text[64];
+        UChar pat[64];
+        int32_t textLen = u_unescape(tc->textEsc, text, UPRV_LENGTHOF(text));
+        int32_t patLen = u_unescape(tc->patEsc, pat, UPRV_LENGTHOF(pat));
+        UCollator *coll = ucol_open(tc->locale, &status);
+        UStringSearch *srch = NULL;
+        int32_t count = 0;
+        int32_t pos;
+        int32_t followPos;
+        int32_t expectedFollow;
+        int32_t directStart = -1;
+        int32_t directLimit = -1;
+        UBool directFound;
+
+        if (U_FAILURE(status)) {
+            log_data_err("%s: ucol_open(%s) failed: %s\n",
+                         tc->label, tc->locale, u_errorName(status));
+            continue;
+        }
+        ucol_setAttribute(coll, UCOL_NORMALIZATION_MODE, tc->normalization, &status);
+        srch = usearch_openFromCollator(pat, patLen, text, textLen, coll, NULL, &status);
+        if (U_FAILURE(status)) {
+            log_err("%s: usearch_openFromCollator failed: %s\n",
+                    tc->label, u_errorName(status));
+            ucol_close(coll);
+            continue;
+        }
+        usearch_setAttribute(srch, USEARCH_OVERLAP, USEARCH_ON, &status);
+        if (tc->canonical) {
+            usearch_setAttribute(srch, USEARCH_CANONICAL_MATCH, USEARCH_ON, &status);
+        }
+        if (tc->elemComp != USEARCH_STANDARD_ELEMENT_COMPARISON) {
+            usearch_setAttribute(srch, USEARCH_ELEMENT_COMPARISON, tc->elemComp, &status);
+        }
+
+        pos = usearch_first(srch, &status);
+        while (pos != USEARCH_DONE && U_SUCCESS(status)) {
+            if (count >= kMaxIterations) {
+                log_err("%s: usearch_next() exceeded %d iterations (stuck at offset %d)\n",
+                        tc->label, kMaxIterations, pos);
+                break;
+            }
+            if (count < tc->expectedCount) {
+                int32_t len = usearch_getMatchedLength(srch);
+                if (pos != tc->expectedStart[count] || len != tc->expectedLen[count]) {
+                    log_err("%s: match %d got [%d, len %d), expected [%d, len %d)\n",
+                            tc->label, count, pos, len,
+                            tc->expectedStart[count], tc->expectedLen[count]);
+                }
+            }
+            count++;
+            pos = usearch_next(srch, &status);
+        }
+        if (U_FAILURE(status)) {
+            log_err("%s: search failed: %s\n", tc->label, u_errorName(status));
+        } else if (count != tc->expectedCount) {
+            log_err("%s: got %d matches, expected %d\n", tc->label, count, tc->expectedCount);
+        }
+
+        /* Verify usearch_following(matchedStart + 1) does not snap back. */
+        status = U_ZERO_ERROR;
+        followPos = usearch_following(srch, tc->expectedStart[0] + 1, &status);
+        expectedFollow = tc->expectedCount > 1 ? tc->expectedStart[1] : USEARCH_DONE;
+        if (U_FAILURE(status) || followPos != expectedFollow) {
+            log_err("%s: usearch_following(%d) got %d (%s), expected %d\n",
+                    tc->label, tc->expectedStart[0] + 1, followPos,
+                    u_errorName(status), expectedFollow);
+        }
+
+        /* Verify usearch_following(textLen) terminates cleanly. */
+        status = U_ZERO_ERROR;
+        followPos = usearch_following(srch, textLen, &status);
+        if (U_FAILURE(status) || followPos != USEARCH_DONE) {
+            log_err("%s: usearch_following(textLen) got %d (%s), expected USEARCH_DONE\n",
+                    tc->label, followPos, u_errorName(status));
+        }
+
+        /* Verify usearch_search(matchedStart + 1) also does not snap back. */
+        status = U_ZERO_ERROR;
+        directFound = usearch_search(srch, tc->expectedStart[0] + 1,
+                                     &directStart, &directLimit, &status);
+        if (U_FAILURE(status) || directFound != (tc->expectedCount > 1) ||
+            (directFound && (directStart != tc->expectedStart[1] ||
+                             directLimit != tc->expectedStart[1] + tc->expectedLen[1]))) {
+            log_err("%s: usearch_search(%d) got found=%d [%d,%d) (%s), expected found=%d [%d,%d)\n",
+                    tc->label, tc->expectedStart[0] + 1, directFound, directStart, directLimit,
+                    u_errorName(status), tc->expectedCount > 1, expectedFollow,
+                    tc->expectedCount > 1 ? tc->expectedStart[1] + tc->expectedLen[1] : -1);
+        }
+
+        usearch_close(srch);
+        ucol_close(coll);
+    }
+
+    /* Verify Hungarian 3-code-unit contraction following(2) and Thai expansion re-sync. */
+    {
+        UErrorCode status = U_ZERO_ERROR;
+        UChar text[16];
+        UChar pat[16];
+        int32_t textLen = u_unescape("dzsx", text, UPRV_LENGTHOF(text));
+        int32_t patLen = u_unescape("dzs", pat, UPRV_LENGTHOF(pat));
+        UStringSearch *srch = usearch_open(pat, patLen, text, textLen, "hu", NULL, &status);
+        if (U_SUCCESS(status)) {
+            int32_t pos = usearch_following(srch, 2, &status);
+            if (U_FAILURE(status) || pos != USEARCH_DONE) {
+                log_err("hu usearch_following(2) got %d (%s), expected USEARCH_DONE\n",
+                        pos, u_errorName(status));
+            }
+            usearch_close(srch);
+        } else {
+            log_data_err("hu usearch_open failed: %s\n", u_errorName(status));
+        }
+    }
+    {
+        UErrorCode status = U_ZERO_ERROR;
+        UChar text[16];
+        UChar pat[16];
+        int32_t textLen = u_unescape("\\u0E40\\u0E01x", text, UPRV_LENGTHOF(text));
+        int32_t patLen = u_unescape("\\u0E40", pat, UPRV_LENGTHOF(pat));
+        UStringSearch *srch = usearch_open(pat, patLen, text, textLen, "th", NULL, &status);
+        if (U_SUCCESS(status)) {
+            int32_t pos = usearch_following(srch, 1, &status);
+            if (U_FAILURE(status) || pos != USEARCH_DONE) {
+                log_err("th usearch_following(1) got %d (%s), expected USEARCH_DONE\n",
+                        pos, u_errorName(status));
+            }
+            usearch_close(srch);
+        } else {
+            log_data_err("th usearch_open failed: %s\n", u_errorName(status));
+        }
+    }
+    /* Verify direction switch (last -> next -> next) in overlap mode terminates cleanly. */
+    {
+        UErrorCode status = U_ZERO_ERROR;
+        UChar text[32];
+        UChar pat[32];
+        int32_t textLen = u_unescape("\\U0001F512 Secure", text, UPRV_LENGTHOF(text));
+        int32_t patLen = u_unescape("\\U0001F512 Secur", pat, UPRV_LENGTHOF(pat));
+        UStringSearch *srch = usearch_open(pat, patLen, text, textLen, "en", NULL, &status);
+        if (U_SUCCESS(status)) {
+            usearch_setAttribute(srch, USEARCH_OVERLAP, USEARCH_ON, &status);
+            if (usearch_last(srch, &status) != 0 ||
+                usearch_next(srch, &status) != 0 ||
+                usearch_next(srch, &status) != USEARCH_DONE ||
+                U_FAILURE(status)) {
+                log_err("direction switch overlap test failed (%s)\n", u_errorName(status));
+            }
+            usearch_close(srch);
+        } else {
+            log_data_err("direction switch usearch_open failed: %s\n", u_errorName(status));
+        }
+    }
+}
+
 /**
 * addSearchTest
 */
@@ -3119,6 +3380,7 @@ void addSearchTest(TestNode** root)
     addTest(root, &TestMatchFollowedByIgnorables, "tscoll/usrchtst/TestMatchFollowedByIgnorables");
     addTest(root, &TestIndicPrefixMatch, "tscoll/usrchtst/TestIndicPrefixMatch");
     addTest(root, &TestUInt16Overflow, "tscoll/usrchtst/TestUInt16Overflow");
+    addTest(root, &TestOverlapSnapBack, "tscoll/usrchtst/TestOverlapSnapBack");
 }
 
 #endif /* #if !UCONFIG_NO_COLLATION */

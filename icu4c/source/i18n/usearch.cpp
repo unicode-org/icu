@@ -52,6 +52,25 @@ inline void setColEIterOffset(UCollationElements *elems,
     ucol_setOffset(elems, offset, &status);
 }
 
+void usearch_setTextIterOffsetForward(UCollationElements *elems,
+                                      int32_t             offset,
+                                      UErrorCode         *status)
+{
+    ucol_setOffset(elems, offset, status);
+    if (U_FAILURE(*status) || ucol_getOffset(elems) >= offset) {
+        return;
+    }
+    while (U_SUCCESS(*status) &&
+           ucol_getOffset(elems) < offset &&
+           ucol_next(elems, status) != UCOL_NULLORDER) {
+    }
+    if (U_SUCCESS(*status)) {
+        // Re-sync iterator state (clears any pending continuation CE half,
+        // buffered expansion CEs, or FCD normalization buffer and resets dir_).
+        ucol_setOffset(elems, ucol_getOffset(elems), status);
+    }
+}
+
 /**
 * Getting the mask for collation strength
 * @param strength collation strength
@@ -1062,6 +1081,9 @@ U_CAPI int32_t U_EXPORT2 usearch_following(UStringSearch *strsrch,
         // position checked in usearch_setOffset
         usearch_setOffset(strsrch, position, status);
         if (U_SUCCESS(*status)) {
+            if (ucol_getOffset(strsrch->textIter) < position) {
+                usearch_setTextIterOffsetForward(strsrch->textIter, position, status);
+            }
             return usearch_next(strsrch, status);
         }
     }
@@ -1171,13 +1193,9 @@ U_CAPI int32_t U_EXPORT2 usearch_next(UStringSearch *strsrch,
             else {
                 if (search->matchedLength > 0) {
                     // if matchlength is 0 we are at the start of the iteration
-                    if (search->isOverlap) {
-                        ucol_setOffset(strsrch->textIter, offset + 1, status);
-                    }
-                    else {
-                        ucol_setOffset(strsrch->textIter,
-                                       offset + search->matchedLength, status);
-                    }
+                    int32_t nextOffset = search->isOverlap ? offset + 1
+                                                           : offset + search->matchedLength;
+                    usearch_setTextIterOffsetForward(strsrch->textIter, nextOffset, status);
                 }
                 else {
                     // for boundary check purposes. this will ensure that the
@@ -1783,7 +1801,7 @@ U_CAPI UBool U_EXPORT2 usearch_search(UStringSearch  *strsrch,
         initializePatternPCETable(strsrch, status);
     }
 
-    ucol_setOffset(strsrch->textIter, startIdx, status);
+    usearch_setTextIterOffsetForward(strsrch->textIter, startIdx, status);
     CEIBuffer ceb(strsrch, status);
 
     // An out-of-memory (OOM) failure can occur in the initializePatternPCETable function

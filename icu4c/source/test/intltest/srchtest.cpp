@@ -172,6 +172,7 @@ void StringSearchTest::runIndexedTest(int32_t index, UBool exec,
         CASE(36, TestDiacriticMatch)
         CASE(37, TestBug22775)
         CASE(38, TestCEIndexOverflow)
+        CASE(39, TestOverlapSnapBack)
         default: name = ""; break;
     }
 #else
@@ -2506,6 +2507,231 @@ void StringSearchTest::TestCEIndexOverflow() {
         if (errorCode.errIfFailureAndReset()) { return; }
         assertEquals("backward match", 0, search.last(errorCode));
         assertEquals("backward match length", shortPattern.length(), search.getMatchedLength());
+    }
+}
+
+void StringSearchTest::TestOverlapSnapBack() {
+    struct OverlapCase {
+        const char *label;
+        const char *locale;
+        UColAttributeValue normalization;
+        UBool canonical;
+        USearchAttributeValue elemComp;
+        const char16_t *text;
+        const char16_t *pattern;
+        int32_t expectedCount;
+        int32_t expectedStart[4];
+        int32_t expectedLen[4];
+    };
+
+    const OverlapCase cases[] = {
+        {
+            "surrogate pair mid-word", "en", UCOL_OFF, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            u"\U0001F512 Secure", u"\U0001F512 Secur", 1, {0}, {8}
+        },
+        {
+            "surrogate pair asymmetric", "en", UCOL_OFF, false,
+            USEARCH_PATTERN_BASE_WEIGHT_IS_WILDCARD,
+            u"\U0001F512 Secure", u"\U0001F512 Secur", 1, {0}, {8}
+        },
+        {
+            "surrogate pair canonical", "en", UCOL_ON, true, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            u"\U0001F512 Secure", u"\U0001F512 Secur", 1, {0}, {8}
+        },
+        {
+            "surrogate pair at end", "en", UCOL_OFF, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            u"\U0001F512 Secur", u"\U0001F512 Secur", 1, {0}, {8}
+        },
+        {
+            "surrogate pair only", "en", UCOL_OFF, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            u"\U0001F512", u"\U0001F512", 1, {0}, {2}
+        },
+        {
+            "surrogate pair adjacent", "en", UCOL_OFF, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            u"\U0001F512\U0001F512", u"\U0001F512", 2, {0, 2}, {2, 2}
+        },
+        {
+            "surrogate pair true overlap", "en", UCOL_OFF, false,
+            USEARCH_STANDARD_ELEMENT_COMPARISON,
+            u"\U0001F512a\U0001F512a\U0001F512", u"\U0001F512a\U0001F512", 2, {0, 3}, {5, 5}
+        },
+        {
+            "czech ch contraction", "cs", UCOL_OFF, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            u"chx", u"ch", 1, {0}, {2}
+        },
+        {
+            "czech chch contraction", "cs", UCOL_OFF, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            u"chch", u"ch", 2, {0, 2}, {2, 2}
+        },
+        {
+            "welsh ll contraction lll", "cy", UCOL_OFF, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            u"lll", u"ll", 1, {0}, {2}
+        },
+        {
+            "welsh ll contraction llll", "cy", UCOL_OFF, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            u"llll", u"ll", 2, {0, 2}, {2, 2}
+        },
+        {
+            "russian contraction", "ru", UCOL_OFF, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            u"\u0438\u0306x", u"\u0439", 1, {0}, {2}
+        },
+        {
+            "bengali contraction", "bn", UCOL_OFF, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            u"\u09C7\u09BEx", u"\u09C7\u09BE", 1, {0}, {2}
+        },
+        {
+            "hungarian dzs contraction", "hu", UCOL_OFF, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            u"dzsx", u"dzs", 1, {0}, {3}
+        },
+        {
+            "thai contraction expansion", "th", UCOL_OFF, false,
+            USEARCH_STANDARD_ELEMENT_COMPARISON,
+            u"\u0E40\u0E01x", u"\u0E40\u0E01", 1, {0}, {2}
+        },
+        {
+            "non-FCD precomposed", "en", UCOL_ON, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            u"\u00E1\u0323x", u"\u00E1\u0323", 1, {0}, {2}
+        },
+        {
+            "non-FCD tibetan", "en", UCOL_ON, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            u"\u0F72\u0F71x", u"\u0F72\u0F71", 1, {0}, {2}
+        },
+        {
+            "non-FCD tibetan composite", "en", UCOL_ON, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            u"\u0F71\u0F73x", u"\u0F71\u0F73", 1, {0}, {2}
+        },
+        {
+            "non-FCD repeated", "en", UCOL_ON, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            u"\u00E1\u0323\u00E1\u0323", u"\u00E1\u0323", 2, {0, 2}, {2, 2}
+        },
+        {
+            "BMP true overlap", "en", UCOL_OFF, false, USEARCH_STANDARD_ELEMENT_COMPARISON,
+            u"aaaa", u"aa", 3, {0, 1, 2}, {2, 2, 2}
+        },
+    };
+
+    constexpr int32_t kMaxIterations = 16;
+    for (const OverlapCase &tc : cases) {
+        IcuTestErrorCode status(*this, tc.label);
+        LocalPointer<RuleBasedCollator> coll(
+            dynamic_cast<RuleBasedCollator *>(
+                Collator::createInstance(Locale(tc.locale), status)),
+            status);
+        if (status.errDataIfFailureAndReset()) {
+            continue;
+        }
+        coll->setAttribute(UCOL_NORMALIZATION_MODE, tc.normalization, status);
+        if (status.errIfFailureAndReset()) {
+            continue;
+        }
+
+        UnicodeString text(tc.text);
+        UnicodeString pattern(tc.pattern);
+        StringSearch srch(pattern, text, coll.getAlias(), nullptr, status);
+        if (status.errIfFailureAndReset()) {
+            continue;
+        }
+        srch.setAttribute(USEARCH_OVERLAP, USEARCH_ON, status);
+        if (tc.canonical) {
+            srch.setAttribute(USEARCH_CANONICAL_MATCH, USEARCH_ON, status);
+        }
+        if (tc.elemComp != USEARCH_STANDARD_ELEMENT_COMPARISON) {
+            srch.setAttribute(USEARCH_ELEMENT_COMPARISON, tc.elemComp, status);
+        }
+        if (status.errIfFailureAndReset()) {
+            continue;
+        }
+
+        int32_t count = 0;
+        int32_t pos = srch.first(status);
+        while (pos != USEARCH_DONE && U_SUCCESS(status)) {
+            if (count >= kMaxIterations) {
+                errln("%s: StringSearch::next() exceeded %d iterations (stuck at offset %d)",
+                      tc.label, kMaxIterations, pos);
+                break;
+            }
+            if (count < tc.expectedCount) {
+                if (pos != tc.expectedStart[count] ||
+                    srch.getMatchedLength() != tc.expectedLen[count]) {
+                    errln("%s: match %d got [%d, len %d), expected [%d, len %d)",
+                          tc.label, count, pos, srch.getMatchedLength(),
+                          tc.expectedStart[count], tc.expectedLen[count]);
+                }
+            }
+            count++;
+            pos = srch.next(status);
+        }
+        if (!status.errIfFailureAndReset() && count != tc.expectedCount) {
+            errln("%s: got %d matches, expected %d", tc.label, count, tc.expectedCount);
+        }
+
+        // Verify following(matchedStart + 1) does not snap back to the previous match.
+        int32_t followPos = srch.following(tc.expectedStart[0] + 1, status);
+        if (!status.errIfFailureAndReset()) {
+            int32_t expectedFollow = tc.expectedCount > 1 ? tc.expectedStart[1] : USEARCH_DONE;
+            if (followPos != expectedFollow) {
+                errln("%s: following(%d) got %d, expected %d",
+                      tc.label, tc.expectedStart[0] + 1, followPos, expectedFollow);
+            }
+        }
+
+        // Verify following(text.length()) terminates cleanly.
+        int32_t endFollow = srch.following(text.length(), status);
+        if (!status.errIfFailureAndReset() && endFollow != USEARCH_DONE) {
+            errln("%s: following(textLength) got %d, expected USEARCH_DONE", tc.label, endFollow);
+        }
+    }
+
+    // Verify 3-code-unit Hungarian contraction following(2) does not snap back.
+    {
+        IcuTestErrorCode status(*this, "hungarian dzs following(2)");
+        LocalPointer<RuleBasedCollator> coll(
+            dynamic_cast<RuleBasedCollator *>(Collator::createInstance(Locale("hu"), status)),
+            status);
+        if (!status.errDataIfFailureAndReset()) {
+            UnicodeString text(u"dzsx");
+            UnicodeString pattern(u"dzs");
+            StringSearch srch(pattern, text, coll.getAlias(), nullptr, status);
+            if (!status.errIfFailureAndReset()) {
+                assertEquals("hu following(2)", static_cast<int32_t>(USEARCH_DONE),
+                             srch.following(2, status));
+                status.errIfFailureAndReset();
+            }
+        }
+    }
+
+    // Verify Thai contraction+expansion re-sync does not leak buffered expansion CEs.
+    {
+        IcuTestErrorCode status(*this, "thai expansion resync");
+        LocalPointer<RuleBasedCollator> coll(
+            dynamic_cast<RuleBasedCollator *>(Collator::createInstance(Locale("th"), status)),
+            status);
+        if (!status.errDataIfFailureAndReset()) {
+            UnicodeString text(u"\u0E40\u0E01x");
+            UnicodeString pattern(u"\u0E40");
+            StringSearch srch(pattern, text, coll.getAlias(), nullptr, status);
+            if (!status.errIfFailureAndReset()) {
+                assertEquals("th following(1) for U+0E40", static_cast<int32_t>(USEARCH_DONE),
+                             srch.following(1, status));
+                status.errIfFailureAndReset();
+            }
+        }
+    }
+
+    // Verify direction switch (previous from reset -> next -> next) in overlap mode terminates cleanly.
+    {
+        IcuTestErrorCode status(*this, "overlap direction switch");
+        UnicodeString text(u"\U0001F512 Secure");
+        UnicodeString pattern(u"\U0001F512 Secur");
+        StringSearch srch(pattern, text, m_en_us_, nullptr, status);
+        if (!status.errIfFailureAndReset()) {
+            srch.setAttribute(USEARCH_OVERLAP, USEARCH_ON, status);
+            assertEquals("direction switch previous()", 0, srch.previous(status));
+            assertEquals("direction switch first next()", 0, srch.next(status));
+            assertEquals("direction switch second next()", static_cast<int32_t>(USEARCH_DONE),
+                         srch.next(status));
+            status.errIfFailureAndReset();
+        }
     }
 }
 
