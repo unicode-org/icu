@@ -822,7 +822,7 @@ CollationFastLatin::lookupUTF8(const uint16_t *table, UChar32 c,
     // The caller handled ASCII and valid/supported Latin.
     U_ASSERT(c > 0x7f);
     int32_t i2 = sIndex + 1;
-    if(i2 < sLength || sLength < 0) {
+    if(i2 < sLength || (sLength < 0 && s8[sIndex] != 0)) {
         uint8_t t1 = s8[sIndex];
         uint8_t t2 = s8[i2];
         sIndex += 2;
