@@ -223,8 +223,8 @@ ak{
             }
             intervalFormats{
                 yMMM{
-                    M{"MMM – MMM Y G"}
-                    y{"MMM y– MMM Y G"}
+                    M{"MMM – MMM y G"}
+                    y{"MMM y– MMM y G"}
                 }
                 yMMMd{
                     d{"MMM d – d, y G"}

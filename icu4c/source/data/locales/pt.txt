@@ -477,7 +477,7 @@ pt{
                 GyMEd{"E, MM/dd/y G"}
                 GyMMM{"MMM 'de' y G"}
                 GyMMMEd{"E, d 'de' MMM 'de' y G"}
-                GyMMMM{"MMMM 'de' Y G"}
+                GyMMMM{"MMMM 'de' y G"}
                 GyMMMMEd{"E, d 'de' MMMM 'de' y G"}
                 GyMMMMd{"d 'de' MMMM 'de' y G"}
                 GyMMMd{"d 'de' MMM 'de' y G"}

@@ -556,7 +556,7 @@ de{
                 GyMMM{"MMM y G"}
                 GyMMMEd{"E, d. MMM y G"}
                 GyMMMM{"MMMM y G"}
-                GyMMMMEd{"d MMMM Y G, E"}
+                GyMMMMEd{"d MMMM y G, E"}
                 GyMMMMd{"d. MMMM y G"}
                 GyMMMd{"d. MMM y G"}
                 GyMd{"dd.MM.y G"}
