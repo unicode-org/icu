@@ -68,6 +68,7 @@ void DateIntervalFormatTest::runIndexedTest( int32_t index, UBool exec, const ch
     TESTCASE_AUTO(testTicket21939);
     TESTCASE_AUTO(testTicket20710_FieldIdentity);
     TESTCASE_AUTO(testTicket20710_IntervalIdentity);
+    TESTCASE_AUTO(testSkeletonWithOtherCharacters);
     TESTCASE_AUTO_END;
 }
 
@@ -2475,6 +2476,35 @@ void DateIntervalFormatTest::testTicket20710_IntervalIdentity() {
         }
     }
 
+}
+
+void DateIntervalFormatTest::testSkeletonWithOtherCharacters() {
+    IcuTestErrorCode status(*this, "testSkeletonWithOtherCharacters");
+    const Locale locale("en");
+
+    // Characters that are not pattern letters must not be counted outside of the field width
+    // array: below 'A', just above 'z', and negative or wrapped around when cut to 8 bits.
+    for (char16_t c : {u'\u0000', u' ', u'@', u'{', u'\u007F', u'\u0080', u'\u00FF', u'\u0141', u'\uFF80'}) {
+        UnicodeString skeleton(u"yMMMd");
+        for (int32_t i = 0; i < 1000; ++i) {
+            skeleton.append(c);
+        }
+        DateIntervalInfo info(locale, status);
+        // Same text as the pattern for yMMMd in the locale data, either of the two can be chosen.
+        info.setIntervalPattern(skeleton, UCAL_DATE, u"MMM d\u2009\u2013\u2009d, y", status);
+        LocalPointer<DateIntervalFormat> fmt(
+            DateIntervalFormat::createInstance(u"yMMMd", locale, info, status), status);
+        if (status.errIfFailureAndReset("U+%04X", static_cast<int>(c))) {
+            continue;
+        }
+        fmt->setTimeZone(*TimeZone::getGMT());
+        DateInterval interval(0, 2.0 * U_MILLIS_PER_DAY);
+        FieldPosition pos;
+        UnicodeString result;
+        fmt->format(&interval, result, pos, status);
+        status.errIfFailureAndReset("format U+%04X", static_cast<int>(c));
+        assertEquals("format", u"Jan 1\u2009\u2013\u20093, 1970", result);
+    }
 }
 
 #endif /* #if !UCONFIG_NO_FORMATTING */
