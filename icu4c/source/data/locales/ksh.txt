@@ -211,7 +211,7 @@ ksh{
                 hms{"h:mm:ss a"}
                 hmsv{"h:mm:ss a v"}
                 y{"y"}
-                yM{"Y-MM"}
+                yM{"y-MM"}
                 yMEd{"E y-MM-dd"}
                 yMMM{"MMM y"}
                 yMMMEd{"E d. MMM. y"}
@@ -302,7 +302,6 @@ ksh{
                 hm{"h:mm a"}
                 hms{"h:mm:ss a"}
                 hmsv{"h:mm:ss a v"}
-                yM{"Y-MM"}
                 yMEd{"E y-MM-dd"}
                 yMMM{"MMM y"}
                 yMMMEd{"E d. MMM. y"}

@@ -221,7 +221,7 @@ my{
                 yyyyM{"G M/y"}
                 yyyyMMMEd{"G y MMM d၊ E"}
                 yyyyMMMd{"G d MMM y"}
-                yyyyMd{"GGGGG dd/MM/Y"}
+                yyyyMd{"GGGGG dd/MM/y"}
             }
             intervalFormats{
                 Bh{

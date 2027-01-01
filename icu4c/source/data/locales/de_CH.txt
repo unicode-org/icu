@@ -61,7 +61,7 @@ de_CH{
         gregorian{
             availableFormats{
                 GyM{"M/y G"}
-                GyMEd{"E, MM.dd.Y G"}
+                GyMEd{"E, MM.dd.y G"}
                 GyMd{"dd.MM.y GGGGG"}
             }
             dayNames{
