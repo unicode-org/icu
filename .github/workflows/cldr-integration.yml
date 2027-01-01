@@ -240,6 +240,7 @@ jobs:
           repository: ${{ github.event.inputs.icu-repo }}
           ref: ${{ github.event.inputs.icu-ref }}
           lfs: true
+          persist-credentials: true
       - name: Checkout lfs objects
         run: git lfs pull
       - name: Download icu-data.zip
@@ -250,7 +251,21 @@ jobs:
       - name: Unpack icu-data.zip
         run: cd icu4c/source && rm -rf data && unzip -o ../../icu-data.zip
       - name: Generate ICU4J data
-        run: cd icu4c/source && ./runConfigureICU Linux && make -j2 && make -C data icu4j-data-install ICU4J_ROOT=$(cd ../../icu4j ; pwd)
+        run: cd icu4c/source && env ICU_DATA_BUILDTOOL_OPTS=--include_uni_core_data ./runConfigureICU Linux && make -j2 && make -C data icu4j-data-install ICU4J_ROOT=$(cd ../../icu4j ; pwd)
+      - name: Extract ICU4J data
+        run: cd icu4j && ./extract-data-files.sh
+      - name: Update branch
+        run: |
+          cd $ICU4J_DIR
+          git config user.name 'Steven R. Loomis [bot]'
+          git config user.email 'srloomis@unicode.org'
+          git add .
+          git commit -am 'ICU-00000 integration from CLDR to icu4j'
+          git checkout -b srl295/auto-cldr-update-j
+          git remote set-url origin "https://srl295:${GH_TOKEN}@github.com/srl295/icu.git"
+          git push --set-upstream -f origin srl295/auto-cldr-update-j
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: 21
