@@ -904,7 +904,7 @@ gd{
                 yM{"L/y"}
                 yMEd{"E, d/M/y"}
                 yMM{"LL/y"}
-                yMMM{"LLL Y"}
+                yMMM{"LLL y"}
                 yMMMEd{"E, d MMM y"}
                 yMMMM{"LLLL y"}
                 yMMMMEd{"EEE, d MMMM y"}

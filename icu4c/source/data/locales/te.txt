@@ -390,7 +390,7 @@ te{
                 yyyyMM{"MM-y G"}
                 yyyyMMM{"MMM y G"}
                 yyyyMMMEd{"E, d, MMM y G"}
-                yyyyMMMM{"MMMM YYYY"}
+                yyyyMMMM{"MMMM y"}
                 yyyyMMMd{"d, MMM y G"}
                 yyyyMd{"d/M/y GGGGG"}
                 yyyyQQQ{"QQQ y G"}

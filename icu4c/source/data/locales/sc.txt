@@ -847,7 +847,7 @@ sc{
                 MMMMd{"d 'de' MMMM"}
                 MMMd{"d 'de' MMM"}
                 Md{"dd/MM"}
-                yM{"MM/Y"}
+                yM{"MM/y"}
                 yMEd{"E dd/MM/y"}
                 yMMM{"MMM y"}
                 yMMMEd{"E d 'de' MMM y"}

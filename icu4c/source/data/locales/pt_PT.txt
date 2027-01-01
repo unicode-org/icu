@@ -377,7 +377,6 @@ pt_PT{
             }
             availableFormats{
                 GyMEd{"E, dd/MM/y G"}
-                GyMMMM{"MMMM 'de' y G"}
                 GyMMMMEd{"ccc, d 'de' MMMM 'de' y G"}
                 GyMd{"dd/MM/y G"}
                 M{"MM"}

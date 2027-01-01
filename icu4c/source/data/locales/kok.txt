@@ -1094,7 +1094,7 @@ kok{
                 GyMEd{
                     G{"E, d/M/y GGGGG – E, d/M/y GGGGG"}
                     M{"E, d-M-y GGGGG – E, d-M-y"}
-                    d{"E, d-M-Y GGGGG – E-d-M-y"}
+                    d{"E, d-M-y GGGGG – E-d-M-y"}
                     y{"E, d/M/y – E, d/M/y GGGGG"}
                 }
                 GyMMM{
@@ -1115,7 +1115,7 @@ kok{
                     y{"d MMM y G – d MMM y"}
                 }
                 GyMd{
-                    G{"d-M-y GGGGG – d-M-Y GGGGG"}
+                    G{"d-M-y GGGGG – d-M-y GGGGG"}
                     M{"d-M-y GGGGG – d-M-y"}
                     d{"d-M-y GGGGG – d-M-y"}
                     y{"d-M-y – d-M-y GGGGG"}
