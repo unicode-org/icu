@@ -516,9 +516,12 @@ DateIntervalInfo::parseSkeleton(const UnicodeString& skeleton,
     const int8_t PATTERN_CHAR_BASE = 0x41;
     int32_t i;
     for ( i = 0; i < skeleton.length(); ++i ) {
-        // it is an ASCII char in skeleton
-        int8_t ch = static_cast<int8_t>(skeleton.charAt(i));
-        ++skeletonFieldWidth[ch - PATTERN_CHAR_BASE];
+        // Ignore characters that are not pattern letters. A skeleton that is passed to
+        // setIntervalPattern() can contain anything, and skeletonFieldWidth ends at 'z'.
+        char16_t ch = skeleton.charAt(i);
+        if (PATTERN_CHAR_BASE <= ch && ch <= LOW_Z) {
+            ++skeletonFieldWidth[ch - PATTERN_CHAR_BASE];
+        }
     }
 }
 
