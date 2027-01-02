@@ -8,10 +8,10 @@
 #
 #	This word list was created in order to aid in word wrapping issues.
 #
-#	Project:    https://github.com/rober42539/lao-dictionary
-#	Dictionary: https://github.com/rober42539/lao-dictionary/laodict.txt
-#	License:    https://github.com/rober42539/lao-dictionary/LICENSE.txt
-#	Readme:     https://github.com/rober42539/lao-dictionary/README.md
+#	Project:    https://github.com/rcampbellbassac/lao-dictionary
+#	Dictionary: https://github.com/rcampbellbassac/lao-dictionary/blob/main/laodict.txt
+#	License:    https://github.com/rcampbellbassac/lao-dictionary/blob/main/LICENSE.txt
+#	Readme:     https://github.com/rcampbellbassac/lao-dictionary/blob/main/README.md
 #
 #	This file is derived from the above dictionary version of Nov 22, 2020
 #   @4aa4567ebc3f86a09fbc5a6948ea05ea411707e1.
