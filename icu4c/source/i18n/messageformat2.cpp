@@ -806,7 +806,8 @@ void MessageFormatter::sortVariants(const UVector& pref, UVector& vars, UErrorCo
             tuple.priority = matchpref;
         }
         // 5iv. Set `sortable` to be the result of calling the method SortVariants(`sortable`)
-        vars.sort(comparePrioritizedVariants, status);
+        // This sort has to be stable, to keep the order from the later selectors
+        vars.sortWithUComparator(comparePrioritizedVariants, nullptr, status);
         CHECK_ERROR(status);
         // 5v. Set `i` to be `i` - 1.
         i--;
