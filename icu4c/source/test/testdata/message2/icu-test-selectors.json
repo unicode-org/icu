@@ -399,6 +399,79 @@
         "* * {{other}}"
       ],
       "exp": "1.0 a"
+  },
+  {
+    "comment": "Ten matching variants, best one first",
+    "src": [
+        ".input {$a :string}\n",
+        ".input {$b :string}\n",
+        ".input {$c :string}\n",
+        ".input {$d :string}\n",
+        ".match $a $b $c $d\n",
+        "x x x x {{x x x x}}\n",
+        "x x x * {{x x x *}}\n",
+        "x x * x {{x x * x}}\n",
+        "x x * * {{x x * *}}\n",
+        "x * x x {{x * x x}}\n",
+        "x * x * {{x * x *}}\n",
+        "x * * x {{x * * x}}\n",
+        "x * * * {{x * * *}}\n",
+        "* x x x {{* x x x}}\n",
+        "* * * * {{* * * *}}"
+      ],
+      "params": [{ "name": "a", "value": "x" },
+                 { "name": "b", "value": "x" },
+                 { "name": "c", "value": "x" },
+                 { "name": "d", "value": "x" }],
+      "exp": "x x x x"
+  },
+  {
+    "comment": "Ten matching variants, best one last",
+    "src": [
+        ".input {$a :string}\n",
+        ".input {$b :string}\n",
+        ".input {$c :string}\n",
+        ".input {$d :string}\n",
+        ".match $a $b $c $d\n",
+        "* * * * {{* * * *}}\n",
+        "* x x x {{* x x x}}\n",
+        "x * * * {{x * * *}}\n",
+        "x * * x {{x * * x}}\n",
+        "x * x * {{x * x *}}\n",
+        "x * x x {{x * x x}}\n",
+        "x x * * {{x x * *}}\n",
+        "x x * x {{x x * x}}\n",
+        "x x x * {{x x x *}}\n",
+        "x x x x {{x x x x}}"
+      ],
+      "params": [{ "name": "a", "value": "x" },
+                 { "name": "b", "value": "x" },
+                 { "name": "c", "value": "x" },
+                 { "name": "d", "value": "x" }],
+      "exp": "x x x x"
+  },
+  {
+    "comment": "Ten matching variants, three :number selectors",
+    "src": [
+        ".input {$a :number}\n",
+        ".input {$b :number}\n",
+        ".input {$c :number}\n",
+        ".match $a $b $c\n",
+        "1 1 1 {{1 1 1}}\n",
+        "1 1 one {{1 1 one}}\n",
+        "1 1 * {{1 1 *}}\n",
+        "1 one 1 {{1 one 1}}\n",
+        "1 one * {{1 one *}}\n",
+        "1 * * {{1 * *}}\n",
+        "one one one {{one one one}}\n",
+        "one one * {{one one *}}\n",
+        "one * * {{one * *}}\n",
+        "* * * {{* * *}}"
+      ],
+      "params": [{ "name": "a", "value": 1 },
+                 { "name": "b", "value": 1 },
+                 { "name": "c", "value": 1 }],
+      "exp": "1 1 1"
   }
  ]
 }

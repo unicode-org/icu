@@ -210,9 +210,14 @@ namespace message2 {
         virtual ~PrioritizedVariant();
     }; // class PrioritizedVariant
 
-    static inline int32_t comparePrioritizedVariants(UElement left, UElement right) {
-        const PrioritizedVariant& tuple1 = *(static_cast<const PrioritizedVariant*>(left.pointer));
-        const PrioritizedVariant& tuple2 = *(static_cast<const PrioritizedVariant*>(right.pointer));
+    // sortWithUComparator() passes pointers to the elements
+    static inline int32_t U_CALLCONV comparePrioritizedVariants(const void* /*context*/,
+                                                                const void* left,
+                                                                const void* right) {
+        const PrioritizedVariant& tuple1 =
+            *static_cast<const PrioritizedVariant*>(static_cast<const UElement*>(left)->pointer);
+        const PrioritizedVariant& tuple2 =
+            *static_cast<const PrioritizedVariant*>(static_cast<const UElement*>(right)->pointer);
         if (tuple1 < tuple2) {
             return -1;
         }
